@@ -3,6 +3,9 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { createPortal } from 'react-dom'
 import Artplayer from 'artplayer'
 import type Hls from 'hls.js'
+
+// 速度菜单上限默认为 2x，按要求扩展到 5x（0.5 步进）
+Artplayer.PLAYBACK_RATE = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]
 import type { HlsConfig } from 'hls.js'
 import { ChevronDown, X } from 'lucide-react'
 import { type DetailResult } from '@ouonnki/cms-core'
