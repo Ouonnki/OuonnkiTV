@@ -29,6 +29,13 @@ import {
 } from '@/shared/components/ui/collapsible'
 import type { VideoApi } from '@/shared/types'
 
+const apiPathSchema = z
+  .string()
+  .refine(value => value === '' || (value.startsWith('/') && !/\s/.test(value)), {
+    message: '路径需以 / 开头，且不能包含空格',
+  })
+  .optional()
+
 const formSchema = z.object({
   id: z.string().min(1, '视频源ID不能为空').default(uuidv4()),
   name: z.string().min(1, '视频源名称不能为空').default('视频源1'),
@@ -40,11 +47,22 @@ const formSchema = z.object({
     .optional(),
   timeout: z.coerce.number().min(300, '超时时间需要大于等于300ms').optional(),
   retry: z.coerce.number().min(0, '重试次数需要大于等于0').optional(),
+  searchPath: apiPathSchema,
+  detailPath: apiPathSchema,
   updatedAt: z.coerce.date().default(() => new Date()),
   isEnabled: z.boolean().default(true),
 })
 
 type FormSchema = z.infer<typeof formSchema>
+
+function getSourceFormValues(source: VideoApi | null) {
+  if (!source) return undefined
+  return {
+    ...source,
+    searchPath: source.apiConfig?.search?.path ?? '',
+    detailPath: source.apiConfig?.detail?.path ?? '',
+  }
+}
 
 interface VideoSourceEditDialogProps {
   source: VideoApi | null
@@ -73,13 +91,13 @@ export default function VideoSourceEditDialog({
     formState: { errors },
   } = useForm<FormSchema>({
     resolver: zodResolver(formSchema) as Resolver<FormSchema>,
-    defaultValues: source ?? undefined,
+    defaultValues: getSourceFormValues(source),
   })
 
   // source 变化时重置表单
   useEffect(() => {
     if (source) {
-      reset(source)
+      reset(getSourceFormValues(source))
       setIsRandomId(false)
       setAdvancedOpen(false)
     }
@@ -93,7 +111,20 @@ export default function VideoSourceEditDialog({
       }
       removeVideoAPI(source.id)
     }
-    addAndUpdateVideoAPI(data)
+
+    const { searchPath, detailPath, ...sourceData } = data
+    const apiConfig: VideoApi['apiConfig'] = {
+      ...(searchPath ? { search: { path: searchPath } } : {}),
+      ...(detailPath ? { detail: { path: detailPath } } : {}),
+    }
+    addAndUpdateVideoAPI(
+      apiConfig.search || apiConfig.detail
+        ? {
+            ...sourceData,
+            apiConfig,
+          }
+        : sourceData,
+    )
     toast.success('保存成功')
     onOpenChange(false)
   }
@@ -262,6 +293,36 @@ export default function VideoSourceEditDialog({
                     </div>
                     {errors.id && (
                       <p className="text-destructive text-sm">{errors.id.message}</p>
+                    )}
+                  </div>
+                  <div className="mt-3 grid gap-2">
+                    <Label htmlFor="searchPath">搜索路径</Label>
+                    <Input
+                      id="searchPath"
+                      data-testid="video-source-search-path"
+                      {...register('searchPath')}
+                      placeholder="/api.php/provide/vod/?ac=videolist&wd="
+                      className={cn(
+                        errors.searchPath && 'border-destructive focus-visible:ring-destructive/30',
+                      )}
+                    />
+                    {errors.searchPath && (
+                      <p className="text-destructive text-sm">{errors.searchPath.message}</p>
+                    )}
+                  </div>
+                  <div className="mt-3 grid gap-2">
+                    <Label htmlFor="detailPath">详情路径</Label>
+                    <Input
+                      id="detailPath"
+                      data-testid="video-source-detail-path"
+                      {...register('detailPath')}
+                      placeholder="/api.php/provide/vod/?ac=detail&ids="
+                      className={cn(
+                        errors.detailPath && 'border-destructive focus-visible:ring-destructive/30',
+                      )}
+                    />
+                    {errors.detailPath && (
+                      <p className="text-destructive text-sm">{errors.detailPath.message}</p>
                     )}
                   </div>
                 </CollapsibleContent>

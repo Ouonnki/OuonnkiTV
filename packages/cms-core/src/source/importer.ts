@@ -60,6 +60,7 @@ export function importSources(
       detailUrl: source.detailUrl || source.url,
       timeout: source.timeout ?? defaultTimeout,
       retry: source.retry ?? defaultRetry,
+      ...(source.apiConfig ? { apiConfig: source.apiConfig } : {}),
       isEnabled: source.isEnabled ?? true,
       updatedAt: source.updatedAt || new Date(),
     }

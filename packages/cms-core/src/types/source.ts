@@ -1,3 +1,5 @@
+import type { ApiPathConfig } from './config'
+
 /**
  * 视频源配置
  */
@@ -14,6 +16,8 @@ export interface VideoSource {
   timeout?: number
   /** 重试次数 */
   retry?: number
+  /** 自定义 API 路径配置（覆盖客户端默认路径） */
+  apiConfig?: Partial<ApiPathConfig>
   /** 是否启用 */
   isEnabled: boolean
   /** 最后更新时间 */

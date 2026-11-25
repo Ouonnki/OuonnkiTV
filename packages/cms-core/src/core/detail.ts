@@ -61,7 +61,7 @@ export async function getVideoDetail(
 
     // 使用 detailUrl 如果存在，否则使用 url
     const baseUrl = source.detailUrl || source.url
-    const detailUrl = buildDetailUrl(baseUrl, id, apiConfig)
+    const detailUrl = buildDetailUrl(baseUrl, id, apiConfig, source.apiConfig?.detail)
     const finalUrl = proxyStrategy.shouldProxy(detailUrl)
       ? proxyStrategy.applyProxy(detailUrl)
       : detailUrl
