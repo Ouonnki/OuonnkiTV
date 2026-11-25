@@ -19,6 +19,7 @@ import { useApiStore } from '@/shared/store/apiStore'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 import { cn } from '@/shared/lib'
+import { fetchRemoteJson } from '@/shared/lib/fetchSources'
 
 export function URLSourceModal({
   open,
@@ -46,11 +47,7 @@ export function URLSourceModal({
   const onSubmit = async (data: URLSchema) => {
     setIsLoading(true)
     try {
-      const response = await fetch(data.url)
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
-      }
-      const sources = await response.json()
+      const sources = await fetchRemoteJson(data.url)
       if (Array.isArray(sources)) {
         importVideoAPIs(sources)
         toast.success(`成功导入 ${sources.length} 个视频源`)

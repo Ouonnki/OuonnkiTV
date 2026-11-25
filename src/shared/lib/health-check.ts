@@ -62,17 +62,20 @@ async function checkVideoSource(source: VideoSource): Promise<HealthResult> {
 }
 
 /**
- * 订阅源 URL 可达性检测 — 直连 fetch，与 subscriptionStore 中 fetchSourcesFromUrl 一致。
+ * 订阅源 URL 可达性检测 — 按网络设置决定是否走代理。
  * 先用 HEAD 请求，若 405 则回退 GET。
  */
 async function checkSubscriptionUrl(subscription: VideoSourceSubscription): Promise<HealthResult> {
-  const { defaultTimeout } = useSettingStore.getState().network
+  const { defaultTimeout, isProxyEnabled, proxyUrl } = useSettingStore.getState().network
+  const requestUrl = isProxyEnabled
+    ? buildProxyRequestUrl(subscription.url, proxyUrl)
+    : subscription.url
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort('timeout'), defaultTimeout)
 
   const startTime = performance.now()
   try {
-    const response = await fetch(subscription.url, {
+    const response = await fetch(requestUrl, {
       signal: controller.signal,
       method: 'HEAD',
     })
@@ -110,13 +113,16 @@ async function checkSubscriptionUrl(subscription: VideoSourceSubscription): Prom
 async function checkSubscriptionUrlGet(
   subscription: VideoSourceSubscription,
 ): Promise<HealthResult> {
-  const { defaultTimeout } = useSettingStore.getState().network
+  const { defaultTimeout, isProxyEnabled, proxyUrl } = useSettingStore.getState().network
+  const requestUrl = isProxyEnabled
+    ? buildProxyRequestUrl(subscription.url, proxyUrl)
+    : subscription.url
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort('timeout'), defaultTimeout)
 
   const startTime = performance.now()
   try {
-    const response = await fetch(subscription.url, { signal: controller.signal })
+    const response = await fetch(requestUrl, { signal: controller.signal })
     clearTimeout(timer)
     const latency = Math.round(performance.now() - startTime)
     return {

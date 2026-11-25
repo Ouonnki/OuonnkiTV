@@ -8,6 +8,7 @@ import type { VideoSourceSubscription } from '@/shared/types/subscription'
 import { useApiStore } from './apiStore'
 import { useSettingStore } from './settingStore'
 import { INITIAL_CONFIG, type SubscriptionConfig } from '@/shared/config/initialConfig'
+import { fetchRemoteJson } from '@/shared/lib/fetchSources'
 
 // ==================== 工具函数 ====================
 
@@ -31,11 +32,7 @@ function buildSubscriptionSourceId(subscriptionId: string, index: number): strin
 
 /** 从远程 URL 拉取视频源列表 */
 async function fetchSourcesFromUrl(url: string): Promise<Partial<VideoSource>[]> {
-  const response = await fetch(url)
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-  }
-  const data = await response.json()
+  const data = await fetchRemoteJson(url)
   if (!Array.isArray(data)) {
     throw new Error('返回数据不是数组格式')
   }
@@ -57,6 +54,7 @@ function mapToSubscriptionSources(
       detailUrl: source.detailUrl || source.url,
       timeout: source.timeout ?? defaultTimeout,
       retry: source.retry ?? defaultRetry,
+      ...(source.apiConfig ? { apiConfig: source.apiConfig } : {}),
       isEnabled: source.isEnabled ?? true,
       updatedAt: new Date(),
     }))
