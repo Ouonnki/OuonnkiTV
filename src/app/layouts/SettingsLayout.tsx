@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
+import { motion } from 'framer-motion'
 import { Check, FolderCog, Info, ListVideo, Play, Settings2 } from 'lucide-react'
 import { useDocumentTitle } from '@/shared/hooks'
 import { cn } from '@/shared/lib'
@@ -39,7 +40,7 @@ export default function SettingsLayout() {
           <nav
             ref={navigationRef}
             aria-label="设置分类"
-            className="scrollbar-hide relative order-3 -mx-1 flex w-full gap-3 overflow-x-auto md:order-none md:mx-0 md:w-auto md:gap-5"
+            className="scrollbar-hide relative order-3 -mx-1 flex w-full gap-1 overflow-x-auto md:order-none md:mx-0 md:w-auto md:gap-1"
           >
             {settingsModules.map(({ name, icon: Icon, path }) => (
               <NavLink
@@ -47,15 +48,26 @@ export default function SettingsLayout() {
                 to={path}
                 className={({ isActive }) =>
                   cn(
-                    'focus-visible:ring-ring relative inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset sm:text-sm md:min-h-14',
+                    'focus-visible:ring-ring relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors outline-none first:ml-0.5 focus-visible:ring-2 focus-visible:ring-inset sm:text-sm md:min-h-10 md:px-3',
                     isActive
-                      ? 'text-foreground after:bg-primary after:absolute after:inset-x-1 after:bottom-0 after:h-0.5 after:rounded-full'
-                      : 'text-muted-foreground hover:text-foreground',
+                      ? 'text-sidebar-primary-foreground'
+                      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
                   )
                 }
               >
-                <Icon aria-hidden="true" className="hidden size-3.5 sm:block" />
-                {name}
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <motion.span
+                        layoutId="settings-nav-indicator"
+                        className="bg-sidebar-primary absolute inset-0 -z-10 rounded-md"
+                        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                      />
+                    )}
+                    <Icon aria-hidden="true" className="hidden size-3.5 sm:block" />
+                    {name}
+                  </>
+                )}
               </NavLink>
             ))}
           </nav>

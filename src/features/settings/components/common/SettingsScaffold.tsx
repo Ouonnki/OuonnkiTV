@@ -52,7 +52,8 @@ export function SettingsPageShell({ title, description, children }: SettingsPage
         <h2 className="text-xl font-semibold tracking-tight md:text-2xl">{title}</h2>
         <p className="text-muted-foreground text-sm leading-relaxed">{description}</p>
       </div>
-      <div className="space-y-8 md:space-y-10">{children}</div>
+      {/* 与整站卡片容器（AboutProject、订阅卡片）保持同一视觉语言 */}
+      <div className="grid gap-4 md:gap-6">{children}</div>
     </div>
   )
 }
@@ -72,17 +73,12 @@ export function SettingsSection({
     <section
       aria-labelledby={headingId}
       className={cn(
-        'border-border/80 border-t pt-5',
+        'border-border bg-card text-card-foreground rounded-xl border p-4 shadow-sm sm:p-5',
         layout === 'split' && 'grid gap-4 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-8',
         className,
       )}
     >
-      <div
-        className={cn(
-          'flex min-w-0 flex-wrap items-start justify-between gap-3',
-          layout === 'stack' && 'mb-5',
-        )}
-      >
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-2">
           <h3 id={headingId} className="flex items-center gap-2 text-sm font-semibold">
             {icon ? (
@@ -117,7 +113,7 @@ export function SettingsItem({
     <SettingsControlContext.Provider value={{ id, 'aria-describedby': descriptionId }}>
       <div
         className={cn(
-          'border-border/60 flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b py-4 first:pt-0 last:border-b-0 last:pb-0',
+          'border-border/60 flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 first:pt-0 last:pb-0',
           className,
         )}
       >
