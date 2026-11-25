@@ -7,7 +7,7 @@ export default mergeConfig(
     test: {
       environment: 'jsdom',
       globals: true,
-      include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+      include: ['src/**/*.test.ts', 'packages/cms-core/src/**/*.test.ts', 'scripts/**/*.test.ts'],
       clearMocks: true,
       restoreMocks: true,
     },

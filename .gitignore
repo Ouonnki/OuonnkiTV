@@ -36,3 +36,8 @@ dist-ssr
 
 # TypeScript build info
 *.tsbuildinfo
+
+# Playwright
+.playwright-artifacts/
+playwright-report/
+test-results/
