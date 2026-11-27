@@ -1,6 +1,16 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Rss, RefreshCw, Trash2, Clock, AlertCircle, Loader2, Activity } from 'lucide-react'
+import {
+  Rss,
+  RefreshCw,
+  Trash2,
+  Clock,
+  AlertCircle,
+  Loader2,
+  Activity,
+  ChevronDown,
+  Plus,
+} from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { Badge } from '@/shared/components/ui/badge'
 import { Input } from '@/shared/components/ui/input'
@@ -177,24 +187,35 @@ function SubscriptionCard({ subscription }: { subscription: VideoSourceSubscript
     setIsRefreshing(false)
   }
 
+  const refreshLabel = REFRESH_INTERVAL_OPTIONS.find(
+    option => option.value === String(subscription.refreshInterval),
+  )?.label
+
   return (
     <>
-      <div className="border-border bg-background/40 space-y-3 rounded-xl border p-4">
+      <details className="group/subscription">
         {/* 第一行：名称 + 状态 + 操作 */}
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-2">
-            <p className="flex max-w-full min-w-0 items-center gap-2 text-sm font-medium">
-              <Rss aria-hidden="true" className="text-muted-foreground size-4 shrink-0" />
-              <span className="truncate">{subscription.name}</span>
+        <summary className="focus-visible:ring-ring flex min-h-16 cursor-pointer list-none items-center gap-3 py-2 outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
+          <Rss aria-hidden="true" className="text-muted-foreground size-[18px] shrink-0" />
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <p className="truncate text-sm font-semibold" title={subscription.name}>
+              {subscription.name}
             </p>
+            <p className="text-muted-foreground truncate text-xs">
+              {subscription.refreshInterval === 0
+                ? refreshLabel
+                : `每 ${refreshLabel ?? `${subscription.refreshInterval} 分钟`}刷新`}
+            </p>
+          </div>
+          <div className="hidden shrink-0 items-center gap-2 sm:flex">
             <Badge
               variant="outline"
               className={cn(
-                'shrink-0 text-xs',
+                'shrink-0 rounded-md text-xs',
                 subscription.lastRefreshSuccess
-                  ? 'border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                   : subscription.lastRefreshedAt
-                    ? 'border-red-500/30 text-red-600 dark:text-red-400'
+                    ? 'bg-red-500/15 text-red-600 dark:text-red-400'
                     : 'border-muted-foreground/30',
               )}
             >
@@ -206,92 +227,99 @@ function SubscriptionCard({ subscription }: { subscription: VideoSourceSubscript
             </Badge>
             <SubscriptionHealthBadge subscriptionId={subscription.id} />
           </div>
-          <div className="flex items-center gap-1">
+          <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs">
+            管理
+            <ChevronDown aria-hidden="true" className="size-4 group-open/subscription:rotate-180" />
+          </span>
+        </summary>
+        <div className="border-border space-y-3 border-t pb-4">
+          <div className="flex items-center justify-end gap-1 pt-2">
             <Button
               variant="ghost"
-              size="icon"
-              className="size-7"
+              size="sm"
               aria-label={`刷新订阅 ${subscription.name}`}
               onClick={handleRefresh}
               disabled={isRefreshing}
             >
               <RefreshCw className={cn('size-3.5', isRefreshing && 'animate-spin')} />
+              刷新
             </Button>
             <Button
               variant="ghost"
-              size="icon"
-              className="size-7 text-red-500 hover:text-red-600"
+              size="sm"
+              className="text-destructive hover:text-destructive"
               aria-label={`取消订阅 ${subscription.name}`}
               onClick={() => setConfirmRemoveOpen(true)}
             >
               <Trash2 className="size-3.5" />
+              取消订阅
             </Button>
           </div>
-        </div>
 
-        {/* 第二行：URL + 上次刷新时间 */}
-        <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-          <button
-            type="button"
-            className="max-w-full min-w-0 cursor-pointer truncate font-mono underline-offset-2 hover:underline"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(subscription.url)
-                toast.success('已复制订阅 URL')
-              } catch {
-                toast.error('复制失败，请重试')
-              }
-            }}
-            title="点击复制"
-          >
-            {subscription.url}
-          </button>
-          {subscription.lastRefreshedAt && (
-            <span className="flex items-center gap-1">
-              <Clock className="size-3" />
-              {dayjs(subscription.lastRefreshedAt).format('MM-DD HH:mm')}
-            </span>
+          {/* 第二行：URL + 上次刷新时间 */}
+          <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <button
+              type="button"
+              className="max-w-full min-w-0 cursor-pointer truncate font-mono underline-offset-2 hover:underline"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(subscription.url)
+                  toast.success('已复制订阅 URL')
+                } catch {
+                  toast.error('复制失败，请重试')
+                }
+              }}
+              title="点击复制"
+            >
+              {subscription.url}
+            </button>
+            {subscription.lastRefreshedAt && (
+              <span className="flex items-center gap-1">
+                <Clock className="size-3" />
+                {dayjs(subscription.lastRefreshedAt).format('MM-DD HH:mm')}
+              </span>
+            )}
+          </div>
+
+          {/* 第三行：自动刷新间隔设置 */}
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-muted-foreground">自动刷新：</span>
+            <Select
+              value={String(subscription.refreshInterval)}
+              onValueChange={val => setRefreshInterval(subscription.id, Number.parseInt(val, 10))}
+            >
+              <SelectTrigger
+                aria-label={`${subscription.name} 自动刷新间隔`}
+                className="h-8 w-32 text-xs"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {REFRESH_INTERVAL_OPTIONS.map(opt => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* 刷新失败时显示错误信息 */}
+          {subscription.lastRefreshError && (
+            <div className="flex items-start gap-1.5 rounded bg-red-500/5 px-2 py-1 text-xs text-red-500">
+              <AlertCircle className="mt-0.5 size-3 shrink-0" />
+              <span className="break-all">{subscription.lastRefreshError}</span>
+            </div>
           )}
         </div>
-
-        {/* 第三行：自动刷新间隔设置 */}
-        <div className="flex items-center gap-2 text-xs">
-          <span className="text-muted-foreground">自动刷新：</span>
-          <Select
-            value={String(subscription.refreshInterval)}
-            onValueChange={val => setRefreshInterval(subscription.id, Number.parseInt(val, 10))}
-          >
-            <SelectTrigger
-              aria-label={`${subscription.name} 自动刷新间隔`}
-              className="h-8 w-32 text-xs"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {REFRESH_INTERVAL_OPTIONS.map(opt => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* 刷新失败时显示错误信息 */}
-        {subscription.lastRefreshError && (
-          <div className="flex items-start gap-1.5 rounded bg-red-500/5 px-2 py-1 text-xs text-red-500">
-            <AlertCircle className="mt-0.5 size-3 shrink-0" />
-            <span>{subscription.lastRefreshError}</span>
-          </div>
-        )}
-      </div>
+      </details>
 
       <ConfirmModal
         isOpen={confirmRemoveOpen}
         onClose={() => setConfirmRemoveOpen(false)}
         onConfirm={() => removeSubscription(subscription.id)}
         title="确认取消订阅？"
-        description={`取消订阅「${subscription.name}」后，该订阅下的所有视频源将被移除。此操作无法撤销。`}
+        description={`取消订阅「${subscription.name}」将移除其全部视频源，无法撤销。`}
         confirmText="确认取消"
         isDestructive
       />
@@ -327,17 +355,15 @@ export default function SubscriptionManager() {
     <>
       <AddSubscriptionModal open={addModalOpen} onOpenChange={setAddModalOpen} />
       <SettingsSection
+        id="source-subscriptions"
         title="视频源订阅"
-        description="通过远程链接同步视频源。订阅内的源由提供方维护，可单独启停。"
-        icon={<Rss className="size-4" />}
-        layout="stack"
+        description="通过远程链接同步；源由提供方维护，可单独启停。"
         action={
           <div className="flex flex-wrap items-center gap-2">
             {subscriptions.length > 0 && (
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 px-3"
                 onClick={handleRefreshAll}
                 disabled={isRefreshingAll}
               >
@@ -349,31 +375,29 @@ export default function SubscriptionManager() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 px-3"
+                className="w-20 px-2 tabular-nums"
                 onClick={handleBatchCheck}
                 disabled={isTesting}
               >
                 {isTesting ? (
-                  <Loader2 className="mr-1 size-3.5 animate-spin" />
+                  <Loader2 className="size-3.5 animate-spin" />
                 ) : (
-                  <Activity className="mr-1 size-3.5" />
+                  <Activity className="size-3.5" />
                 )}
-                {isTesting ? `${testProgress.completed}/${testProgress.total}` : '测速'}
+                <span className="truncate">
+                  {isTesting ? `${testProgress.completed}/${testProgress.total}` : '测速'}
+                </span>
               </Button>
             )}
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 px-3"
-              onClick={() => setAddModalOpen(true)}
-            >
+            <Button variant="outline" size="sm" onClick={() => setAddModalOpen(true)}>
+              <Plus aria-hidden="true" className="size-4" />
               添加订阅
             </Button>
           </div>
         }
       >
         {subscriptions.length === 0 ? (
-          <div className="border-border/80 bg-muted/20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-4 py-5">
+          <div className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-5">
             <div className="space-y-1.5">
               <p className="text-sm font-medium">让视频源自动保持更新</p>
               <p className="text-muted-foreground text-xs leading-5">
@@ -385,7 +409,7 @@ export default function SubscriptionManager() {
             </Button>
           </div>
         ) : (
-          <div className="grid gap-3 xl:grid-cols-2">
+          <div className="divide-border bg-card divide-y rounded-lg px-4 sm:px-5">
             {subscriptions.map(sub => (
               <SubscriptionCard key={sub.id} subscription={sub} />
             ))}

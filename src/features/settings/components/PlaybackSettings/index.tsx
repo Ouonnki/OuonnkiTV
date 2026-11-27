@@ -9,20 +9,10 @@ import { SettingsInput as Input } from '../common'
 import { SettingsSelectTrigger as SelectTrigger } from '../common'
 import { Select, SelectContent, SelectItem, SelectValue } from '@/shared/components/ui/select'
 import { toast } from 'sonner'
-import {
-  Database,
-  Gauge,
-  ListFilter,
-  Monitor,
-  Palette,
-  PlaySquare,
-  Settings2,
-  Timer,
-  Trash2,
-  Volume2,
-} from 'lucide-react'
+import { Database, ChevronDown, Trash2 } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { SettingsItem, SettingsPageShell, SettingsSection } from '../common'
+import PlaybackPreview from './PlaybackPreview'
 
 export default function PlaybackSettings() {
   const { playback, setPlaybackSettings } = useSettingStore()
@@ -33,224 +23,239 @@ export default function PlaybackSettings() {
   return (
     <SettingsPageShell
       title="播放设置"
-      description="从自动续播到播放器细节，打造顺手的观看体验。播放器选项在下次打开播放页时生效。"
+      description="调整续播、观看记录和播放器外观，实时预览控件变化。"
     >
-      <SettingsSection
-        title="播放行为"
-        description="控制自动续播、观看记录和广告片段过滤。"
-        icon={<PlaySquare className="size-4" />}
-      >
-        <SettingsItem
-          title="开启观看记录"
-          description="自动记录您的观看进度，便于下次续播。"
-          control={
-            <Switch
-              checked={playback.isViewingHistoryEnabled}
-              onCheckedChange={checked => setPlaybackSettings({ isViewingHistoryEnabled: checked })}
-            />
-          }
-        />
-        <SettingsItem
-          title="详情页显示观看进度"
-          description="在媒体详情页展示已观看剧集与当前进度。"
-          control={
-            <Switch
-              checked={playback.isViewingHistoryVisible}
-              onCheckedChange={checked => setPlaybackSettings({ isViewingHistoryVisible: checked })}
-            />
-          }
-        />
-        <SettingsItem
-          title="自动续播下一集"
-          description="当前一集播放完毕后自动切换到下一集。"
-          control={
-            <Switch
-              checked={playback.isAutoPlayEnabled}
-              onCheckedChange={checked => setPlaybackSettings({ isAutoPlayEnabled: checked })}
-            />
-          }
-        />
-        <SettingsItem
-          title="跳过切片广告"
-          description="尝试检测并跳过 #EXT-X-DISCONTINUITY 标记的广告片段。"
-          control={
-            <Switch
-              checked={adFilteringEnabled}
-              onCheckedChange={checked => setAdFilteringEnabled(checked)}
-            />
-          }
-        />
-      </SettingsSection>
-
-      <SettingsSection
-        title="播放器外观"
-        description="自定义播放器的默认音量、主题色和记录上限。"
-        icon={<Monitor className="size-4" />}
-      >
-        <SettingsItem
-          title="默认音量"
-          description="新播放页的初始音量（0~1），修改后下次打开播放页生效。"
-          control={
-            <div className="relative w-full sm:w-48">
-              <Volume2 className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-              <Input
-                type="number"
-                min={0}
-                max={1}
-                step={0.1}
-                className="pl-9"
-                value={playback.defaultVolume}
-                onChange={e => {
-                  const val = Number.parseFloat(e.target.value)
-                  if (!Number.isNaN(val)) {
-                    setPlaybackSettings({ defaultVolume: Math.min(1, Math.max(0, val)) })
+      <div className="settings-split grid min-w-0 items-start gap-7">
+        <PlaybackPreview color={playback.playerThemeColor} volume={playback.defaultVolume} />
+        <div className="min-w-0 space-y-7">
+          <SettingsSection title="播放行为">
+            <SettingsItem
+              title="开启观看记录"
+              control={
+                <Switch
+                  checked={playback.isViewingHistoryEnabled}
+                  onCheckedChange={checked =>
+                    setPlaybackSettings({ isViewingHistoryEnabled: checked })
                   }
-                }}
-              />
-            </div>
-          }
-        />
-        <SettingsItem
-          title="播放器主题色"
-          description="进度条、高亮等 UI 元素的颜色，下次打开播放页生效。"
-          control={
-            <div className="flex items-center gap-2">
-              <Palette className="text-muted-foreground size-4" />
-              <Input
-                aria-label="播放器主题色"
-                type="color"
-                className="border-border size-9 cursor-pointer rounded-md border bg-transparent p-0.5"
-                value={playback.playerThemeColor}
-                onChange={e => setPlaybackSettings({ playerThemeColor: e.target.value })}
-              />
-              <span className="text-muted-foreground text-xs">{playback.playerThemeColor}</span>
-            </div>
-          }
-        />
-        <SettingsItem
-          title="观看历史上限"
-          description="最多保留的观看记录条数，超出后自动清除最早的记录。"
-          control={
-            <div className="w-full sm:w-48">
-              <Input
-                type="number"
-                min={10}
-                max={500}
-                step={10}
-                value={playback.maxViewingHistoryCount}
-                onChange={e =>
-                  setPlaybackSettings({
-                    maxViewingHistoryCount: Number.parseInt(e.target.value, 10) || 50,
-                  })
-                }
-              />
-            </div>
-          }
-        />
-      </SettingsSection>
-
-      <SettingsSection
-        title="播放器功能"
-        description="控制播放器内置功能的启用状态，修改后下次打开播放页生效。"
-        icon={<Settings2 className="size-4" />}
-      >
-        <SettingsItem
-          title="循环播放"
-          description="单集播放完毕后自动重头开始。"
-          control={
-            <Switch
-              checked={playback.isLoopEnabled}
-              onCheckedChange={checked => setPlaybackSettings({ isLoopEnabled: checked })}
-            />
-          }
-        />
-        <SettingsItem
-          title="画中画"
-          description="允许将视频以悬浮小窗形式播放。"
-          control={
-            <Switch
-              checked={playback.isPipEnabled}
-              onCheckedChange={checked => setPlaybackSettings({ isPipEnabled: checked })}
-            />
-          }
-        />
-        <SettingsItem
-          title="自动迷你播放器"
-          description="页面滚动时自动将视频缩小为迷你播放器。"
-          control={
-            <Switch
-              checked={playback.isAutoMiniEnabled}
-              onCheckedChange={checked => setPlaybackSettings({ isAutoMiniEnabled: checked })}
-            />
-          }
-        />
-        <SettingsItem
-          title="移动端手势操作"
-          description="仅在移动端网页全屏下启用滑动、双击和长按手势。"
-          control={
-            <Switch
-              checked={playback.isMobileGestureEnabled}
-              onCheckedChange={checked => setPlaybackSettings({ isMobileGestureEnabled: checked })}
-            />
-          }
-        />
-        <SettingsItem
-          title="长按倍速倍率"
-          description="设置移动端长按时的播放倍率，范围 1~5，支持 0.5 步进。"
-          control={
-            <div className="relative w-full sm:w-44">
-              <Input
-                type="number"
-                min={1}
-                max={5}
-                step={0.5}
-                value={playback.longPressPlaybackRate}
-                onChange={e => {
-                  const val = Number.parseFloat(e.target.value)
-                  if (Number.isNaN(val)) return
-                  setPlaybackSettings({
-                    longPressPlaybackRate: Math.max(1, Math.min(5, val)),
-                  })
-                }}
-              />
-            </div>
-          }
-        />
-        <SettingsItem
-          title="全屏隐藏收起态进度条"
-          description="开启后在网页全屏/系统全屏时隐藏操作栏收起后的底部迷你进度条。"
-          control={
-            <Switch
-              checked={playback.isFullscreenProgressHidden}
-              onCheckedChange={checked =>
-                setPlaybackSettings({ isFullscreenProgressHidden: checked })
+                />
               }
             />
-          }
-        />
-        <SettingsItem
-          title="截图"
-          description="在播放器中显示截图按钮。"
-          control={
-            <Switch
-              checked={playback.isScreenshotEnabled}
-              onCheckedChange={checked => setPlaybackSettings({ isScreenshotEnabled: checked })}
+            <SettingsItem
+              title="详情页显示观看进度"
+              control={
+                <Switch
+                  checked={playback.isViewingHistoryVisible}
+                  onCheckedChange={checked =>
+                    setPlaybackSettings({ isViewingHistoryVisible: checked })
+                  }
+                />
+              }
             />
-          }
-        />
-      </SettingsSection>
+            <SettingsItem
+              title="自动续播下一集"
+              control={
+                <Switch
+                  checked={playback.isAutoPlayEnabled}
+                  onCheckedChange={checked => setPlaybackSettings({ isAutoPlayEnabled: checked })}
+                />
+              }
+            />
+            <SettingsItem
+              title="跳过切片广告"
+              description="检测 #EXT-X-DISCONTINUITY 标记并跳过。"
+              control={
+                <Switch
+                  checked={adFilteringEnabled}
+                  onCheckedChange={checked => setAdFilteringEnabled(checked)}
+                />
+              }
+            />
+            <SettingsItem
+              title="剧集默认显示顺序"
+              control={
+                <Select
+                  value={playback.defaultEpisodeOrder}
+                  onValueChange={(value: 'asc' | 'desc') =>
+                    setPlaybackSettings({ defaultEpisodeOrder: value })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="选择顺序" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="asc">正序（1, 2, 3...）</SelectItem>
+                    <SelectItem value="desc">倒序（..., 3, 2, 1）</SelectItem>
+                  </SelectContent>
+                </Select>
+              }
+            />
+          </SettingsSection>
+
+          <SettingsSection title="播放器外观">
+            <SettingsItem
+              title="默认音量"
+              description="下次打开播放页生效。"
+              control={
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    className="settings-range w-24 border-0 bg-transparent p-0 shadow-none"
+                    value={Math.round(playback.defaultVolume * 100)}
+                    onChange={event =>
+                      setPlaybackSettings({ defaultVolume: Number(event.target.value) / 100 })
+                    }
+                  />
+                  <span className="text-muted-foreground w-9 text-right text-xs tabular-nums">
+                    {Math.round(playback.defaultVolume * 100)}%
+                  </span>
+                </div>
+              }
+            />
+            <SettingsItem
+              title="播放器主题色"
+              description="进度条与高亮的颜色。"
+              control={
+                <div className="flex items-center gap-2">
+                  <Input
+                    aria-label="播放器主题色"
+                    type="color"
+                    className="border-border size-9 cursor-pointer rounded-md border bg-transparent p-0.5"
+                    value={playback.playerThemeColor}
+                    onChange={e => setPlaybackSettings({ playerThemeColor: e.target.value })}
+                  />
+                  <span className="text-muted-foreground text-xs">{playback.playerThemeColor}</span>
+                </div>
+              }
+            />
+            <SettingsItem
+              title="观看历史上限"
+              description="超出后清除最早记录。"
+              control={
+                <div className="w-24">
+                  <Input
+                    type="number"
+                    min={10}
+                    max={500}
+                    step={10}
+                    value={playback.maxViewingHistoryCount}
+                    onChange={e =>
+                      setPlaybackSettings({
+                        maxViewingHistoryCount: Number.parseInt(e.target.value, 10) || 50,
+                      })
+                    }
+                  />
+                </div>
+              }
+            />
+          </SettingsSection>
+        </div>
+      </div>
+
+      <details className="group border-border border-t">
+        <summary className="focus-visible:ring-ring flex min-h-14 cursor-pointer list-none items-center justify-between rounded-md text-sm font-semibold outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
+          高级播放选项
+          <ChevronDown
+            aria-hidden="true"
+            className="text-muted-foreground size-4 group-open:rotate-180"
+          />
+        </summary>
+        <p className="text-muted-foreground mb-3 text-xs">修改后下次打开播放页生效。</p>
+        <div className="settings-section-body divide-border divide-y">
+          <SettingsItem
+            title="循环播放"
+            control={
+              <Switch
+                checked={playback.isLoopEnabled}
+                onCheckedChange={checked => setPlaybackSettings({ isLoopEnabled: checked })}
+              />
+            }
+          />
+          <SettingsItem
+            title="画中画"
+            control={
+              <Switch
+                checked={playback.isPipEnabled}
+                onCheckedChange={checked => setPlaybackSettings({ isPipEnabled: checked })}
+              />
+            }
+          />
+          <SettingsItem
+            title="自动迷你播放器"
+            control={
+              <Switch
+                checked={playback.isAutoMiniEnabled}
+                onCheckedChange={checked => setPlaybackSettings({ isAutoMiniEnabled: checked })}
+              />
+            }
+          />
+          <SettingsItem
+            title="移动端手势操作"
+            description="仅在移动端网页全屏下生效。"
+            control={
+              <Switch
+                checked={playback.isMobileGestureEnabled}
+                onCheckedChange={checked =>
+                  setPlaybackSettings({ isMobileGestureEnabled: checked })
+                }
+              />
+            }
+          />
+          <SettingsItem
+            title="长按倍速倍率"
+            description="范围 1~5，步进 0.5。"
+            control={
+              <div className="w-24">
+                <Input
+                  type="number"
+                  min={1}
+                  max={5}
+                  step={0.5}
+                  value={playback.longPressPlaybackRate}
+                  onChange={e => {
+                    const val = Number.parseFloat(e.target.value)
+                    if (Number.isNaN(val)) return
+                    setPlaybackSettings({
+                      longPressPlaybackRate: Math.max(1, Math.min(5, val)),
+                    })
+                  }}
+                />
+              </div>
+            }
+          />
+          <SettingsItem
+            title="全屏隐藏收起态进度条"
+            description="网页或系统全屏时生效。"
+            control={
+              <Switch
+                checked={playback.isFullscreenProgressHidden}
+                onCheckedChange={checked =>
+                  setPlaybackSettings({ isFullscreenProgressHidden: checked })
+                }
+              />
+            }
+          />
+          <SettingsItem
+            title="截图"
+            control={
+              <Switch
+                checked={playback.isScreenshotEnabled}
+                onCheckedChange={checked => setPlaybackSettings({ isScreenshotEnabled: checked })}
+              />
+            }
+          />
+        </div>
+      </details>
 
       {tmdbEnabled && (
-        <SettingsSection
-          title="TMDB 匹配缓存"
-          description="缓存详情页和播放器的匹配结果，减少重复检索。"
-          icon={<Database className="size-4" />}
-        >
+        <SettingsSection title="TMDB 匹配缓存" icon={<Database className="size-4" />}>
           <SettingsItem
             title="缓存过期时长（小时）"
-            description="缓存超过该时长后自动失效并重新请求，范围 1~168 小时。"
+            description="超过后自动失效并重新请求，范围 1~168 小时。"
             control={
-              <div className="w-full sm:w-48">
+              <div className="w-24">
                 <Input
                   type="number"
                   min={1}
@@ -270,7 +275,6 @@ export default function PlaybackSettings() {
           />
           <SettingsItem
             title="清空匹配缓存"
-            description="立即清除 TMDB 匹配缓存。当前仅清理匹配缓存，后续会纳入更多业务缓存。"
             control={
               <Button
                 variant="outline"
@@ -295,50 +299,11 @@ export default function PlaybackSettings() {
             toast.success('已清空 TMDB 匹配缓存')
           }}
           title="确认清空 TMDB 匹配缓存？"
-          description="此操作会删除所有已缓存的 TMDB 匹配结果。下次进入详情页或播放器时将重新请求匹配数据。"
+          description="删除全部匹配缓存，下次使用时重新请求。"
           confirmText="确认清空"
           isDestructive
         />
       )}
-
-      <SettingsSection
-        title="剧集展示"
-        description="定义详情页剧集列表排序与信息呈现方式。"
-        icon={<ListFilter className="size-4" />}
-      >
-        <SettingsItem
-          title="剧集默认显示顺序"
-          description="影响详情页剧集列表的默认排列顺序。"
-          control={
-            <div className="w-full sm:w-[220px]">
-              <Select
-                value={playback.defaultEpisodeOrder}
-                onValueChange={(value: 'asc' | 'desc') =>
-                  setPlaybackSettings({ defaultEpisodeOrder: value })
-                }
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="选择顺序" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="asc">
-                    <div className="flex items-center gap-2">
-                      <Gauge className="size-4" />
-                      正序（1, 2, 3...）
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="desc">
-                    <div className="flex items-center gap-2">
-                      <Timer className="size-4" />
-                      倒序（..., 3, 2, 1）
-                    </div>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          }
-        />
-      </SettingsSection>
     </SettingsPageShell>
   )
 }

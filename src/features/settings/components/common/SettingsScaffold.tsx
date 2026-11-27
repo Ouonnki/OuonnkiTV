@@ -6,7 +6,8 @@ import { cn } from '@/shared/lib'
 
 interface SettingsPageShellProps {
   title: string
-  description: string
+  description?: string
+  action?: ReactNode
   children: ReactNode
 }
 
@@ -17,7 +18,7 @@ interface SettingsSectionProps {
   action?: ReactNode
   children: ReactNode
   className?: string
-  layout?: 'split' | 'stack'
+  id?: string
 }
 
 interface SettingsItemProps {
@@ -45,15 +46,28 @@ export function SettingsSelectTrigger(props: ComponentProps<typeof SelectTrigger
   return <SelectTrigger {...props} {...field} />
 }
 
-export function SettingsPageShell({ title, description, children }: SettingsPageShellProps) {
+export function SettingsPageShell({
+  title,
+  description,
+  action,
+  children,
+}: SettingsPageShellProps) {
   return (
     <div>
-      <div className="mb-8 space-y-2">
-        <h2 className="text-xl font-semibold tracking-tight md:text-2xl">{title}</h2>
-        <p className="text-muted-foreground text-sm leading-relaxed">{description}</p>
-      </div>
-      {/* 与整站卡片容器（AboutProject、订阅卡片）保持同一视觉语言 */}
-      <div className="grid gap-4 md:gap-6">{children}</div>
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 lg:mb-7">
+        <div className="min-w-0 space-y-1.5">
+          <h2 className="settings-display text-[2rem] leading-tight font-semibold tracking-tight lg:text-4xl">
+            {title}
+          </h2>
+          {description ? (
+            <p className="text-muted-foreground max-w-[64ch] text-sm leading-relaxed">
+              {description}
+            </p>
+          ) : null}
+        </div>
+        {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
+      </header>
+      <div className="space-y-7">{children}</div>
     </div>
   )
 }
@@ -65,36 +79,38 @@ export function SettingsSection({
   action,
   children,
   className,
-  layout = 'split',
+  id,
 }: SettingsSectionProps) {
   const headingId = useId()
 
   return (
     <section
+      id={id}
       aria-labelledby={headingId}
-      className={cn(
-        'border-border bg-card text-card-foreground rounded-xl border p-4 shadow-sm sm:p-5',
-        layout === 'split' && 'grid gap-4 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-8',
-        className,
-      )}
+      className={cn('scroll-mt-20 space-y-3', className)}
     >
-      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-2">
-          <h3 id={headingId} className="flex items-center gap-2 text-sm font-semibold">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0 space-y-1">
+          <div className="flex min-w-0 items-center gap-2">
             {icon ? (
-              <span aria-hidden="true" className="text-muted-foreground">
+              <span
+                aria-hidden="true"
+                className="text-muted-foreground flex shrink-0 items-center [&>svg]:size-4"
+              >
                 {icon}
               </span>
             ) : null}
-            {title}
-          </h3>
+            <h3 id={headingId} className="text-base leading-tight font-semibold sm:text-lg">
+              {title}
+            </h3>
+          </div>
           {description ? (
-            <p className="text-muted-foreground text-xs leading-5">{description}</p>
+            <p className="text-muted-foreground max-w-[60ch] text-xs leading-5">{description}</p>
           ) : null}
         </div>
         {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
       </div>
-      <div className="min-w-0">{children}</div>
+      <div className="settings-section-body divide-border min-w-0 divide-y">{children}</div>
     </section>
   )
 }
@@ -112,12 +128,13 @@ export function SettingsItem({
   return (
     <SettingsControlContext.Provider value={{ id, 'aria-describedby': descriptionId }}>
       <div
+        data-settings-item
         className={cn(
-          'border-border/60 flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 first:pt-0 last:pb-0',
+          'flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3',
           className,
         )}
       >
-        <div className="min-w-0 flex-1 basis-48 space-y-1.5">
+        <div className="min-w-0 flex-1 basis-32 space-y-1">
           <label htmlFor={id} className="text-sm leading-5 font-medium">
             {title}
           </label>
@@ -127,11 +144,7 @@ export function SettingsItem({
             </p>
           ) : null}
         </div>
-        {control ? (
-          <div className="max-w-full shrink-0 has-[[data-slot=input]]:w-full has-[[data-slot=select-trigger]]:w-full sm:has-[[data-slot=input]]:w-auto sm:has-[[data-slot=select-trigger]]:w-auto">
-            {control}
-          </div>
-        ) : null}
+        {control ? <div className="max-w-full shrink-0">{control}</div> : null}
         {children}
       </div>
     </SettingsControlContext.Provider>

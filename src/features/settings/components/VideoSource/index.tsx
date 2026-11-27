@@ -1,19 +1,20 @@
 import { Button } from '@/shared/components/ui/button'
 import {
-  CircleX,
-  CircleCheckBig,
+  ArrowDown,
   Database,
   Activity,
   ArrowUpDown,
   Loader2,
   GripVertical,
   Plus,
+  Radio,
+  Rss,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useApiStore } from '@/shared/store/apiStore'
 import { useHealthStore } from '@/shared/store/healthStore'
-import { isSubscriptionSource } from '@/shared/store/subscriptionStore'
+import { isSubscriptionSource, useSubscriptionStore } from '@/shared/store/subscriptionStore'
 import { useSettingStore } from '@/shared/store/settingStore'
 import { batchCheckVideoSources } from '@/shared/lib/health-check'
 import dayjs from 'dayjs'
@@ -35,8 +36,9 @@ import {
 import SortableVideoSourceCard from './SortableVideoSourceCard'
 import VideoSourceEditDialog from './VideoSourceEditDialog'
 import SubscriptionSourceDialog from './SubscriptionSourceDialog'
+import SubscriptionManager from './SubscriptionManager'
 import { URLSourceModal, TextSourceModal } from './ImportSourceModal'
-import { SettingsSection } from '../common'
+import { SettingsPageShell, SettingsSection } from '../common'
 import { v4 as uuidv4 } from 'uuid'
 import type { VideoApi } from '@/shared/types'
 import type { VideoSource } from '@ouonnki/cms-core'
@@ -59,7 +61,9 @@ export default function VideoSource() {
   const [testProgress, setTestProgress] = useState({ completed: 0, total: 0 })
 
   // 全选逻辑
-  const isAllSelected = videoAPIs.length > 0 && getSelectedAPIs().length === videoAPIs.length
+  const enabledCount = getSelectedAPIs().length
+  const subscriptionCount = useSubscriptionStore(state => state.subscriptions.length)
+  const isAllSelected = videoAPIs.length > 0 && enabledCount === videoAPIs.length
 
   // 编辑弹窗状态
   const [editDialogOpen, setEditDialogOpen] = useState(false)
@@ -216,7 +220,70 @@ export default function VideoSource() {
   }
 
   return (
-    <>
+    <SettingsPageShell
+      title="视频源"
+      description="管理片库接口和远程订阅。"
+      action={
+        <>
+          <ActionDropdown
+            label="导入 / 导出"
+            buttonClassName="max-sm:min-h-11"
+            items={[
+              {
+                label: '导入视频源',
+                type: 'sub',
+                children: [
+                  { label: '从文件导入', onClick: () => fileInputRef.current?.click() },
+                  { label: '从URL导入', onClick: () => setUrlSourceModalOpen(true) },
+                  { label: '从文本导入', onClick: () => setTextSourceModalOpen(true) },
+                ],
+              },
+              {
+                label: '导出视频源',
+                type: 'sub',
+                children: [
+                  { label: '导出为文件', onClick: handleExportToFile },
+                  { label: '导出为文本', onClick: handleExportToText },
+                ],
+              },
+            ]}
+          />
+          <Button className="max-sm:min-h-11" onClick={handleAddSource}>
+            <Plus className="size-4" />
+            添加视频源
+          </Button>
+        </>
+      }
+    >
+      <div className="bg-card flex items-center justify-between gap-2 rounded-lg px-4 py-3 sm:px-6 sm:py-4">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <Radio
+            aria-hidden="true"
+            className="text-muted-foreground hidden size-6 shrink-0 sm:block"
+          />
+          <strong className="settings-display shrink-0 text-3xl leading-none font-semibold tabular-nums sm:text-4xl">
+            {enabledCount}
+          </strong>
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-sm font-semibold">个视频源已启用</p>
+            <p className="text-muted-foreground text-xs tabular-nums">
+              共 {videoAPIs.length} 个视频源
+            </p>
+          </div>
+        </div>
+        <Button
+          variant="ghost"
+          className="text-muted-foreground min-h-11 shrink-0 px-2 text-xs tabular-nums sm:min-h-9"
+          onClick={() =>
+            document.getElementById('source-subscriptions')?.scrollIntoView({ block: 'start' })
+          }
+        >
+          <Rss aria-hidden="true" className="hidden size-4 sm:block" />
+          {subscriptionCount} 个订阅
+          <ArrowDown aria-hidden="true" className="size-3.5" />
+        </Button>
+      </div>
+
       <VideoSourceEditDialog
         source={editingSource}
         open={editDialogOpen}
@@ -232,99 +299,49 @@ export default function VideoSource() {
 
       <SettingsSection
         title="视频源列表"
-        description={
-          videoAPIs.length > 0
-            ? `共 ${videoAPIs.length} 个视频源，已启用 ${getSelectedAPIs().length} 个。`
-            : '手动添加，或从文件、链接和文本批量导入。'
-        }
-        icon={<Database className="size-4" />}
-        layout="stack"
         action={
-          <div className="flex flex-wrap items-center gap-2">
-            {videoAPIs.length > 0 && (
+          videoAPIs.length > 0 && (
+            <>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 px-3"
+                className="w-20 justify-center px-2 tabular-nums"
                 onClick={handleBatchTest}
                 disabled={isTesting}
               >
                 {isTesting ? (
-                  <Loader2 className="mr-1 size-3.5 animate-spin" />
+                  <Loader2 className="size-3.5 animate-spin" />
                 ) : (
-                  <Activity className="mr-1 size-3.5" />
+                  <Activity className="size-3.5" />
                 )}
-                {isTesting ? `${testProgress.completed}/${testProgress.total}` : '测速'}
+                <span className="truncate">
+                  {isTesting ? `${testProgress.completed}/${testProgress.total}` : '测速'}
+                </span>
               </Button>
-            )}
-            {videoAPIs.length > 0 && hasResults && !isTesting && (
-              <Button variant="ghost" size="sm" className="h-8 px-3" onClick={handleSortByLatency}>
-                <ArrowUpDown className="mr-1 size-3.5" />
-                按延迟排序
-              </Button>
-            )}
-            {videoAPIs.length > 0 && (
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                className="h-8 px-3"
+                disabled={!hasResults || isTesting}
+                aria-label="按延迟排序"
+                title="按延迟排序"
+                onClick={handleSortByLatency}
+              >
+                <ArrowUpDown className="size-3.5" />
+                <span className="hidden sm:inline">按延迟排序</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => (isAllSelected ? deselectAllAPIs() : selectAllAPIs())}
               >
-                {isAllSelected ? (
-                  <CircleX className="mr-1 size-3.5" />
-                ) : (
-                  <CircleCheckBig className="mr-1 size-3.5" />
-                )}
                 {isAllSelected ? '全部停用' : '全部启用'}
               </Button>
-            )}
-            <ActionDropdown
-              label="导入 / 导出"
-              buttonSize="sm"
-              items={[
-                {
-                  label: '导入视频源',
-                  type: 'sub',
-                  children: [
-                    {
-                      label: '从文件导入',
-                      onClick: () => fileInputRef.current?.click(),
-                    },
-                    {
-                      label: '从URL导入',
-                      onClick: () => setUrlSourceModalOpen(true),
-                    },
-                    {
-                      label: '从文本导入',
-                      onClick: () => setTextSourceModalOpen(true),
-                    },
-                  ],
-                },
-                {
-                  label: '导出视频源',
-                  type: 'sub',
-                  children: [
-                    {
-                      label: '导出为文件',
-                      onClick: handleExportToFile,
-                    },
-                    {
-                      label: '导出为文本',
-                      onClick: handleExportToText,
-                    },
-                  ],
-                },
-              ]}
-            />
-            <Button size="sm" onClick={handleAddSource}>
-              <Plus className="size-4" />
-              添加视频源
-            </Button>
-          </div>
+            </>
+          )
         }
       >
         {videoAPIs.length === 0 ? (
-          <div className="border-border/80 flex flex-col items-center rounded-xl border border-dashed px-4 py-10 text-center">
+          <div className="bg-card flex flex-col items-center rounded-lg px-4 py-5 text-center">
             <Database aria-hidden="true" className="text-muted-foreground/50 mb-3 size-8" />
             <p className="text-sm font-medium">还没有视频源</p>
             <p className="text-muted-foreground mt-2 max-w-sm text-xs leading-5">
@@ -337,14 +354,6 @@ export default function VideoSource() {
           </div>
         ) : (
           <>
-            {/* 已启用统计 + 拖拽排序提示 */}
-            <div className="mb-3 flex items-center gap-2">
-              <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                <GripVertical className="size-3" />
-                <span>拖动手柄调整顺序，也可聚焦手柄后按空格及方向键排序</span>
-              </div>
-            </div>
-
             <DndContext
               sensors={sensors}
               collisionDetection={closestCenter}
@@ -354,7 +363,16 @@ export default function VideoSource() {
                 items={videoAPIs.map(s => s.id)}
                 strategy={verticalListSortingStrategy}
               >
-                <div className="border-border bg-background/40 overflow-hidden rounded-xl border">
+                <div className="border-border border-y">
+                  <div
+                    aria-hidden="true"
+                    className="settings-source-heading text-muted-foreground border-border border-b py-3 pr-2 pl-8 text-xs"
+                  >
+                    <span>片库接口</span>
+                    <span>来源</span>
+                    <span>响应</span>
+                    <span>启用</span>
+                  </div>
                   {videoAPIs.map(source => (
                     <SortableVideoSourceCard
                       key={source.id}
@@ -365,6 +383,11 @@ export default function VideoSource() {
                 </div>
               </SortableContext>
             </DndContext>
+            {/* 已启用统计 + 拖拽排序提示 */}
+            <p className="text-muted-foreground flex items-center gap-1.5 border-t-0 pt-3 text-xs">
+              <GripVertical className="size-3 shrink-0" />
+              <span>拖动手柄调整顺序，也可聚焦手柄后按空格及方向键排序</span>
+            </p>
           </>
         )}
 
@@ -376,6 +399,7 @@ export default function VideoSource() {
           onChange={handleFileChange}
         />
       </SettingsSection>
-    </>
+      <SubscriptionManager />
+    </SettingsPageShell>
   )
 }

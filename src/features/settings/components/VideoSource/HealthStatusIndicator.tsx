@@ -1,89 +1,77 @@
 import { cn } from '@/shared/lib'
 import { Loader2 } from 'lucide-react'
 import { useHealthStore, type HealthStatus } from '@/shared/store/healthStore'
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from '@/shared/components/ui/tooltip'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/shared/components/ui/tooltip'
 
 interface HealthStatusIndicatorProps {
   sourceId: string
 }
 
 const STATUS_DOT_COLORS: Record<HealthStatus, string> = {
-  idle: '',
+  idle: 'bg-[var(--settings-quiet)]',
   testing: '',
-  online: 'bg-emerald-500',
-  offline: 'bg-red-500',
-  timeout: 'bg-amber-500',
-  error: 'bg-red-500',
+  online: 'bg-[var(--settings-success)]',
+  offline: 'bg-destructive',
+  timeout: 'bg-destructive',
+  error: 'bg-destructive',
 }
 
 const STATUS_TEXT_COLORS: Record<HealthStatus, string> = {
-  idle: '',
-  testing: '',
-  online: '',
-  offline: 'text-red-600 dark:text-red-400',
-  timeout: 'text-amber-600 dark:text-amber-400',
-  error: 'text-red-600 dark:text-red-400',
+  idle: 'text-muted-foreground',
+  testing: 'text-muted-foreground',
+  online: 'text-foreground',
+  offline: 'text-destructive',
+  timeout: 'text-destructive',
+  error: 'text-destructive',
 }
 
 const STATUS_LABELS: Record<HealthStatus, string> = {
-  idle: '',
+  idle: '未检测',
   testing: '检测中',
-  online: '',
+  online: '可用',
   offline: '离线',
   timeout: '超时',
   error: '错误',
 }
 
-function latencyColor(ms: number) {
-  if (ms < 500) return 'text-emerald-600 dark:text-emerald-400'
-  if (ms < 1500) return 'text-amber-600 dark:text-amber-400'
-  return 'text-red-600 dark:text-red-400'
-}
-
 function latencyDotColor(ms: number) {
-  if (ms < 500) return 'bg-emerald-500'
-  if (ms < 1500) return 'bg-amber-500'
-  return 'bg-red-500'
+  if (ms < 500) return 'bg-[var(--settings-success)]'
+  if (ms < 1500) return 'bg-[var(--settings-highlight)]'
+  return 'bg-destructive'
 }
 
 export default function HealthStatusIndicator({ sourceId }: HealthStatusIndicatorProps) {
   const result = useHealthStore(state => state.results[sourceId])
-
-  if (!result || result.status === 'idle') return null
-
-  if (result.status === 'testing') {
-    return <Loader2 className="text-muted-foreground size-3 shrink-0 animate-spin" />
-  }
+  const status = result?.status ?? 'idle'
+  const latency = result?.latency ?? null
 
   // online 时圆点颜色跟随延迟分档
   const dotColor =
-    result.status === 'online' && result.latency !== null
-      ? latencyDotColor(result.latency)
-      : STATUS_DOT_COLORS[result.status]
+    status === 'online' && latency !== null ? latencyDotColor(latency) : STATUS_DOT_COLORS[status]
 
   const tooltipText =
-    result.latency !== null
-      ? `${result.latency}ms`
-      : result.errorMessage || STATUS_LABELS[result.status]
+    status === 'online' && latency !== null
+      ? `可用 · ${latency} ms`
+      : result?.errorMessage || STATUS_LABELS[status]
 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className="inline-flex shrink-0 items-center gap-1">
-          <span className={cn('inline-block size-1.5 rounded-full', dotColor)} />
-          {result.status === 'online' && result.latency !== null ? (
-            <span className={cn('text-xs tabular-nums', latencyColor(result.latency))}>
-              {result.latency}ms
-            </span>
-          ) : (
-            <span className={cn('text-xs', STATUS_TEXT_COLORS[result.status])}>
-              {STATUS_LABELS[result.status]}
-            </span>
+        <span
+          className={cn(
+            'inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap tabular-nums',
+            STATUS_TEXT_COLORS[status],
           )}
+        >
+          {status === 'testing' ? (
+            <Loader2
+              aria-hidden="true"
+              className="size-2.5 shrink-0 animate-spin motion-reduce:animate-none"
+            />
+          ) : (
+            <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', dotColor)} />
+          )}
+          {status === 'online' && latency !== null ? `${latency} ms` : STATUS_LABELS[status]}
         </span>
       </TooltipTrigger>
       <TooltipContent side="top">{tooltipText}</TooltipContent>

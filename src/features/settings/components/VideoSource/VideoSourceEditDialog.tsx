@@ -164,11 +164,11 @@ export default function VideoSourceEditDialog({
                   id="name"
                   {...register('name')}
                   placeholder="例如：视频源1"
-                  className={cn(errors.name && 'border-destructive focus-visible:ring-destructive/30')}
+                  className={cn(
+                    errors.name && 'border-destructive focus-visible:ring-destructive/30',
+                  )}
                 />
-                {errors.name && (
-                  <p className="text-destructive text-sm">{errors.name.message}</p>
-                )}
+                {errors.name && <p className="text-destructive text-sm">{errors.name.message}</p>}
               </div>
 
               {/* URL */}
@@ -179,11 +179,11 @@ export default function VideoSourceEditDialog({
                   type="url"
                   {...register('url')}
                   placeholder="https://example.com/api"
-                  className={cn(errors.url && 'border-destructive focus-visible:ring-destructive/30')}
+                  className={cn(
+                    errors.url && 'border-destructive focus-visible:ring-destructive/30',
+                  )}
                 />
-                {errors.url && (
-                  <p className="text-destructive text-sm">{errors.url.message}</p>
-                )}
+                {errors.url && <p className="text-destructive text-sm">{errors.url.message}</p>}
               </div>
 
               {/* 详情 URL */}
@@ -243,11 +243,7 @@ export default function VideoSourceEditDialog({
                   control={control}
                   name="isEnabled"
                   render={({ field }) => (
-                    <Switch
-                      id="isEnabled"
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
+                    <Switch id="isEnabled" checked={field.value} onCheckedChange={field.onChange} />
                   )}
                 />
               </div>
@@ -291,9 +287,7 @@ export default function VideoSourceEditDialog({
                         </Label>
                       </div>
                     </div>
-                    {errors.id && (
-                      <p className="text-destructive text-sm">{errors.id.message}</p>
-                    )}
+                    {errors.id && <p className="text-destructive text-sm">{errors.id.message}</p>}
                   </div>
                   <div className="mt-3 grid gap-2">
                     <Label htmlFor="searchPath">搜索路径</Label>
@@ -356,7 +350,7 @@ export default function VideoSourceEditDialog({
         onClose={() => setConfirmDeleteOpen(false)}
         onConfirm={handleDelete}
         title="确定要删除本视频源吗？"
-        description="此操作无法撤销，确认后将永久删除本视频源，请谨慎操作。"
+        description="永久删除本视频源，无法撤销。"
         confirmText="确定删除"
         isDestructive
       />

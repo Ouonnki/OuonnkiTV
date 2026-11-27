@@ -4,5 +4,3 @@ export interface SettingModule {
   icon: React.ReactNode
   component: React.ReactNode
 }
-
-export type SettingModuleList = SettingModule[]

@@ -27,20 +27,20 @@ export default function Navigation({ hidden = false, enableScrollAnimation = fal
   return (
     <div
       className={cn(
-        'sticky top-0 z-50 w-full overflow-hidden',
+        'sticky top-0 z-50 h-16 w-full overflow-hidden',
         enableScrollAnimation
-          ? 'transition-[height] duration-220 ease-out motion-reduce:transition-none'
+          ? 'transition-[transform] duration-220 ease-out motion-reduce:transition-none'
           : 'transition-none',
+        enableScrollAnimation && hidden ? '-translate-y-full' : 'translate-y-0',
       )}
-      style={{ height: hidden ? '0rem' : '4rem' }}
     >
       <div
         className={cn(
           'flex w-full justify-center',
           enableScrollAnimation
-            ? 'transform-gpu will-change-[transform,opacity] transition-[opacity,transform] duration-220 ease-out motion-reduce:transition-none'
+            ? 'transform-gpu will-change-[opacity] transition-[opacity] duration-220 ease-out motion-reduce:transition-none'
             : 'transition-none',
-          hidden ? 'pointer-events-none -translate-y-2 opacity-0' : 'translate-y-0 opacity-100',
+          hidden ? 'pointer-events-none opacity-0' : 'opacity-100',
         )}
       >
         <Navbar

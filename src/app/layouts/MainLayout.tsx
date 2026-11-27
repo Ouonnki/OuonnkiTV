@@ -60,7 +60,7 @@ export default function MainLayout() {
       onOpenChange={setSidebarOpen}
       style={
         {
-          '--sidebar-top': isChromeVisible ? '4rem' : '0rem',
+          '--sidebar-top': '4rem',
         } as React.CSSProperties
       }
       className="flex h-dvh flex-col overflow-hidden"
