@@ -55,7 +55,9 @@ test('播放器：搜索结果进入播放页，选集与返回可用', async ({
   await expect(page).toHaveURL(/\/play\/cms\//)
 
   // CMS 播放页无 hero 返回按钮（hero 仅 TMDB 路由渲染），验证播放器外壳与选集面板
-  await expect(page.getByText('选集', { exact: true })).toBeVisible()
+  // CI 2 核 runner 并行挤占下，播放页冷加载（Artplayer + hls.js + 模块图）实测 >5s 才发起详情请求，
+  // 默认 5s expect 超时不够，首个断言放宽到 15s；后续断言与本次渲染同一批次，保持默认
+  await expect(page.getByText('选集', { exact: true })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText(/共 2 集/)).toBeVisible()
   await expect(page.getByRole('heading', { name: '影视介绍', exact: true })).toBeVisible()
   await expect(page.locator('video').first()).toBeAttached()

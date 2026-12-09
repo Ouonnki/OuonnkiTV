@@ -111,7 +111,8 @@ test('TMDB 模式：详情页收藏 → 收藏页可见', async ({ page }) => {
   await enableTmdb(page)
 
   await page.goto('/media/movie/1')
-  await expect(page.getByText('E2E 详情影片', { exact: true }).first()).toBeVisible()
+  // 与 player.spec 同理：CI 并行挤占下详情页冷渲染可能超过默认 5s expect 超时（本用例曾 flaky 后重试通过）
+  await expect(page.getByText('E2E 详情影片', { exact: true }).first()).toBeVisible({ timeout: 15_000 })
 
   await page.getByRole('button', { name: '加入收藏' }).first().click()
   // 移动端是 aria-label variant（取消收藏），桌面端是文本 variant（已加入收藏）
