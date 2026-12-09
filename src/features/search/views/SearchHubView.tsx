@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X } from 'lucide-react'
 import { SearchHistoryDeleteButton } from '@/shared/components/common/SearchHistoryDeleteButton'
@@ -25,6 +25,8 @@ import {
  */
 export default function SearchHubView() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
   const query = searchParams.get('q') || ''
   const modeParam = searchParams.get('mode')
   const tmdbEnabled = useTmdbEnabled()
@@ -51,15 +53,17 @@ export default function SearchHubView() {
   const { searchHistory, removeSearchHistoryItem, clearSearchHistory } = useSearchHistory()
 
   // 归一化 URL 中的 mode，避免非法值污染后续行为
+  // 仅在 /search 是活跃路由时执行：AnimatePresence 退场动画期间本视图仍挂载，
+  // 会读到新路由的无参 search，若不守卫会重触发本 effect，把 mode 参数
+  // 带到或劫持其他路由（如 /history?mode=direct）；显式 /search 目标防 startTransition 下相对导航串页
   useEffect(() => {
+    if (location.pathname !== '/search') return
     if (modeParam === 'tmdb' || modeParam === 'direct') return
 
-    setSearchParams(prev => {
-      const params = new URLSearchParams(prev)
-      params.set('mode', defaultMode)
-      return params
-    }, { replace: true })
-  }, [modeParam, defaultMode, setSearchParams])
+    const search = new URLSearchParams(location.search)
+    search.set('mode', defaultMode)
+    navigate(`/search?${search}`, { replace: true })
+  }, [location.pathname, location.search, modeParam, defaultMode, navigate])
 
   // Trending Hook（仅 TMDB 模式可用时调用）
   const { trending } = useTmdbNowPlaying()
