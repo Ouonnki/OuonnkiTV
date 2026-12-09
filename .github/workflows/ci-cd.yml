@@ -95,7 +95,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-dependencies chromium
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Run e2e tests
         run: pnpm test:e2e
