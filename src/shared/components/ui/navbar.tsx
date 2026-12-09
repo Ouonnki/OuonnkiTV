@@ -1,20 +1,19 @@
 import * as React from 'react'
 import { cn } from '@/shared/lib/index'
+import { Surface } from '@/shared/components/common'
 
 type NavbarProps = React.HTMLAttributes<HTMLElement>
 
 function Navbar({ className, children, ...props }: NavbarProps) {
   return (
     <div className="h-16 w-full px-2 pt-2">
-      <nav
-        className={cn(
-          'border-border bg-sidebar flex h-full items-center justify-between rounded-lg border px-3 shadow-sm backdrop-blur-md',
-          className,
-        )}
+      <Surface
+        as="nav"
+        className={cn('flex h-full items-center justify-between px-3 backdrop-blur-md', className)}
         {...props}
       >
         {children}
-      </nav>
+      </Surface>
     </div>
   )
 }

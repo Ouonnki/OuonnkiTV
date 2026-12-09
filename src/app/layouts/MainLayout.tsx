@@ -4,7 +4,7 @@ import SideBar from '@/shared/components/SideBar'
 import { ScrollArea } from '@/shared/components/ui/scroll-area'
 import { CustomAnimatedOutlet } from '@/shared/components/AnimatedOutlet'
 import BackToTopButton from '@/shared/components/BackToTopButton'
-import { UpdateBanner } from '@/shared/components/common'
+import { Surface, UpdateBanner } from '@/shared/components/common'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { APP_VERSION, shouldShowReleaseNotes, useUpdateStore } from '@/shared/store/updateStore'
 import { useSettingStore } from '@/shared/store/settingStore'
@@ -85,7 +85,7 @@ export default function MainLayout() {
           <div className="flex h-full flex-col gap-2 p-2 md:pl-1">
             {/* 上游更新横幅与内容卡同列：对齐内容列左右缘，避开 sticky 侧栏 */}
             <UpdateBanner />
-            <div className="border-border bg-sidebar relative min-h-0 flex-1 rounded-lg border py-2 shadow-sm">
+            <Surface className="relative min-h-0 flex-1 py-2">
               <ScrollArea data-main-scroll-area className="h-full rounded-lg px-2">
                 <CustomAnimatedOutlet
                   routeKey={pathname =>
@@ -99,7 +99,7 @@ export default function MainLayout() {
                 </Suspense>
               </ScrollArea>
               <BackToTopButton scrollRootSelector="[data-main-scroll-area]" />
-            </div>
+            </Surface>
           </div>
         </SidebarInset>
       </div>

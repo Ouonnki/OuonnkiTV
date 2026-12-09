@@ -1,6 +1,7 @@
 import { ArrowUpRight, X } from 'lucide-react'
 import { useUpdateCheck } from '@/shared/hooks/useUpdateCheck'
 import { useUpdateStore } from '@/shared/store/updateStore'
+import { Surface } from './Surface'
 
 /** 上游新版本横幅：数据来自 OKI_UPDATE_MANIFEST_URL 检测，可关闭且按版本记忆 */
 export function UpdateBanner() {
@@ -10,10 +11,10 @@ export function UpdateBanner() {
   if (!upstream || dismissedUpstream === upstream.version) return null
 
   return (
-    <div
+    <Surface
       role="status"
       aria-label="上游更新提示"
-      className="border-border bg-sidebar flex shrink-0 items-center justify-center gap-2 rounded-lg border px-3 py-1.5 text-xs shadow-sm"
+      className="flex shrink-0 items-center justify-center gap-2 px-3 py-1.5 text-xs"
     >
       <p className="text-muted-foreground min-w-0 truncate">
         上游有新版本 <span className="text-foreground font-medium">v{upstream.version}</span>
@@ -36,6 +37,6 @@ export function UpdateBanner() {
       >
         <X aria-hidden="true" className="size-3.5" />
       </button>
-    </div>
+    </Surface>
   )
 }
