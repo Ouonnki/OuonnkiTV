@@ -1,6 +1,5 @@
 import { Play } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
-import type { MouseEvent } from 'react'
 import { NavLink } from 'react-router'
 import { AspectRatio } from '@/shared/components/ui/aspect-ratio'
 import { Checkbox } from '@/shared/components/ui/checkbox'
@@ -67,12 +66,6 @@ export function ViewingHistoryCard({
     onToggleSelect?.(item)
   }
 
-  const handleCardClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!selectionMode) return
-    event.preventDefault()
-    handleSelect()
-  }
-
   const posterCardContent = (
     <div
       className={cn(
@@ -94,10 +87,7 @@ export function ViewingHistoryCard({
             <Checkbox
               checked={selected}
               onCheckedChange={handleSelect}
-              onClick={event => {
-                event.preventDefault()
-                event.stopPropagation()
-              }}
+              onClick={event => event.stopPropagation()}
               className="bg-background/80 border-white/70 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground shadow-sm"
             />
           </motion.div>
@@ -172,10 +162,7 @@ export function ViewingHistoryCard({
             <Checkbox
               checked={selected}
               onCheckedChange={handleSelect}
-              onClick={event => {
-                event.preventDefault()
-                event.stopPropagation()
-              }}
+              onClick={event => event.stopPropagation()}
               className="bg-background/80 border-white/70 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground shadow-sm"
             />
           </motion.div>
@@ -214,21 +201,27 @@ export function ViewingHistoryCard({
     </div>
   )
 
+  const content = mobileListLayout ? (
+    <>
+      <div className="md:hidden">{mobileListCardContent}</div>
+      <div className="hidden md:block">{posterCardContent}</div>
+    </>
+  ) : (
+    posterCardContent
+  )
+
+  // 编辑模式下渲染普通容器而非链接：锚点默认行为会劫持勾选框与卡片点击
+  if (selectionMode) {
+    return (
+      <div className={cn('block', className)} aria-pressed={selected} onClick={handleSelect}>
+        {content}
+      </div>
+    )
+  }
+
   return (
-    <NavLink
-      to={getPlayPath(item)}
-      className={cn('block', className)}
-      onClick={handleCardClick}
-      aria-pressed={selectionMode ? selected : undefined}
-    >
-      {mobileListLayout ? (
-        <>
-          <div className="md:hidden">{mobileListCardContent}</div>
-          <div className="hidden md:block">{posterCardContent}</div>
-        </>
-      ) : (
-        posterCardContent
-      )}
+    <NavLink to={getPlayPath(item)} className={cn('block', className)}>
+      {content}
     </NavLink>
   )
 }

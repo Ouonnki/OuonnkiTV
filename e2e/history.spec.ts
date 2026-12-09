@@ -114,10 +114,11 @@ test('历史页：编辑模式批量删除', async ({ page }) => {
 
   await page.getByRole('button', { name: '编辑', exact: true }).click()
   await expect(page.getByRole('checkbox')).toHaveCount(3)
-  // 卡片整体是 NavLink：编辑模式点击卡片本体（preventDefault + toggle）；
-  // 点 checkbox 会因默认锚点行为导航去播放页
-  await card(page, '批量甲').click()
-  await card(page, '批量乙').click()
+  // 编辑模式下卡片渲染为纯容器（无锚点），点击任意处即切换选中
+  const selectable = (name: string) =>
+    page.locator('div.cursor-pointer:visible').filter({ hasText: name })
+  await selectable('批量甲').click()
+  await selectable('批量乙').click()
 
   const toolbar = page.locator('[aria-label="批量操作"]')
   await toolbar.getByRole('button', { name: '删除选中的 2 项' }).click()
