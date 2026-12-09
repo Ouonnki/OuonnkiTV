@@ -19,8 +19,23 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'chromium',
+      name: 'desktop',
       use: { ...devices['Desktop Chrome'], channel: 'chromium' },
+    },
+    {
+      name: 'tablet',
+      // 820px 宽度 ≥768px 侧边栏断点，平板走侧边栏而非抽屉；isMobile 关闭避免 chromium 移动端视口缩放干扰
+      use: {
+        channel: 'chromium',
+        viewport: { width: 820, height: 1180 },
+        deviceScaleFactor: 2,
+        hasTouch: true,
+        isMobile: false,
+      },
+    },
+    {
+      name: 'mobile',
+      use: { ...devices['Pixel 5'], channel: 'chromium' },
     },
   ],
 })

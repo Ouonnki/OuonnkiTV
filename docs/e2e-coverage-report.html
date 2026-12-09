@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OuonnkiTV E2E 覆盖报告</title>
+<style>
+  :root {
+    --bg: #0d0c0a;
+    --bg-soft: #161410;
+    --card: #1c1913;
+    --card-edge: rgba(245, 240, 230, 0.09);
+    --text: #f0ebe0;
+    --muted: #a89f8c;
+    --faint: #6f6754;
+    --accent: #e8593f;
+    --accent-soft: rgba(232, 89, 63, 0.14);
+    --green: #58b569;
+    --green-soft: rgba(88, 181, 105, 0.13);
+    --amber: #d9a04a;
+    --amber-soft: rgba(217, 160, 74, 0.13);
+    --blue: #6da7d8;
+    --blue-soft: rgba(109, 167, 216, 0.13);
+    --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.65 -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    padding: 40px 20px 80px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  header { margin-bottom: 32px; }
+  .kicker { color: var(--accent); font-weight: 700; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; }
+  h1 { font-size: 30px; font-weight: 800; margin: 8px 0 6px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 14px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--card-edge); border-radius: 999px;
+    padding: 4px 12px; font-size: 12.5px; color: var(--muted);
+    background: var(--bg-soft);
+  }
+  .badge b { color: var(--text); font-weight: 600; }
+  .badge.ok { border-color: rgba(88, 181, 105, 0.4); background: var(--green-soft); color: var(--green); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 26px 0 44px; }
+  .stat { border: 1px solid var(--card-edge); border-radius: 12px; padding: 16px 18px; background: var(--card); }
+  .stat .num { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .stat .lbl { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .stat.ok .num { color: var(--green); }
+
+  h2 { font-size: 19px; font-weight: 750; margin: 44px 0 6px; display: flex; align-items: baseline; gap: 10px; }
+  h2 .count { color: var(--faint); font-size: 13px; font-weight: 600; }
+  .lede { color: var(--muted); font-size: 13.5px; margin-bottom: 14px; }
+
+  .device-note {
+    border: 1px solid var(--card-edge); border-radius: 10px; background: var(--bg-soft);
+    padding: 12px 16px; font-size: 13px; color: var(--muted); margin-bottom: 18px;
+  }
+  .device-note code { font-family: var(--mono); font-size: 12px; color: var(--text); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .module { margin-bottom: 26px; border: 1px solid var(--card-edge); border-radius: 12px; overflow: hidden; background: var(--card); }
+  .module > summary {
+    cursor: pointer; list-style: none; padding: 13px 18px;
+    display: flex; align-items: center; gap: 12px;
+    font-weight: 700; font-size: 14.5px; background: var(--bg-soft);
+    border-bottom: 1px solid var(--card-edge);
+  }
+  .module > summary::-webkit-details-marker { display: none; }
+  .module > summary .spec { font-family: var(--mono); font-size: 12px; color: var(--faint); font-weight: 400; }
+  .module > summary .n { margin-left: auto; color: var(--faint); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .module[open] > summary { border-bottom-color: transparent; }
+  th { text-align: left; color: var(--faint); font-size: 12px; font-weight: 600; padding: 10px 18px 8px; border-bottom: 1px solid var(--card-edge); letter-spacing: 0.04em; }
+  td { padding: 10px 18px; border-top: 1px solid var(--card-edge); vertical-align: top; }
+  td.name { font-weight: 600; white-space: nowrap; }
+  td.name code { font-family: var(--mono); font-size: 12px; }
+  td.scene { color: var(--muted); }
+  tr:first-child td { border-top: none; }
+
+  .fix { border: 1px solid var(--card-edge); border-radius: 12px; background: var(--card); padding: 16px 18px; margin-bottom: 12px; }
+  .fix-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .tag { font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 2px 8px; letter-spacing: 0.02em; white-space: nowrap; }
+  .tag.product { background: var(--accent-soft); color: var(--accent); }
+  .tag.infras { background: var(--blue-soft); color: var(--blue); }
+  .tag.assert { background: var(--amber-soft); color: var(--amber); }
+  .tag.open { background: var(--amber-soft); color: var(--amber); }
+  .fix h3 { font-size: 14.5px; font-weight: 700; }
+  .fix p { color: var(--muted); font-size: 13.5px; }
+  .fix code, td code { font-family: var(--mono); font-size: 12.5px; background: rgba(245,240,230,0.06); border: 1px solid var(--card-edge); border-radius: 4px; padding: 1px 5px; }
+  .fix .where { margin-top: 8px; font-size: 12.5px; color: var(--faint); }
+  .fix .where code { color: var(--muted); }
+
+  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--card-edge); color: var(--faint); font-size: 12.5px; }
+  @media (max-width: 640px) {
+    td.name { white-space: normal; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">OuonnkiTV · Playwright E2E</div>
+  <h1>E2E 测试覆盖报告</h1>
+  <div class="sub">正向场景全覆盖 · 2026-12-09 · 分支 preview</div>
+  <div class="badges">
+    <span class="badge ok">120 / 120 通过 · 0 flaky</span>
+    <span class="badge"><b>desktop</b> 40 通过</span>
+    <span class="badge"><b>tablet</b> 40 通过</span>
+    <span class="badge"><b>mobile</b> 40 通过</span>
+    <span class="badge">运行 3.2 分钟</span>
+  </div>
+</header>
+
+<div class="stats">
+  <div class="stat"><div class="num">13</div><div class="lbl">Spec 文件</div></div>
+  <div class="stat"><div class="num">40</div><div class="lbl">用例 / 设备项目</div></div>
+  <div class="stat"><div class="num">3</div><div class="lbl">设备项目</div></div>
+  <div class="stat ok"><div class="num">120</div><div class="lbl">断言全通过</div></div>
+</div>
+
+<div class="device-note">
+  每个用例在三个 Playwright 项目下各执行一次：<code>desktop</code>（1280×720 Chrome）·
+  <code>tablet</code>（820×1180 触屏，Chromium）· <code>mobile</code>（Pixel 5 设备描述符）。
+  外部依赖全部 mock：CMS 接口、m3u8/ts 分片、TMDB API、远程 JSON、剪贴板。
+</div>
+
+<h2>一、覆盖用例清单 <span class="count">13 模块 · 40 用例</span></h2>
+<p class="lede">点击模块展开查看用例与验证场景。所有用例三端全跑。</p>
+
+<details class="module" open>
+  <summary>① 响应式壳层 <span class="spec">responsive-shell.spec.ts</span><span class="n">2 用例</span></summary>
+  <table>
+    <tr><th>用例</th><th>场景</th></tr>
+    <tr><td class="name">核心页面在各端渲染空状态且无横向溢出</td><td class="scene">主页 / 搜索 / 收藏 / 历史 / 设置五页在三种视口下渲染空态文案，文档级无横向滚动（scrollWidth = clientWidth）</td></tr>
+    <tr><td class="name">主导航壳层：三端均可达核心页面与设置</td><td class="scene">桌面与平板侧栏折叠/展开、data-active 高亮；移动端抽屉导航打开可达全部入口</td></tr>
+  </table>
+</details>
+
+<details class="module">
+  <summary>② 搜索中心 <span class="spec">search-center.spec.ts</span><span class="n">4 用例</span></summary>
+  <table>
+    <tr><th>用例</th><th>场景</th></tr>
+    <tr><td class="name">直连搜索：结果渲染、请求参数与 URL 同步</td><td class="scene">mock CMS 搜索接口；验证请求带 <code>wd</code> 参数、结果卡片渲染、URL 同步 <code>?q=</code></td></tr>
+    <tr><td class="name">直连搜索：搜索历史记录、复用、单删与清空</td><td class="scene">搜索产生历史词条 → 点击词条复用搜索 → 单条删除（aria-label 按钮）→ 清除全部</td></tr>
+    <tr><td class="name">直连搜索：空结果展示空态</td><td class="scene">mock 返回空列表，展示「换个关键词试试吧」空态</td></tr>
+    <tr><td class="name">首页源推荐列表</td><td class="scene">无源时显示空态；添加源后 mock <code>ac=videolist</code> 接口，首页渲染推荐卡片</td></tr>
+  </table>
+</details>
+
+<details class="module">
+  <summary>③ 视频源管理 <span class="spec">sources-management.spec.ts</span><span class="n">4 用例</span></summary>
+  <table>
+    <tr><th>用例</th><th>场景</th></tr>
+    <tr><td class="name">添加→编辑改名→删除闭环</td><td class="scene">UI 弹窗添加源 → 编辑改名 → 弹窗内删除 + 「确定删除」确认 → 列表消失</td></tr>
+    <tr><td class="name">启停开关、全部启停与状态持久</td><td class="scene">单源停用、全部启用/停用，reload 后状态保留</td></tr>
+    <tr><td class="name">从 URL 导入与从文本导入</td><td class="scene">「导入 / 导出」子菜单 → mock 远程 JSON URL 导入、粘贴 JSON 文本导入，成功 toast + 列表出现</td></tr>
+    <tr><td class="name">导出为文本并回读导入</td><td class="scene">导出写入剪贴板，读回解析 JSON 校验包含源条目</td></tr>
+  </table>
+</details>
+
+<details class="module">
+  <summary>④ 播放设置 <span class="spec">settings-playback.spec.ts</span><span class="n">3 用例</span></summary>
+  <table>
+    <tr><th>用例</th><th>场景</th></tr>
+    <tr><td class="name">全部开关切换后 reload 持久化</td><td class="scene">顶部 4 开关 + 「高级播放选项」折叠面板内 6 开关（循环/画中画/迷你播放器/手势/全屏进度条/截图）逐个翻转，reload 后保持翻转态</td></tr>
+    <tr><td class="name">剧集顺序、长按倍速持久化</td><td class="scene">剧集默认顺序 → 倒序；长按倍速倍率 → 3；reload 后保留</td></tr>
+    <tr><td class="name">TMDB 匹配缓存清空入口</td><td class="scene">开启 TMDB 智能模式后区块出现 → 清空缓存 → 确认弹窗 → 成功 toast</td></tr>
+  </table>
+</details>
+
+<details class="module">
+  <summary>⑤ 系统与搜索设置 <span class="spec">settings-system-search.spec.ts</span><span class="n">4 用例</span></summary>
+  <table>
+    <tr><th>用例</th><th>场景</th></tr>
+    <tr><td class="name">网络项（代理地址、超时、重试）持久化</td><td class="scene">字段填写 reload 保留；代理开关（默认开启）关→开循环均持久</td></tr>
+    <tr><td class="name">搜索历史开关生效于搜索页</td><td class="scene">关闭「显示搜索历史」后搜索页隐藏最近搜索区，重开恢复词条</td></tr>
+    <tr><td class="name">导航栏主题切换明暗循环并持久化</td><td class="scene">亮色 ↔ 暗色切换，<code>html</code> class 断言，reload 保留</td></tr>
+    <tr><td class="name">TMDB 开关无 Token 时禁用</td><td class="scene">开关 disabled；填入 Token 后 enabled</td></tr>
+  </table>
+</details>
+
+<details class="module">
+  <summary>⑥ 个人配置与关于 <span class="spec">settings-profile-about.spec.ts</span><span class="n">3 用例</span></summary>
+  <table>
+    <tr><th>用例</th><th>场景</th></tr>
+    <tr><td class="name">导出文本与从文本导入恢复</td><td class="scene">复制配置到剪贴板 → 删除源 → 从文本导入 → 源恢复</td></tr>
+    <tr><td class="name">恢复默认配置需确认且清空视频源</td><td class="scene">确认弹窗 → 恢复后视频源被清空</td></tr>
+    <tr><td class="name">关于页展示项目信息与版本</td><td class="scene">项目信息区块 + 版本号</td></tr>
+  </table>
+</details>
+
+<details class="module">
+  <summary>⑦ 设置页布局回归 <span class="spec">settings-layout.spec.ts</span><span class="n">4 用例</span></summary>
+  <table>
+    <tr><th>用例</th><th>场景</th></tr>
+    <tr><td class="name">390px / 1440px 设置页切换浅色后中性色</td><td class="scene">两档视口下浅色主题色板与静帧预览保持深色</td></tr>
+    <tr><td class="name">窄屏设置分类吸顶，五页无横向溢出</td><td class="scene">320px 窄屏，分类导航吸顶，五页无溢出，播放预览响应真实偏好</td></tr>
+    <tr><td class="name">桌面视频源台账显示来源和响应</td><td class="scene">桌面台账列 + 移动端保留真实启停开关</td></tr>
+  </table>
+</details>
+
+<details class="module">
+  <summary>⑧ 收藏 <span class="spec">favorites.spec.ts</span><span class="n">5 用例</span></summary>
+  <table>
+    <tr><th>用例</th><th>场景</th></tr>
+    <tr><td class="name">状态分类过滤与空态</td><td class="scene">seed 收藏数据（localStorage persist v2）→ 全部/未观看/正在看/已看完 tab 过滤 + 计数</td></tr>
+    <tr><td class="name">右键菜单更改观看状态并持久化</td><td class="scene">右键卡片 → 观看状态子菜单 → 正在看 → toast + reload 后保留</td></tr>
+    <tr><td class="name">编辑模式批量删除</td><td class="scene">按卡片定位勾选框选中两项 → 批量删除确认弹窗 → 删除指定项、保留未选项</td></tr>
+    <tr><td class="name">排序控件按名称排序</td><td class="scene">名称 A-Z 排序后 DOM 顺序断言</td></tr>
+    <tr><td class="name">右键菜单删除单项（确认弹窗）</td><td class="scene">右键 → 删除收藏 → 确认 → toast + 卡片消失 + reload 保留</td></tr>
+  </table>
+</details>
+
+<details class="module">
+  <summary>⑨ 观看历史 <span class="spec">history.spec.ts</span><span class="n">5 用例</span></summary>
+  <table>
+    <tr><th>用例</th><th>场景</th></tr>
+    <tr><td class="name">时间轴分今天/昨天/更早并显示条数</td><td class="scene">seed 不同时间戳的历史（persist v3）→ 时间轴分组 + 各组条目归属</td></tr>
+    <tr><td class="name">右键删除单项并确认</td><td class="scene">右键 → 删除记录 → 确认弹窗 → 删除指定项、保留其余</td></tr>
+    <tr><td class="name">编辑模式批量删除</td><td class="scene">点击卡片本体勾选（preventDefault 路径）→ 批量删除确认 → 精确删除两项</td></tr>
+    <tr><td class="name">编辑模式清空全部历史</td><td class="scene">工具栏清空 → 确认 → 空态出现，reload 后仍为空（种子不回写）</td></tr>
+    <tr><td class="name">首页继续观看与 /continue-watching 同内容</td><td class="scene">首页继续观看卡片 + 独立页同数据</td></tr>
+  </table>
+</details>
+
+<details class="module">
+  <summary>⑩ 播放器 <span class="spec">player.spec.ts</span><span class="n">1 用例</span></summary>
+  <table>
+    <tr><th>用例</th><th>场景</th></tr>
+    <tr><td class="name">搜索结果进入播放页，选集与返回可用</td><td class="scene">mock CMS 搜索/详情/m3u8/ts 分片 → 结果点击进 <code>/play/cms/</code> → 选集面板（共 2 集）→ video 挂载 + m3u8 真实请求 → 切换第 2 集（新 m3u8 请求）→ 浏览器返回搜索页</td></tr>
+  </table>
+</details>
+
+<details class="module">
+  <summary>⑪ TMDB 智能模式 <span class="spec">tmdb-mode.spec.ts</span><span class="n">3 用例</span></summary>
+  <table>
+    <tr><th>用例</th><th>场景</th></tr>
+    <tr><td class="name">首页渲染各内容轮播</td><td class="scene">mock TMDB 全量接口（trending/now_playing/popular/top_rated/upcoming/airing_today 等）→ 启用后首页五组轮播标题 + 卡片</td></tr>
+    <tr><td class="name">智能搜索返回结果</td><td class="scene">TMDB 模式搜索 → URL 同步 + 结果卡片</td></tr>
+    <tr><td class="name">详情页收藏 → 收藏页可见</td><td class="scene">mock 详情（append_to_response）→ 加入收藏（双端按钮文案/aria-label 兼容）→ 收藏页出现条目</td></tr>
+  </table>
+</details>
+
+<details class="module">
+  <summary>⑫ Issue 回归 · 订阅导入 <span class="spec">issue-47-subscription-import.spec.ts</span><span class="n">1 用例</span></summary>
+  <table>
+    <tr><th>用例</th><th>场景</th></tr>
+    <tr><td class="name">添加订阅时通过代理拉取远程源列表</td><td class="scene">回归 #47：订阅导入走代理请求远程列表</td></tr>
+  </table>
+</details>
+
+<details class="module">
+  <summary>⑬ Issue 回归 · 自定义路径 <span class="spec">issue-49-source-path.spec.ts</span><span class="n">1 用例</span></summary>
+  <table>
+    <tr><th>用例</th><th>场景</th></tr>
+    <tr><td class="name">自定义搜索路径避免视频源 URL 双重拼接</td><td class="scene">回归 #49：源 base 已含路径时自定义搜索路径不重复拼接</td></tr>
+  </table>
+</details>
+
+<h2>二、测试中发现并修复的问题</h2>
+<p class="lede">三轮迭代从 51 → 26 → 0 失败。以下为过程中定位到的真实问题，按性质分三类。</p>
+
+<div class="fix">
+  <div class="fix-head"><span class="tag product">产品缺陷 · 已修复</span><h3>SearchHubView 路由劫持：无关页面 URL 被注入 <code>?mode=direct</code></h3></div>
+  <p>搜索中心的「归一化 mode 参数」副作用用相对 <code>setSearchParams</code> 改写当前地址；framer-motion AnimatePresence 退出挂载期间 effect 再次触发，把 mode=direct 塞进即将离开的路由，出现 <code>/history?mode=direct</code> 这类被污染的 URL。修复：增加 <code>location.pathname === '/search'</code> 守卫并显式 navigate 到 <code>/search</code>。</p>
+  <div class="where">改动 <code>src/features/search/views/SearchHubView.tsx</code> · 由「主导航壳层」用例捕获</div>
+</div>
+
+<div class="fix">
+  <div class="fix-head"><span class="tag open">产品缺陷 · 发现未修</span><h3>观看历史编辑模式：点击勾选框会导航去播放页</h3></div>
+  <p>历史卡片整体是 <code>&lt;NavLink&gt;</code>，勾选框的 <code>stopPropagation</code> 阻止了 NavLink 的 onClick（其中才有 <code>preventDefault</code>），锚点默认行为仍然生效——编辑模式下点勾选框，页面跳到 <code>/play/…</code> 并落在「未找到对应视频源配置」错误页。真实用户同样会触发。测试改为点击卡片本体（该路径有 preventDefault）绕过；源码未改，建议后续给勾选框点击补 <code>preventDefault</code>。</p>
+  <div class="where">定位自 <code>src/shared/components/common/ViewingHistoryCard.tsx</code> · 由「历史页批量删除」用例捕获（trace 回放定位）</div>
+</div>
+
+<div class="fix">
+  <div class="fix-head"><span class="tag infras">测试基建 · 修复</span><h3>tablet 项目 webkit/chromium 冲突</h3></div>
+  <p>内置 <code>iPad (gen 7)</code> 描述符是 webkit 内核，与 chromium channel 不兼容，8 个用例全挂。改为手写 tablet 描述符（820×1180、isMobile false、hasTouch true、chromium）。</p>
+  <div class="where"><code>playwright.config.ts</code></div>
+</div>
+
+<div class="fix">
+  <div class="fix-head"><span class="tag infras">测试基建 · 修复</span><h3>addInitScript 每次重载重播种，覆盖用户操作</h3></div>
+  <p>收藏/历史的种子数据经 addInitScript 无条件写入，页面 reload 时把应用刚持久化的状态（改观看状态、删除、清空）又覆盖回种子值，所有「改完刷新验证持久化」的用例全部误报回滚。改为仅在该 key 不存在时写入的 <code>seedLocalStorage</code>。</p>
+  <div class="where"><code>e2e/helpers.ts</code></div>
+</div>
+
+<div class="fix">
+  <div class="fix-head"><span class="tag infras">测试基建 · 修复</span><h3>请求代理默认开启，直连 mock 全部落空</h3></div>
+  <p><code>isProxyEnabled</code> 默认 true，CMS 搜索/详情与远程 JSON 导入请求都经 <code>/proxy?url=</code> 转发，<code>**/api.php/provide/vod*</code> 直连 mock 一条也匹配不上——16 个用例空等超时。新增 <code>disableProxy</code> helper，走设置页 UI 关闭代理后再依赖直连 mock。</p>
+  <div class="where"><code>e2e/helpers.ts</code> · 影响 search-center / player / sources-management</div>
+</div>
+
+<div class="fix">
+  <div class="fix-head"><span class="tag assert">选择器与断言 · 修正</span><h3>收藏卡片 DOM 顺序随「最近收藏」排序变化</h3></div>
+  <p>批量删除用 <code>checkbox.nth(0/1)</code> 按索引勾选，但默认排序是最新在前，实际勾中的是第 2、3 张卡。改为按卡片定位各自勾选框（<code>ancestor::div[contains(@class,"relative")]</code>）。</p>
+  <div class="where"><code>e2e/favorites.spec.ts</code></div>
+</div>
+
+<div class="fix">
+  <div class="fix-head"><span class="tag assert">选择器与断言 · 修正</span><h3>排序断言用几何 y 坐标在同行卡片上恒相等</h3></div>
+  <p>名称 A-Z 排序后两张卡落在同一网格行，<code>y</code> 相等断言必败。改为 DOM 顺序断言。</p>
+  <div class="where"><code>e2e/favorites.spec.ts</code></div>
+</div>
+
+<div class="fix">
+  <div class="fix-head"><span class="tag assert">选择器与断言 · 修正</span><h3>Radix AlertDialog 在 reducedMotion 下关闭态仍挂载</h3></div>
+  <p>退出动画永不完成，关闭后的 alertdialog 内容持续可见，<code>toBeHidden()</code> 永不满足。改为断言业务结果（toast、卡片消失、空态）。</p>
+  <div class="where">favorites / history / settings-profile 确认弹窗用例</div>
+</div>
+
+<div class="fix">
+  <div class="fix-head"><span class="tag assert">选择器与断言 · 修正</span><h3>CMS 播放页不渲染 hero，「返回」按钮不存在</h3></div>
+  <p>带返回按钮的 PlayerHeroSection 仅 TMDB 路由渲染，CMS 播放路由只有播放器 + 选集 + 影视介绍。改为断言「影视介绍」面板并以 <code>page.goBack()</code> 验证返回。</p>
+  <div class="where"><code>src/features/player/components/UnifiedPlayer.tsx</code> · <code>e2e/player.spec.ts</code></div>
+</div>
+
+<div class="fix">
+  <div class="fix-head"><span class="tag assert">选择器与断言 · 修正</span><h3>长按倍速倍率是数字输入框，不是 Slider</h3></div>
+  <p><code>getByRole('slider')</code> 找不到元素超时。改为 <code>getByLabel('长按倍速倍率')</code>（SettingsItem label 绑定）。</p>
+  <div class="where"><code>e2e/settings-playback.spec.ts</code></div>
+</div>
+
+<div class="fix">
+  <div class="fix-head"><span class="tag assert">选择器与断言 · 修正</span><h3>TMDB 收藏按钮双端双形态</h3></div>
+  <p>移动端收藏按钮是 aria-label 形态（点击后为「取消收藏」），桌面端是文本形态（「已加入收藏」）。断言改为正则兼容两者。</p>
+  <div class="where"><code>src/features/media/components/tmdb-detail/DetailHeroSection.tsx</code> · <code>e2e/tmdb-mode.spec.ts</code></div>
+</div>
+
+<div class="fix">
+  <div class="fix-head"><span class="tag assert">选择器与断言 · 修正</span><h3>高级播放选项是折叠 <code>&lt;details&gt;</code>；导入导出走二级子菜单</h3></div>
+  <p>折叠面板内 6 个开关需先展开才能交互；视频源「导入 / 导出」是 ActionDropdown 二级子菜单（导入视频源 → 从URL导入 / 从文本导入），不是平铺按钮。个人配置导入按钮名是「文本」。</p>
+  <div class="where">settings-playback / sources-management / settings-profile-about</div>
+</div>
+
+<div class="fix">
+  <div class="fix-head"><span class="tag assert">选择器与断言 · 修正</span><h3>历史计数「共 N 项」与卡片文本在移动端隐藏或多实例</h3></div>
+  <p>计数徽标 <code>hidden sm:inline</code> 在 mobile 项目不可见；卡片标题 line-clamp 文本存在被裁剪的隐藏实例。卡片断言统一改用卡片本体 link（accessible name 含片名），视口无关。</p>
+  <div class="where">favorites / history 各用例</div>
+</div>
+
+<footer>
+  未覆盖：异常与边界路径（网络失败、非法 JSON 导入、Token 失效、CMS 5xx）、代理转发链路（仅验证开关持久化，未 mock 转发后请求）、键盘导航。
+  报告生成于 2026-12-09，对应工作区未提交状态。
+</footer>
+
+</div>
+</body>
+</html>
