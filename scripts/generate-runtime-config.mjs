@@ -10,6 +10,7 @@ export const PUBLIC_ENV_KEYS = [
   'OKI_ACCESS_PASSWORD',
   'OKI_DISABLE_ANALYTICS',
   'OKI_INITIAL_CONFIG',
+  'OKI_UPDATE_MANIFEST_URL',
 ]
 
 export function collectRuntimeConfig(environment = process.env) {

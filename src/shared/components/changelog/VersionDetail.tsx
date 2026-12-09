@@ -1,10 +1,10 @@
 import { ExternalLink } from 'lucide-react'
 import { Badge } from '@/shared/components/ui/badge'
-import type { VersionUpdate } from '@/shared/store/versionStore'
+import type { ReleaseEntry } from '@/shared/store/updateStore'
 import { VersionCategoryCard } from './VersionCategoryCard'
 
 interface VersionDetailProps {
-  version: VersionUpdate
+  version: ReleaseEntry
 }
 
 export function VersionDetail({ version }: VersionDetailProps) {
@@ -21,7 +21,7 @@ export function VersionDetail({ version }: VersionDetailProps) {
       </div>
 
       <div className="space-y-3">
-        <VersionCategoryCard category="features" items={version.features} />
+        <VersionCategoryCard category="highlights" items={version.highlights} />
         <VersionCategoryCard category="fixes" items={version.fixes ?? []} />
         <VersionCategoryCard category="breaking" items={version.breaking ?? []} />
       </div>

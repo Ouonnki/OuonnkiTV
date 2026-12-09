@@ -139,6 +139,8 @@ services:
 
 Docker 运行时配置优先于镜像中可能存在的构建时配置；其他部署没有运行时配置文件时，自动回退到 Vite 构建时环境变量。
 
+上游更新检测的 `OKI_UPDATE_MANIFEST_URL` 同样遵循该规则：Docker 在容器启动时读取（docker-compose.yml 已默认指向上游 changelog.json），其他部署在构建时读取，详见[配置管理](./configuration.md#-上游更新检测)。
+
 ---
 
 ## Vercel 部署

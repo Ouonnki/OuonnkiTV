@@ -2,11 +2,16 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
+import pkg from './package.json' with { type: 'json' }
 import { proxyMiddleware } from './src/middleware/proxy.dev'
 
 // https://vite.dev/config/
 export default defineConfig({
   envPrefix: 'OKI_',
+  // 版本唯一真值源是 package.json，构建期注入，运行期只读
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
   resolve: {
     conditions: ['development'],
     alias: {

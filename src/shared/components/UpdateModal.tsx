@@ -1,35 +1,17 @@
-import { useEffect, useState } from 'react'
-import { useVersionStore } from '@/shared/store/versionStore'
+import { APP_VERSION, RELEASES, useUpdateStore } from '@/shared/store/updateStore'
 import { ChangelogDialog } from './changelog'
 
+/** 发布说明弹窗：开关在 updateStore 的 changelogOpen，关闭时记录已看版本 */
 export default function UpdateModal() {
-  const [isOpen, setIsOpen] = useState(false)
-  const { markVersionAsViewed, showUpdateModal, setShowUpdateModal, updateHistory } =
-    useVersionStore()
+  const { changelogOpen, markSeen, setChangelogOpen } = useUpdateStore()
 
-  const latestVersion = updateHistory[0]
-
-  useEffect(() => {
-    if (showUpdateModal) {
-      setIsOpen(true)
-    }
-  }, [showUpdateModal])
-
+  // 关闭（含点击遮罩/ESC）时标记当前运行版本已看
   const handleClose = () => {
-    if (latestVersion) {
-      markVersionAsViewed(latestVersion.version)
-    }
-    setShowUpdateModal(false)
-    setIsOpen(false)
+    markSeen(APP_VERSION)
+    setChangelogOpen(false)
   }
 
-  if (updateHistory.length === 0) return null
+  if (RELEASES.length === 0) return null
 
-  return (
-    <ChangelogDialog
-      isOpen={isOpen}
-      onClose={handleClose}
-      versions={updateHistory}
-    />
-  )
+  return <ChangelogDialog isOpen={changelogOpen} onClose={handleClose} versions={RELEASES} />
 }

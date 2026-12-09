@@ -16,7 +16,7 @@ import { NavLink } from 'react-router'
 import { motion } from 'framer-motion'
 import { Home, Search, Star, History, Settings } from 'lucide-react'
 import { OkiLogo } from '@/shared/components/icons'
-import { useVersionStore } from '../store'
+import { APP_VERSION } from '@/shared/store/updateStore'
 import { cn } from '@/shared/lib'
 
 interface SideBarProps {
@@ -75,7 +75,7 @@ export default function SideBar({
     ],
   }
   // 获取版本信息
-  const { currentVersion } = useVersionStore()
+  // 版本号由 package.json 构建期注入
   return (
     <Sidebar
       className={cn(
@@ -147,7 +147,7 @@ export default function SideBar({
                   <item.icon />
                   <span className="flex w-full items-center justify-between">
                     <span>{item.title}</span>
-                    <span className="text-muted-foreground text-xs">v{currentVersion}</span>
+                    <span className="text-muted-foreground text-xs">v{APP_VERSION}</span>
                   </span>
                 </NavLink>
               </SidebarMenuButton>

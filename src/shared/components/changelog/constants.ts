@@ -1,11 +1,11 @@
 import { Sparkles, Wrench, Zap } from 'lucide-react'
 
 /** 版本更新分类键 */
-export type CategoryKey = 'features' | 'fixes' | 'breaking'
+export type CategoryKey = 'highlights' | 'fixes' | 'breaking'
 
 /** 分类配置 */
 export const CATEGORY_CONFIG = {
-  features: {
+  highlights: {
     title: '新功能',
     icon: Sparkles,
     text: 'text-emerald-700 dark:text-emerald-300',

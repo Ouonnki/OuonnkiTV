@@ -1,11 +1,11 @@
 import { OkiLogo } from '@/shared/components/icons'
 import { ArrowUpRight, BookOpen, ChevronRight, Github, History } from 'lucide-react'
-import { useVersionStore } from '@/shared/store/versionStore'
+import { APP_VERSION, RELEASES, useUpdateStore } from '@/shared/store/updateStore'
 import { SettingsPageShell, SettingsSection } from '../common'
 
 export default function AboutProject() {
-  const { setShowUpdateModal, currentVersion, updateHistory } = useVersionStore()
-  const latestUpdate = updateHistory[0]
+  const { setChangelogOpen } = useUpdateStore()
+  const latestUpdate = RELEASES[0]
   const resourceClass =
     'hover:bg-card focus-visible:ring-ring flex min-h-[72px] w-full items-center gap-4 rounded-md px-3 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset'
 
@@ -21,7 +21,7 @@ export default function AboutProject() {
             <h3 className="settings-display text-3xl leading-tight font-semibold sm:text-4xl">
               Ouonnki TV
             </h3>
-            <span className="text-muted-foreground text-sm tabular-nums">v{currentVersion}</span>
+            <span className="text-muted-foreground text-sm tabular-nums">v{APP_VERSION}</span>
           </div>
           <p className="text-muted-foreground text-sm leading-6">
             一个开源的流媒体聚合应用。连接多个内容来源，让搜索、收藏与连续观看更简单。
@@ -31,7 +31,7 @@ export default function AboutProject() {
 
       <SettingsSection title="版本与资源">
         <div className="divide-border divide-y">
-          <button type="button" onClick={() => setShowUpdateModal(true)} className={resourceClass}>
+          <button type="button" onClick={() => setChangelogOpen(true)} className={resourceClass}>
             <History aria-hidden="true" className="text-muted-foreground size-5 shrink-0" />
             <div className="min-w-0 flex-1 space-y-1">
               <p className="text-sm font-medium">更新日志</p>

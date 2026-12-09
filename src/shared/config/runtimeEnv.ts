@@ -6,6 +6,7 @@ export const PUBLIC_ENV_KEYS = [
   'OKI_ACCESS_PASSWORD',
   'OKI_DISABLE_ANALYTICS',
   'OKI_INITIAL_CONFIG',
+  'OKI_UPDATE_MANIFEST_URL',
 ] as const
 
 export type PublicEnvKey = (typeof PUBLIC_ENV_KEYS)[number]
@@ -24,6 +25,7 @@ function getBuildTimeEnv(key: PublicEnvKey): string | undefined {
     OKI_ACCESS_PASSWORD: import.meta.env.OKI_ACCESS_PASSWORD,
     OKI_DISABLE_ANALYTICS: import.meta.env.OKI_DISABLE_ANALYTICS,
     OKI_INITIAL_CONFIG: import.meta.env.OKI_INITIAL_CONFIG,
+    OKI_UPDATE_MANIFEST_URL: import.meta.env.OKI_UPDATE_MANIFEST_URL,
   }
   return buildTimeConfig[key]
 }

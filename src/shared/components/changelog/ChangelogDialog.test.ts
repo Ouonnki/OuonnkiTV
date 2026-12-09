@@ -2,21 +2,21 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, it, vi } from 'vitest'
 import { ChangelogDialog } from './ChangelogDialog'
-import type { VersionUpdate } from '@/shared/store/versionStore'
+import type { ReleaseEntry } from '@/shared/store/updateStore'
 
 const viewport = vi.hoisted(() => ({ mobile: false }))
 vi.mock('@/shared/hooks/use-mobile', () => ({ useIsMobile: () => viewport.mobile }))
 
-const versions: VersionUpdate[] = [
+const versions: ReleaseEntry[] = [
   {
     version: '2',
     title: '新版',
     date: '2026-01-02',
-    features: ['新增功能'],
+    highlights: ['新增功能'],
     fixes: ['修复问题'],
     breaking: ['重要变化'],
   },
-  { version: '1', title: '旧版', date: '2026-01-01', features: ['初始功能'] },
+  { version: '1', title: '旧版', date: '2026-01-01', highlights: ['初始功能'] },
 ]
 
 describe('changelog visual structure and navigation', () => {

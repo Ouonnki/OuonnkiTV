@@ -17,6 +17,7 @@ OuonnkiTV 支持通过环境变量预定义应用的默认配置。当用户点�
 | `OKI_ACCESS_PASSWORD`       | 否   | 访问密码（留空则公开访问）                                                  |
 | `OKI_DISABLE_ANALYTICS`     | 否   | 设为 `true` 禁用 Vercel Analytics（Docker 等非 Vercel 部署建议设为 `true`） |
 | `OKI_INITIAL_CONFIG`        | 否   | 完整 JSON 配置（包含设置、视频源、订阅等导出数据）                          |
+| `OKI_UPDATE_MANIFEST_URL`   | 否   | 上游更新检测的 changelog.json 地址（详见[上游更新检测](#-上游更新检测)）    |
 
 ### 默认视频源（`OKI_INITIAL_VIDEO_SOURCES`）
 
@@ -66,6 +67,23 @@ OKI_INITIAL_CONFIG='{"settings":{...},"videoSources":"https://example.com/source
    - **Netlify**：在 Site settings → Environment variables 中添加，触发重新部署
    - **本地开发**：写入 `.env` 文件后重启 `pnpm dev`
 4. **恢复默认**：执行「恢复默认配置」，应用将加载该 JSON 中的状态
+
+### 上游更新检测（`OKI_UPDATE_MANIFEST_URL`）
+
+配置后，应用启动时会请求该地址的 changelog.json；若远端版本号高于当前部署版本，页面顶部显示更新横幅（可按版本关闭）。未配置则完全不发起请求。
+
+**官方镜像（docker-compose 默认已启用）：**
+
+```env
+OKI_UPDATE_MANIFEST_URL=https://raw.githubusercontent.com/Ouonnki/OuonnkiTV/main/changelog.json
+```
+
+**说明：**
+
+- manifest 格式与仓库根的 `changelog.json` 一致，仅需 `releases[0].version` 字段即可工作
+- 目标地址需允许跨域访问（`raw.githubusercontent.com` 满足）
+- **Fork 部署建议置空**，或指向自己 fork 的 changelog.json，避免收到上游的更新提示
+- 检测失败（超时 5 秒、网络错误、格式错误）静默处理，不影响任何本地功能
 
 ---
 

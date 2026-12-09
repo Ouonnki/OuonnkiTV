@@ -18,6 +18,8 @@ services:
       OKI_ACCESS_PASSWORD: ${OKI_ACCESS_PASSWORD:-}
       OKI_DISABLE_ANALYTICS: ${OKI_DISABLE_ANALYTICS:-true}
       OKI_INITIAL_CONFIG: ${OKI_INITIAL_CONFIG:-}
+      # 上游更新检测；fork 部署可置空或指向自己的 changelog.json
+      OKI_UPDATE_MANIFEST_URL: ${OKI_UPDATE_MANIFEST_URL:-https://raw.githubusercontent.com/Ouonnki/OuonnkiTV/main/changelog.json}
     restart: unless-stopped
     container_name: ouonnkitv-dev
 

@@ -3,13 +3,13 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/shared/lib'
 import { useIsMobile } from '@/shared/hooks/use-mobile'
-import type { VersionUpdate } from '@/shared/store/versionStore'
+import type { ReleaseEntry } from '@/shared/store/updateStore'
 import { VersionDetail } from './VersionDetail'
 
 interface VersionTimelineProps {
-  versions: VersionUpdate[]
-  selectedVersion: VersionUpdate
-  onSelectVersion: (version: VersionUpdate) => void
+  versions: ReleaseEntry[]
+  selectedVersion: ReleaseEntry
+  onSelectVersion: (version: ReleaseEntry) => void
 }
 
 /** 桌面端：左侧时间轴列表 */
@@ -70,7 +70,7 @@ function DesktopTimeline({ versions, selectedVersion, onSelectVersion }: Version
 }
 
 /** 移动端：手风琴式折叠列表 */
-function MobileAccordion({ versions }: { versions: VersionUpdate[] }) {
+function MobileAccordion({ versions }: { versions: ReleaseEntry[] }) {
   const [expandedVersion, setExpandedVersion] = useState<string>(versions[0]?.version ?? '')
 
   const toggleExpand = (version: string) => {

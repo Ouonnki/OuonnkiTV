@@ -10,18 +10,18 @@ import {
 import { ScrollArea } from '@/shared/components/ui/scroll-area'
 import { useIsMobile } from '@/shared/hooks/use-mobile'
 import { animationPresets } from '@/shared/lib/animationVariants'
-import type { VersionUpdate } from '@/shared/store/versionStore'
+import type { ReleaseEntry } from '@/shared/store/updateStore'
 import { VersionTimeline } from './VersionTimeline'
 import { VersionDetail } from './VersionDetail'
 
 interface ChangelogDialogProps {
   isOpen: boolean
   onClose: () => void
-  versions: VersionUpdate[]
+  versions: ReleaseEntry[]
 }
 
 export function ChangelogDialog({ isOpen, onClose, versions }: ChangelogDialogProps) {
-  const [selectedVersion, setSelectedVersion] = useState<VersionUpdate>(versions[0])
+  const [selectedVersion, setSelectedVersion] = useState<ReleaseEntry>(versions[0])
   const isMobile = useIsMobile()
 
   return (

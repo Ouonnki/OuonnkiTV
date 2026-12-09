@@ -4,8 +4,9 @@ import SideBar from '@/shared/components/SideBar'
 import { ScrollArea } from '@/shared/components/ui/scroll-area'
 import { CustomAnimatedOutlet } from '@/shared/components/AnimatedOutlet'
 import BackToTopButton from '@/shared/components/BackToTopButton'
+import { UpdateBanner } from '@/shared/components/common'
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { useVersionStore } from '@/shared/store/versionStore'
+import { APP_VERSION, shouldShowReleaseNotes, useUpdateStore } from '@/shared/store/updateStore'
 import { useSettingStore } from '@/shared/store/settingStore'
 import { useApiStore } from '@/shared/store/apiStore'
 import { useSubscriptionStore } from '@/shared/store/subscriptionStore'
@@ -17,7 +18,7 @@ import { getInitialContentConfigId } from '@/shared/config/runtimeEnv'
 const UpdateModal = lazy(() => import('@/shared/components/UpdateModal'))
 
 export default function MainLayout() {
-  const { hasNewVersion, setShowUpdateModal } = useVersionStore()
+  const { lastSeenVersion, markSeen, setChangelogOpen } = useUpdateStore()
   const { system } = useSettingStore()
   const { initializeEnvSources } = useApiStore()
   const { initializeEnvSubscriptions } = useSubscriptionStore()
@@ -47,12 +48,18 @@ export default function MainLayout() {
     }
   }, [initializeEnvSources, initializeEnvSubscriptions])
 
-  // 版本更新检查
+  // 发布说明检查：首访静默记录当前版本；部署更新后的首次访问弹发布说明
   useEffect(() => {
-    if (hasNewVersion() && system.isUpdateLogEnabled) {
-      setShowUpdateModal(true)
+    if (lastSeenVersion === null) {
+      markSeen(APP_VERSION)
+      return
     }
-  }, [hasNewVersion, setShowUpdateModal, system.isUpdateLogEnabled])
+    if (shouldShowReleaseNotes(APP_VERSION, lastSeenVersion) && system.isUpdateLogEnabled) {
+      setChangelogOpen(true)
+    }
+    // 仅需在挂载时执行一次，依赖省略避免重复触发
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <SidebarProvider
@@ -75,8 +82,10 @@ export default function MainLayout() {
           enableScrollAnimation={system.isScrollChromeAnimationEnabled}
         />
         <SidebarInset className="h-full overflow-hidden">
-          <div className="h-full p-2 md:pl-1">
-            <div className="border-border bg-sidebar relative h-full rounded-lg border py-2 shadow-sm">
+          <div className="flex h-full flex-col gap-2 p-2 md:pl-1">
+            {/* 上游更新横幅与内容卡同列：对齐内容列左右缘，避开 sticky 侧栏 */}
+            <UpdateBanner />
+            <div className="border-border bg-sidebar relative min-h-0 flex-1 rounded-lg border py-2 shadow-sm">
               <ScrollArea data-main-scroll-area className="h-full rounded-lg px-2">
                 <CustomAnimatedOutlet
                   routeKey={pathname =>
