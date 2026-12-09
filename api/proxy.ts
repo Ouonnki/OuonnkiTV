@@ -1,5 +1,15 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getProxyTimeoutMs, handleProxyRequest, parseProxyError } from '../shared/proxy-core.js'
+
+/** 替代 @vercel/node 类型包：该依赖拖入大量带漏洞的传递依赖，这里只用到这两个接口 */
+interface VercelRequest {
+  method?: string
+  query: Record<string, string | string[] | undefined>
+}
+
+interface VercelResponse {
+  setHeader(name: string, value: string): void
+  status(code: number): { end(): void; send(body: string): void; json(body: unknown): void }
+}
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // CORS
