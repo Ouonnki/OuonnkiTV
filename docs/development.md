@@ -272,6 +272,14 @@ pnpm test
 | `test:` | 测试相关 |
 | `chore:` | 构建/工具链更新 |
 
+### 规范与设计语言
+
+- 本仓库用 [OpenSpec](https://github.com/Fission-AI/OpenSpec) 管理规范（`openspec/`，zh-CN，spec-driven schema）。
+- UI 设计语言规范：`openspec/specs/design-language/spec.md`（浮动卡片体系、Surface 组件、间距与 token 约定）。
+- Agent 工作规范见根目录 `CLAUDE.md`：界面动工前先经 OpenDesign 出设计；新功能自觉补三端 e2e。
+- 常用命令：`openspec list --specs` 列出规范，`openspec validate <name>` 校验，`/openspec-propose` 发起变更提案。
+- 会话收尾有 Stop hook 守卫（`.claude/settings.json` → `.claude/hooks/spec-sync-guard.mjs`）：改动映射到 spec 的代码但未同步 spec 时拦截，映射表在该脚本 `CODE_SPEC_MAP` 维护。
+
 ---
 
 ## 常用命令
