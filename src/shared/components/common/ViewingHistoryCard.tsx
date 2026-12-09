@@ -94,7 +94,10 @@ export function ViewingHistoryCard({
             <Checkbox
               checked={selected}
               onCheckedChange={handleSelect}
-              onClick={event => event.stopPropagation()}
+              onClick={event => {
+                event.preventDefault()
+                event.stopPropagation()
+              }}
               className="bg-background/80 border-white/70 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground shadow-sm"
             />
           </motion.div>
@@ -169,7 +172,10 @@ export function ViewingHistoryCard({
             <Checkbox
               checked={selected}
               onCheckedChange={handleSelect}
-              onClick={event => event.stopPropagation()}
+              onClick={event => {
+                event.preventDefault()
+                event.stopPropagation()
+              }}
               className="bg-background/80 border-white/70 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground shadow-sm"
             />
           </motion.div>
