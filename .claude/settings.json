@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/spec-sync-guard.mjs\"",
+            "timeout": 15,
+            "statusMessage": "检查 openspec spec 同步"
+          }
+        ]
+      }
+    ]
+  }
+}

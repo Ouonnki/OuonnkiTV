@@ -28,8 +28,10 @@ dist-ssr
 *.sln
 *.sw?
 
-# Claude
-/.claude
+# Claude（skills 为 openspec init 生成的副本，不入库；仅跟踪 hooks 与项目级 settings）
+/.claude/*
+!/.claude/settings.json
+!/.claude/hooks/
 
 # Codex
 /.codex
