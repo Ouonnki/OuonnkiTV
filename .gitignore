@@ -41,3 +41,4 @@ dist-ssr
 .playwright-artifacts/
 playwright-report/
 test-results/
+.playwright-mcp/
