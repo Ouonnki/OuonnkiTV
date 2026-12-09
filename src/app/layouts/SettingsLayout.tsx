@@ -39,7 +39,7 @@ export default function SettingsLayout() {
               key={path}
               to={path}
               end
-              className="settings-category text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-md pb-1 text-[13px] leading-tight font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset lg:min-h-11 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:pb-0 lg:text-sm"
+              className="settings-category text-muted-foreground hover:bg-muted hover:text-[var(--settings-highlight)] focus-visible:ring-ring relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-md pb-1 text-[13px] leading-tight font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset lg:min-h-11 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:pb-0 lg:text-sm"
             >
               <Icon aria-hidden="true" className="size-4 shrink-0" />
               {name}

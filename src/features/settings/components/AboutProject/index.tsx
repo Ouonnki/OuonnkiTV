@@ -13,7 +13,7 @@ export default function AboutProject() {
     <SettingsPageShell title="关于" description="查看 Ouonnki TV 的版本记录、源代码和配置文档。">
       <section
         aria-label="项目信息"
-        className="bg-card flex flex-wrap items-center gap-x-6 gap-y-4 rounded-lg px-5 py-6 sm:px-7 sm:py-8"
+        className="bg-card border-border flex flex-wrap items-center gap-x-6 gap-y-4 rounded-lg border px-5 py-6 sm:px-7 sm:py-8"
       >
         <OkiLogo size={64} className="shrink-0" />
         <div className="min-w-0 flex-1 basis-48 space-y-1.5">

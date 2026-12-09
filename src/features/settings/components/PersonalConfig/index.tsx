@@ -22,7 +22,7 @@ export default function PersonalConfig() {
 
   return (
     <SettingsPageShell title="个人配置" description="备份设置、视频源与订阅，或恢复为默认配置。">
-      <div className="bg-card flex items-center gap-4 rounded-lg p-5 sm:px-6">
+      <div className="bg-card border-border flex items-center gap-4 rounded-lg border p-5 sm:px-6">
         <FileJson aria-hidden="true" className="text-muted-foreground size-8 shrink-0" />
         <div className="min-w-0 space-y-1">
           <p className="settings-display text-lg font-semibold">JSON 配置备份</p>

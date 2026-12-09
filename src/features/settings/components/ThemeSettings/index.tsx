@@ -15,7 +15,7 @@ export default function ThemeSettings() {
     <SettingsSection title="界面外观" description="切换主题，查看设置页的显示效果。">
       <fieldset>
         <legend className="sr-only">主题模式</legend>
-        <div className="bg-card grid grid-cols-3 gap-1 rounded-lg p-1.5">
+        <div className="bg-card border-border grid grid-cols-3 gap-1 rounded-lg border p-1.5">
           {modeOptions.map(({ value, label, icon: Icon }) => (
             <label key={value} className="min-w-0 cursor-pointer">
               <input

@@ -136,8 +136,15 @@
 
 .settings-section-body:has(> [data-settings-item]) {
   padding-inline: 1rem;
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--card);
+}
+
+.settings-canvas .settings-category {
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
 }
 
 .settings-canvas :is([data-slot='input'], [data-slot='select-trigger']) {
