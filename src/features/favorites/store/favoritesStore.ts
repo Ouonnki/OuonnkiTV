@@ -6,6 +6,7 @@ import { FavoriteWatchStatus } from '../types/favorites'
 import type { TmdbFavoriteItem, CmsFavoriteItem } from '../types/favorites'
 import type { TmdbMediaItem } from '@/shared/types/tmdb'
 import type { VideoItem } from '@/shared/types/video'
+import { favoriteTombstoneId, recordTombstones } from '@/shared/sync/tombstoneStore'
 
 interface FavoritesState {
   /** 收藏列表 */
@@ -315,6 +316,7 @@ export const useFavoritesStore = create<FavoritesStore>()(
         },
 
         removeFavorite: (id: string) => {
+          recordTombstones([{ id: favoriteTombstoneId(id), deletedAt: Date.now() }])
           set(state => {
             state.favorites = state.favorites.filter(f => f.id !== id)
           })
@@ -322,6 +324,8 @@ export const useFavoritesStore = create<FavoritesStore>()(
         },
 
         removeFavorites: (ids: string[]) => {
+          const now = Date.now()
+          recordTombstones(ids.map(id => ({ id: favoriteTombstoneId(id), deletedAt: now })))
           set(state => {
             const idSet = new Set(ids)
             state.favorites = state.favorites.filter(f => !idSet.has(f.id))
@@ -330,6 +334,8 @@ export const useFavoritesStore = create<FavoritesStore>()(
         },
 
         clearFavorites: () => {
+          const now = Date.now()
+          recordTombstones(get().favorites.map(f => ({ id: favoriteTombstoneId(f.id), deletedAt: now })))
           set(state => {
             state.favorites = []
           })

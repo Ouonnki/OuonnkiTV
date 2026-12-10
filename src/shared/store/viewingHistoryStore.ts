@@ -3,6 +3,7 @@ import { devtools, persist } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
 import { getHistoryItemKey, getHistorySeriesKey } from '@/shared/lib/viewingHistory'
 import type { ViewingHistoryItem } from '@/shared/types'
+import { historyTombstoneId, recordTombstones } from '@/shared/sync/tombstoneStore'
 import { useSettingStore } from './settingStore'
 
 interface ViewingHistoryState {
@@ -26,7 +27,7 @@ type ViewingHistoryStore = ViewingHistoryState & ViewingHistoryActions
 export const useViewingHistoryStore = create<ViewingHistoryStore>()(
   devtools(
     persist(
-      immer<ViewingHistoryStore>(set => ({
+      immer<ViewingHistoryStore>((set, get) => ({
         // 初始状态
         viewingHistory: [],
 
@@ -68,6 +69,13 @@ export const useViewingHistoryStore = create<ViewingHistoryStore>()(
         },
 
         removeViewingHistory: (item: ViewingHistoryItem) => {
+          const seriesKey = getHistorySeriesKey(item)
+          const now = Date.now()
+          recordTombstones(
+            get().viewingHistory
+              .filter(historyItem => getHistorySeriesKey(historyItem) === seriesKey)
+              .map(historyItem => ({ id: historyTombstoneId(getHistoryItemKey(historyItem)), deletedAt: now })),
+          )
           set(state => {
             const targetSeriesKey = getHistorySeriesKey(item)
             state.viewingHistory = state.viewingHistory.filter(
@@ -77,6 +85,7 @@ export const useViewingHistoryStore = create<ViewingHistoryStore>()(
         },
 
         removeViewingHistoryItem: (item: ViewingHistoryItem) => {
+          recordTombstones([{ id: historyTombstoneId(getHistoryItemKey(item)), deletedAt: Date.now() }])
           set(state => {
             const targetItemKey = getHistoryItemKey(item)
             state.viewingHistory = state.viewingHistory.filter(
@@ -86,6 +95,10 @@ export const useViewingHistoryStore = create<ViewingHistoryStore>()(
         },
 
         clearViewingHistory: () => {
+          const now = Date.now()
+          recordTombstones(
+            get().viewingHistory.map(historyItem => ({ id: historyTombstoneId(getHistoryItemKey(historyItem)), deletedAt: now })),
+          )
           set(state => {
             state.viewingHistory = []
           })

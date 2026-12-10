@@ -5,6 +5,7 @@ import { ConfirmModal } from '@/shared/components/common/ConfirmModal'
 import { usePersonalConfig } from '@/shared/hooks/usePersonalConfig'
 import { SettingsItem, SettingsPageShell, SettingsSection } from '../common'
 import { TextConfigModal, URLConfigModal } from '../AboutProject/ImportConfigModal'
+import { DataSyncSection } from './DataSyncSection'
 
 export default function PersonalConfig() {
   const { exportConfig, exportConfigToText, importConfig, restoreDefault } = usePersonalConfig()
@@ -31,6 +32,7 @@ export default function PersonalConfig() {
           </p>
         </div>
       </div>
+      <DataSyncSection />
       <SettingsSection title="备份与迁移">
         <SettingsItem
           title="导出配置"

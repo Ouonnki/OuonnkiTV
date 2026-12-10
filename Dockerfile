@@ -62,6 +62,10 @@ WORKDIR /app
 COPY proxy-server.js ./
 COPY shared/ ./shared/
 COPY scripts/generate-runtime-config.mjs ./scripts/generate-runtime-config.mjs
+# 服务端持久化核心（builder 阶段已构建；不复制 package.json，模块类型由 /app/package.json 决定）
+COPY --from=builder /app/packages/persistence-core/dist ./packages/persistence-core/dist
+# 持久化数据卷默认目录
+RUN mkdir -p /data
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 # 创建最小 package.json 确保 Node.js 以 ESM 模式解析 .js 文件

@@ -52,6 +52,8 @@ interface SettingState {
   search: SearchSettings
   playback: PlaybackSettings
   system: SystemSettings
+  /** 设置变更计数：服务端同步按此计数整体决胜（同步回写路径不递增） */
+  settingsVersion: number
 }
 
 interface SettingActions {
@@ -81,22 +83,26 @@ export const useSettingStore = create<SettingStore>()(
         search: DEFAULT_SETTINGS.search,
         playback: DEFAULT_SETTINGS.playback,
         system: DEFAULT_SETTINGS.system,
+        settingsVersion: 0,
 
         setNetworkSettings: settings => {
           set(state => {
             state.network = { ...state.network, ...settings }
+            state.settingsVersion += 1
           })
         },
 
         setSearchSettings: settings => {
           set(state => {
             state.search = { ...state.search, ...settings }
+            state.settingsVersion += 1
           })
         },
 
         setPlaybackSettings: settings => {
           set(state => {
             state.playback = { ...state.playback, ...settings }
+            state.settingsVersion += 1
           })
         },
 
@@ -112,6 +118,7 @@ export const useSettingStore = create<SettingStore>()(
               merged.tmdbEnabled = false
             }
             state.system = merged
+            state.settingsVersion += 1
           })
         },
 
@@ -121,6 +128,7 @@ export const useSettingStore = create<SettingStore>()(
             state.search = DEFAULT_SETTINGS.search
             state.playback = DEFAULT_SETTINGS.playback
             state.system = DEFAULT_SETTINGS.system
+            state.settingsVersion += 1
           })
         },
       })),

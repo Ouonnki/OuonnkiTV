@@ -14,6 +14,7 @@ import { TooltipProvider } from '@/shared/components/ui/tooltip'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { getPublicEnv } from '@/shared/config/runtimeEnv'
+import { initSync } from '@/shared/sync/syncClient'
 
 const root = document.getElementById('root')!
 
@@ -36,3 +37,6 @@ const app = (
 )
 
 createRoot(root).render(import.meta.env.DEVELOPMENT ? <StrictMode>{app}</StrictMode> : app)
+
+// 启动探测服务端持久化；未配置/不可用保持本地模式，失败不阻塞应用
+void initSync()

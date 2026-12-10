@@ -4,6 +4,7 @@ import { immer } from 'zustand/middleware/immer'
 import type { SearchHistory, SearchHistoryItem } from '@/shared/types'
 import { v4 as uuidv4 } from 'uuid'
 
+import { recordTombstones, searchTombstoneId } from '@/shared/sync/tombstoneStore'
 import { useSettingStore } from './settingStore'
 
 const normalizeSearchContent = (content: string) => content.trim().replace(/\s+/g, ' ')
@@ -33,7 +34,7 @@ type SearchStore = SearchState & SearchActions
 export const useSearchStore = create<SearchStore>()(
   devtools(
     persist(
-      immer(set => ({
+      immer((set, get) => ({
         // 初始状态
         query: '',
         searchHistory: [],
@@ -93,6 +94,10 @@ export const useSearchStore = create<SearchStore>()(
         },
 
         removeSearchHistoryItem: (id: string) => {
+          const target = get().searchHistory.find((item: SearchHistoryItem) => item.id === id)
+          if (target) {
+            recordTombstones([{ id: searchTombstoneId(target.content), deletedAt: Date.now() }])
+          }
           set(state => {
             state.searchHistory = state.searchHistory.filter(
               (item: SearchHistoryItem) => item.id !== id,
@@ -101,6 +106,10 @@ export const useSearchStore = create<SearchStore>()(
         },
 
         clearSearchHistory: () => {
+          const now = Date.now()
+          recordTombstones(
+            get().searchHistory.map((item: SearchHistoryItem) => ({ id: searchTombstoneId(item.content), deletedAt: now })),
+          )
           set(state => {
             state.searchHistory = []
           })

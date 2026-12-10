@@ -1,9 +1,9 @@
 # 服务端持久化路线图
 
 > 状态：Draft  
-> 最后更新：2026-08-28  
-> 当前阶段：Phase 1 方案设计  
-> 首发平台：Vercel  
+> 最后更新：2026-12-10  
+> 当前阶段：Docker 首平台实施（原 Phase 4 提前为首发）  
+> 首发平台：Docker  
 > 文档用途：记录已确认决策、阶段计划、接口契约、验收标准和待决事项。实施过程中持续更新，不作为已交付功能说明。
 
 ## 1. 背景
@@ -519,13 +519,13 @@ UPSTASH_REDIS_REST_TOKEN=...
 - 验证 Web Crypto、Cookie 和环境变量绑定。
 - 后续增加 D1 Storage Adapter，作为平台原生选项。
 
-### Phase 4：Docker
+### Phase 4：Docker（提前为首发生效，2026-12-10 实施）
 
-- 先复用 Upstash Adapter，快速获得接口兼容。
-- 增加 SQLite Storage Adapter。
-- 默认挂载 `/data` 命名卷。
-- 提供零配置服务端持久化模式。
-- 验证容器更新、重建和备份恢复。
+- ~~先复用 Upstash Adapter~~：改为 JSON 文件原子写（决策记录 2026-12-10）。
+- ~~增加 SQLite Storage Adapter~~：首版不实现；StorageAdapter 接口保留，后续按需。
+- 默认挂载 `/data` 命名卷（`ouonnkitv-data:/data`）。
+- 服务端持久化模式：配置 `ADMIN_PASSWORD_HASH` + `SESSION_SECRET` 两个环境变量即启用，未配置保持本地模式。
+- 已验证：容器更新、重建数据保留、备份恢复（拷卷）、revision 乐观锁冲突。
 
 ## 17. 待决事项
 
@@ -550,6 +550,13 @@ UPSTASH_REDIS_REST_TOKEN=...
 | 2026-08-28 | 第一阶段使用 Upstash Redis REST | 适配 Vercel，且后续平台可继续复用 |
 | 2026-08-28 | 平台 Adapter 与存储 Adapter 分离 | 降低 Netlify、Cloudflare Pages 和 Docker 接入成本 |
 | 2026-08-28 | 客户端使用 Local-first 同步 | 服务端故障不得影响核心播放体验 |
+| 2026-12-10 | 首发平台由 Vercel 调整为 Docker（原 Phase 4 提前） | 自托管用户占多数，`/data` 卷 + JSON 文件原子写可零外部依赖落地；persistence-core 架构不变，Vercel/Upstash 后续按原 Phase 1 接入 |
+| 2026-12-10 | Docker 首版存储用 JSON 文件原子写（替代原 SQLite 计划） | 单管理员、≤2 MiB 文档、防抖写入的量级下 SQLite 无收益，且避免原生编译依赖破坏镜像可复现构建；StorageAdapter 接口不变 |
+| 2026-12-10 | 首版同步范围为核心数据（收藏/历史/搜索历史） | 缩小冲突合并切片；设置、视频源、订阅留下一批 |
+| 2026-12-10 | 同步范围同日扩展为全量（设置/视频源/订阅随核心数据同步） | 用户确认全量覆盖；设置/订阅按 store 版本计数整体决胜，源/订阅条目按 id 并集，schemaVersion 保持 1（新字段 optional 向前兼容） |
+| 2026-12-10 | 增加 visibilitychange 回前台拉取合并 | 事件驱动上传只读端收不到更新；回前台且本地干净时静默 GET 合并，无需长连接 |
+| 2026-12-10 | 首版无删除 Tombstone | 单管理员场景 updatedAt 胜出已够用；Tombstone 列入下一批（见 9.2） |
+| 2026-12-10 | 同日落地删除 Tombstone（`<scope>:<key>` 墓碑，TTL 30 天，同日取代上一条） | 跨设备删除不复活需要"删除事实"随状态传播；墓碑在删除动作时本地记录（离线也生效）、合并时按条目时间戳过滤（新者胜墓碑）、30 天 TTL 剪枝防无限增长；设置整体决胜不参与墓碑；schemaVersion 保持 1（`tombstones` optional 向前兼容） |
 
 ## 19. 文档维护规则
 

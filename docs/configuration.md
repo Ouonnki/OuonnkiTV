@@ -8,6 +8,8 @@ OuonnkiTV 支持通过环境变量预定义应用的默认配置。当用户点�
 
 所有配置均使用 `OKI_` 前缀。Docker 镜像在容器启动时读取；Vercel、Cloudflare Pages、Netlify 在构建时读取；本地开发在 Vite 启动时读取。
 
+例外：服务端持久化的两个秘密变量（`ADMIN_PASSWORD_HASH`、`SESSION_SECRET`）不带 `OKI_` 前缀，仅 Docker 部署在容器启动时读取，详见下文「服务端持久化变量」。
+
 | 变量名                      | 必需 | 说明                                                                        |
 | --------------------------- | ---- | --------------------------------------------------------------------------- |
 | `OKI_INITIAL_VIDEO_SOURCES` | 否   | 初始视频源（JSON 字符串或远程 URL）                                         |
@@ -18,6 +20,30 @@ OuonnkiTV 支持通过环境变量预定义应用的默认配置。当用户点�
 | `OKI_DISABLE_ANALYTICS`     | 否   | 设为 `true` 禁用 Vercel Analytics（Docker 等非 Vercel 部署建议设为 `true`） |
 | `OKI_INITIAL_CONFIG`        | 否   | 完整 JSON 配置（包含设置、视频源、订阅等导出数据）                          |
 | `OKI_UPDATE_MANIFEST_URL`   | 否   | 上游更新检测的 changelog.json 地址（详见[上游更新检测](#-上游更新检测)）    |
+
+### 服务端持久化变量
+
+Docker 部署可配置服务端持久化，让收藏、观看历史、搜索历史、设置、视频源与订阅同步到 `/data` 数据卷。以下变量是**服务端秘密**，故意不带 `OKI_` 前缀，因此不会注入前端构建产物或浏览器运行时配置：
+
+| 变量名                | 必需     | 说明                                                                    |
+| --------------------- | -------- | ----------------------------------------------------------------------- |
+| `ADMIN_PASSWORD_HASH` | 启用时是 | 管理员密码哈希，格式 `pbkdf2$<迭代次数>$<盐hex>$<哈希hex>`，用生成脚本产生，禁止手写明文 |
+| `SESSION_SECRET`      | 启用时是 | 会话签名密钥，64 位十六进制随机串；两者必须同时配置                     |
+
+**生成方式：**
+
+```bash
+pnpm build
+node scripts/generate-admin-hash.mjs   # 交互式生成 ADMIN_PASSWORD_HASH
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"  # SESSION_SECRET
+```
+
+**安全说明：**
+
+- 未配置这两个变量时，应用保持本地模式，所有行为不变。
+- 管理员密码保护同步接口，与前端访问密码 `OKI_ACCESS_PASSWORD` 相互独立、同时生效。
+- Session Cookie 为 HttpOnly + SameSite=Lax；HTTPS 反代下自动附加 Secure。明文 HTTP 部署下 Cookie 可被同网络嗅探，生产环境建议 TLS 反代。
+- 更换 `ADMIN_PASSWORD_HASH` 后所有已登录会话立即失效，需要重新登录。
 
 ### 默认视频源（`OKI_INITIAL_VIDEO_SOURCES`）
 

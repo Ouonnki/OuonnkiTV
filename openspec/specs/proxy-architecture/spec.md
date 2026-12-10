@@ -41,3 +41,17 @@
 
 - **WHEN** 目标地址返回 500
 - **THEN** 代理透传 500 状态码与响应体
+
+### Requirement: Docker 入口的服务端持久化路由
+
+Docker 入口（`proxy-server.js` + nginx）SHALL 额外挂载服务端持久化 API（`/api/auth/*`、`/api/sync`、`/api/storage-status`），实现来自 `@ouonnki/persistence-core` 平台 Adapter，与视频代理端点相互独立；持久化路由 MUST 不设 CORS 通配（与前端同源、凭 Cookie 认证），未配置 `ADMIN_PASSWORD_HASH` 与 `SESSION_SECRET` 时 MUST 仅 `storage-status` 可用并返回本地模式标记。其他部署环境配置这两个变量无效，自动保持本地模式。
+
+#### Scenario: 未配置持久化变量的 Docker 部署
+
+- **WHEN** 容器未设置 `ADMIN_PASSWORD_HASH` / `SESSION_SECRET` 且浏览器请求 `GET /api/storage-status`
+- **THEN** 响应 `configured: false`，其余持久化接口返回 `STORAGE_NOT_CONFIGURED`，视频代理行为不变
+
+#### Scenario: nginx 持久化路由转发
+
+- **WHEN** 浏览器请求 `/api/` 任意持久化接口
+- **THEN** nginx 转发至 localhost:3001（与 `/proxy` 相同的反代目标），携带 X-Forwarded-For/Proto 头

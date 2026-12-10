@@ -7,6 +7,7 @@ import type { VideoSource } from '@ouonnki/cms-core'
 import type { VideoSourceSubscription } from '@/shared/types/subscription'
 import { useApiStore } from './apiStore'
 import { useSettingStore } from './settingStore'
+import { recordTombstones, subscriptionTombstoneId } from '@/shared/sync/tombstoneStore'
 import { INITIAL_CONFIG, type SubscriptionConfig } from '@/shared/config/initialConfig'
 import { fetchRemoteJson } from '@/shared/lib/fetchSources'
 
@@ -65,6 +66,8 @@ function mapToSubscriptionSources(
 interface SubscriptionState {
   /** 所有订阅列表 */
   subscriptions: VideoSourceSubscription[]
+  /** 订阅列表变更计数：服务端同步按 id 并集、冲突按此计数决胜（同步回写路径不递增） */
+  subscriptionsVersion: number
 }
 
 interface SubscriptionActions {
@@ -95,6 +98,7 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
     persist(
       immer<SubscriptionStore>((set, get) => ({
         subscriptions: [],
+        subscriptionsVersion: 0,
 
         addSubscription: async (url: string, name?: string, refreshInterval?: number) => {
           if (get().isUrlSubscribed(url)) {
@@ -127,6 +131,7 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
 
           set(state => {
             state.subscriptions.push(subscription)
+            state.subscriptionsVersion += 1
           })
 
           // 立即拉取一次
@@ -136,9 +141,11 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
         removeSubscription: (subscriptionId: string) => {
           const subscription = get().subscriptions.find(s => s.id === subscriptionId)
           useApiStore.getState().removeSubscriptionSources(subscriptionId)
+          recordTombstones([{ id: subscriptionTombstoneId(subscriptionId), deletedAt: Date.now() }])
 
           set(state => {
             state.subscriptions = state.subscriptions.filter(s => s.id !== subscriptionId)
+            state.subscriptionsVersion += 1
           })
 
           if (subscription) {
@@ -164,6 +171,7 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
                 sub.lastRefreshSuccess = true
                 sub.lastRefreshError = null
               }
+              state.subscriptionsVersion += 1
             })
 
             toast.success(`订阅「${subscription.name}」已刷新，共 ${sources.length} 个源`)
@@ -177,6 +185,7 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
                 sub.lastRefreshSuccess = false
                 sub.lastRefreshError = errorMessage
               }
+              state.subscriptionsVersion += 1
             })
 
             toast.error(`刷新订阅「${subscription.name}」失败：${errorMessage}`)
@@ -195,6 +204,7 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
             const sub = state.subscriptions.find(s => s.id === subscriptionId)
             if (sub) {
               sub.refreshInterval = intervalMinutes
+              state.subscriptionsVersion += 1
             }
           })
         },
@@ -228,6 +238,7 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
 
           set(state => {
             state.subscriptions = normalizedSubscriptions
+            state.subscriptionsVersion += 1
           })
 
           await get().refreshAllSubscriptions()
@@ -239,11 +250,16 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
         },
 
         clearSubscriptions: () => {
+          const now = Date.now()
           for (const subscription of get().subscriptions) {
             useApiStore.getState().removeSubscriptionSources(subscription.id)
           }
+          recordTombstones(
+            get().subscriptions.map(s => ({ id: subscriptionTombstoneId(s.id), deletedAt: now })),
+          )
           set(state => {
             state.subscriptions = []
+            state.subscriptionsVersion += 1
           })
         },
       })),
