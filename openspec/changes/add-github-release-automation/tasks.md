@@ -8,7 +8,7 @@
 ## 2. CI 接线
 
 - [x] 2.1 `ci-cd.yml` 新增 `github-release` job：`needs: build-and-push`，`if: startsWith(github.ref, 'refs/tags/v')`，job 级 `permissions: contents: write`；步骤为 checkout → 用 `github.repository_owner` 小写拼镜像地址并调 node 脚本生成 JSON → `gh release view` 幂等探测（存在则跳过）→ `gh release create "$GITHUB_REF_NAME" --title <title> --notes-file <body.md> --verify-tag`，`GH_TOKEN: secrets.GITHUB_TOKEN`。验证：actionlint（若有）或 YAML 语法检查通过。
-- [ ] 2.2 推送 main 后观察流水线：分支 push 的 run 中 github-release job 显示 skipped（条件不满足），不报错。
+- [x] 2.2 推送 main 后观察流水线：分支 push 的 run 中 github-release job 显示 skipped（条件不满足），不报错。
 
 ## 3. 规范与文档同步
 
