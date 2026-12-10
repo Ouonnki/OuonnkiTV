@@ -27,6 +27,7 @@ const CODE_SPEC_MAP = [
     patterns: [
       'changelog.json',
       'scripts/validate-release.mjs',
+      'scripts/generate-release-notes.mjs',
       '.github/workflows/validate-release.yml',
       'src/shared/lib/semver.ts',
       'src/shared/store/updateStore.ts',

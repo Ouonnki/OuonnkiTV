@@ -149,6 +149,7 @@ function shouldShowReleaseNotes(running: string, lastSeen: string | null): boole
   改动：`runtimeEnv.ts`（PUBLIC_ENV_KEYS）、新 `useUpdateCheck` hook + `UpdateBanner`、e2e ×1、部署文档补 `OKI_UPDATE_MANIFEST_URL` 说明（同步更新 deployment.md / configuration.md）。
 - **Phase C：发版防护与网络回退**
   - GitHub Action（`.github/workflows/validate-release.yml`）：tag push 时校验 tag = package.json = changelog.json 最新条目，脚本 `scripts/validate-release.mjs`（支持 workflow_dispatch 手动校验）。
+  - GitHub Release 自动化（`ci-cd.yml` 的 `github-release` job）：tag 流水线全绿（needs build-and-push）后，`scripts/generate-release-notes.mjs` 从 changelog.json 最新条目生成标题与正文（含镜像 pull 引用），`gh release create` 创建 Release；已存在则幂等跳过。
   - manifest 拉取代理回退：直连失败且启用请求代理时经 `buildProxyRequestUrl` 重试（`fetchUpstreamUpdate` 可注入 fetch 便于单测）。
   - 服务端持久化落地后经管理端缓存 manifest：仍推迟，等服务端持久化 Phase 1 交付后评估。
 

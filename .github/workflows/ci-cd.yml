@@ -236,6 +236,60 @@ jobs:
             VCS_REF=${{ github.sha }}
             VERSION=${{ steps.meta.outputs.version }}
 
+  github-release:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Resolve GHCR owner
+        id: ghcr-owner
+        env:
+          RAW_GHCR_OWNER: ${{ github.repository_owner }}
+        run: |
+          GHCR_OWNER_CLEAN="$(printf '%s' "$RAW_GHCR_OWNER" | tr '[:upper:]' '[:lower:]' | xargs)"
+          if [ -z "$GHCR_OWNER_CLEAN" ]; then
+            echo "::error::无法解析 GHCR 仓库所有者。"
+            exit 1
+          fi
+          echo "value=$GHCR_OWNER_CLEAN" >> $GITHUB_OUTPUT
+
+      - name: Generate release notes
+        id: notes
+        run: |
+          NOTES="$(node scripts/generate-release-notes.mjs "$GITHUB_REF_NAME" --image "ghcr.io/${{ steps.ghcr-owner.outputs.value }}/${{ env.IMAGE_NAME }}")"
+          echo "title=$(printf '%s' "$NOTES" | jq -r '.title')" >> "$GITHUB_OUTPUT"
+          printf '%s' "$NOTES" | jq -r '.body' > release-body.md
+
+      - name: Check release does not exist
+        id: existing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Release $GITHUB_REF_NAME 已存在，跳过创建。"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create GitHub release
+        if: steps.existing.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "${{ steps.notes.outputs.title }}" \
+            --notes-file release-body.md \
+            --verify-tag
+
   security-scan:
     needs: build-and-push
     runs-on: ubuntu-latest
