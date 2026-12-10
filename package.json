@@ -1,14 +1,14 @@
 {
   "name": "ouonnkitv",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "type": "module",
   "packageManager": "pnpm@10.15.1",
   "engines": {
     "node": ">=20.0.0"
   },
   "scripts": {
-    "prebuild": "pnpm --filter @ouonnki/cms-core build",
+    "prebuild": "pnpm --filter @ouonnki/cms-core --filter @ouonnki/persistence-core build",
     "dev": "vite --host",
     "build": "tsc -b && vite build",
     "test": "vitest run",
@@ -27,6 +27,7 @@
     "@fontsource/inter": "^5.1.1",
     "@hookform/resolvers": "^5.2.2",
     "@ouonnki/cms-core": "workspace:*",
+    "@ouonnki/persistence-core": "workspace:*",
     "@phosphor-icons/react": "^2.1.10",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-aspect-ratio": "^1.1.8",
