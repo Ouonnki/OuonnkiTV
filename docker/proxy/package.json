@@ -1,0 +1,10 @@
+{
+  "name": "ouonnkitv-proxy-deps",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Docker 生产镜像代理服务的固定依赖树（npm ci 用）",
+  "dependencies": {
+    "cors": "2.8.5",
+    "express": "4.22.3"
+  }
+}

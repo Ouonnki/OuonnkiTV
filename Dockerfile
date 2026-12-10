@@ -68,7 +68,12 @@ COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN echo '{"type":"module"}' > package.json
 
 # 只安装代理所需的依赖（使用 npm 而非 pnpm，避免额外安装 pnpm）
-RUN npm install --no-audit --no-fund express@4.22.3 cors@2.8.5 && \
+# 依赖树经 docker/proxy/package-lock.json 固定，npm ci 保证可复现、不漂移
+COPY docker/proxy/package.json docker/proxy/package-lock.json ./proxy-deps/
+RUN cd proxy-deps && \
+    npm ci --omit=dev --no-audit --no-fund && \
+    mv node_modules /app/node_modules && \
+    cd /app && rm -rf proxy-deps && \
     npm cache clean --force && \
     # 运行时只需要 node 本体执行 proxy-server；npm 自带依赖树是扫描告警大头，直接移除
     rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
