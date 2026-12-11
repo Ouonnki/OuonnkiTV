@@ -21,4 +21,4 @@
 
 - [x] 4.1 `pnpm vitest run`（persistence-core）：84 passed
 - [x] 4.2 根 `pnpm lint` / `pnpm build` 通过（prebuild 产出 dist，Vercel 构建顺序成立）
-- [ ] 4.3 Vercel 线上冒烟：配置 4 个环境变量 Redeploy 后验证 `/api/storage-status` 返回 `driver: upstash-redis` 并登录同步（需用户在 Vercel 项目操作）
+- [x] 4.3 Vercel 线上冒烟：Upstash KV 集成注入凭据 + `ADMIN_PASSWORD_HASH`/`SESSION_SECRET` 配置后，preview 部署全链路通过——`storage-status` 返回 `driver: upstash-redis`、登录、GET/PUT/DELETE sync（真实 Lua CAS：写入 revision:1、过期 revision 409 冲突、删除后 empty）、logout 清 Cookie、5 次错误密码后正确密码被 `RATE_LIMITED` 429（跨实例 Redis 限流）。线上验证中发现并修复两处 Vercel 平台问题：rewrites 先于 dynamic function（改用 vercel.json 显式 rewrite 到 api/persistence.ts）、Upstash pipeline 需打 `/pipeline` 端点。
