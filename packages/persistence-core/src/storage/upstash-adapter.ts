@@ -90,11 +90,11 @@ export class UpstashRestClient {
     return this.command(['EXPIRE', key, seconds])
   }
 
-  /** 执行 pipeline（二维命令数组），返回逐条 result；任一失败抛错 */
+  /** 执行 pipeline（二维命令数组）；Upstash REST 要求打 /pipeline 端点，普通端点会报 unsupported arg type */
   async pipeline(commands: unknown[][]): Promise<unknown[]> {
     let response: Response
     try {
-      response = await fetch(this.#url, {
+      response = await fetch(`${this.#url}/pipeline`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${this.#token}`,
