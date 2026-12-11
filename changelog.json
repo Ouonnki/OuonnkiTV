@@ -2,6 +2,16 @@
   "schema": 1,
   "releases": [
     {
+      "version": "2.3.0",
+      "date": "2026-12-11",
+      "title": "Vercel 服务端持久化",
+      "highlights": [
+        "Vercel 部署可选启用服务端持久化：接入 Upstash Redis（Vercel Marketplace 一键集成或手动配置环境变量）并设置 ADMIN_PASSWORD_HASH 与 SESSION_SECRET 后，收藏、观看历史、搜索历史、设置、视频源与订阅跨设备同步，启用步骤见部署文档",
+        "登录限流计数存 Redis，serverless 多实例下同样生效：15 分钟窗口 5 次失败自动封禁",
+        "数据保护与 Docker 部署一致：revision CAS 防丢更新，状态损坏时 fail-closed 不静默覆盖；备份与回滚路径见部署文档"
+      ]
+    },
+    {
       "version": "2.2.0",
       "date": "2026-12-11",
       "title": "Docker 服务端持久化与跨设备同步",
