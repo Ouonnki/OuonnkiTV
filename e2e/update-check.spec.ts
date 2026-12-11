@@ -67,6 +67,8 @@ test('更新检查：关于页可手动打开更新日志', async ({ page }) => 
 test('更新检查：配置 manifest 后提示上游新版本，关闭后按版本记忆', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
   const manifestUrl = 'https://update.example/manifest.json'
+  // 上游假版本必须高于当前运行版本，本地发版后也不会过期
+  const upstreamVersion = `${pkg.version.split('.').slice(0, 2).join('.')}.${Number(pkg.version.split('.')[2]) + 1}`
   // 未配置 OKI_UPDATE_MANIFEST_URL 的场景不注入；配置后运行时优先于构建期
   await page.addInitScript(url => {
     globalThis.__OKI_RUNTIME_CONFIG__ = {
@@ -79,7 +81,7 @@ test('更新检查：配置 manifest 后提示上游新版本，关闭后按版�
         schema: 1,
         releases: [
           {
-            version: '2.2.0',
+            version: upstreamVersion,
             date: '2026-12-10',
             title: '上游测试版',
             highlights: ['上游新能力'],
@@ -92,7 +94,7 @@ test('更新检查：配置 manifest 后提示上游新版本，关闭后按版�
   await page.goto('/')
   const banner = page.getByRole('status', { name: '上游更新提示' })
   await expect(banner).toBeVisible()
-  await expect(banner).toContainText('v2.2.0')
+  await expect(banner).toContainText(`v${upstreamVersion}`)
 
   await banner.getByRole('button', { name: '关闭更新提示' }).click()
   await expect(banner).toHaveCount(0)
