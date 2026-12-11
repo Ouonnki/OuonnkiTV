@@ -8,6 +8,26 @@
       "destination": "/api/proxy"
     },
     {
+      "source": "/api/storage-status",
+      "destination": "/api/persistence"
+    },
+    {
+      "source": "/api/auth/login",
+      "destination": "/api/persistence"
+    },
+    {
+      "source": "/api/auth/logout",
+      "destination": "/api/persistence"
+    },
+    {
+      "source": "/api/auth/session",
+      "destination": "/api/persistence"
+    },
+    {
+      "source": "/api/sync",
+      "destination": "/api/persistence"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

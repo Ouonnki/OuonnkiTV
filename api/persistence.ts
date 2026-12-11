@@ -1,8 +1,8 @@
 /**
- * Vercel Serverless 持久化处理器（/api/storage-status、/api/auth/*、/api/sync 共用）。
- * 使用 JS 文件确保 Serverless 运行时可直接解析，不依赖 TS 源文件转译（同 shared/proxy-core.js 先例）。
- * 注意：Vercel 路由中 vercel.json rewrites 先于 dynamic（[...path]）function 匹配，
- * 因此各路由必须由 api/ 下显式文件承载，本文件只提供共享 handler。
+ * Vercel Serverless Function：服务端持久化路由（storage-status / auth/* / sync）。
+ * vercel.json 把 /api/storage-status、/api/auth/*、/api/sync rewrite 到 /api/persistence
+ * （Vercel 中 rewrites 先于 dynamic [...path] function 匹配，function 收到的 req.url 仍是原始路径）。
+ * 引用 persistence-core 预构建 dist（prebuild 在 pnpm build 前产出），不依赖 TS 源文件转译。
  */
 
 import {
@@ -14,6 +14,19 @@ import {
   serializeSessionCookie,
   SESSION_COOKIE_NAME,
 } from '../packages/persistence-core/dist/index.js'
+
+/** 替代 @vercel/node 类型包；JSON 请求体由 @vercel/node 预解析进 body */
+interface VercelRequest {
+  method?: string
+  url?: string
+  headers: Record<string, string | string[] | undefined>
+  body?: unknown
+}
+
+interface VercelResponse {
+  setHeader(name: string, value: string): void
+  status(code: number): { json(body: unknown): void }
+}
 
 // 优先 Upstash 标准名；Vercel Marketplace 一键集成注入的是 KV_REST_API_* 名
 const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || ''
@@ -27,18 +40,18 @@ const { handle } = createApiHandler({
   rateLimiter: new RedisLoginRateLimiter(redis),
 })
 
-function firstHeader(value) {
+function firstHeader(value: string | string[] | undefined): string | null {
   if (Array.isArray(value)) return value[0] ?? null
   return value ?? null
 }
 
-function clientIp(headers) {
+function clientIp(headers: Record<string, string | string[] | undefined>): string {
   const forwarded = firstHeader(headers['x-forwarded-for'])
   if (forwarded) return forwarded.split(',')[0].trim()
   return firstHeader(headers['x-real-ip']) ?? 'unknown'
 }
 
-export default async function persistenceHandler(req, res) {
+export default async function persistenceHandler(req: VercelRequest, res: VercelResponse) {
   // req.url 形如 /api/auth/login（含 query），去掉前缀得到 ApiRequest.path
   const path = (req.url || '').split('?')[0].replace(/^\/api/, '') || '/'
   let response
