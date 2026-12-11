@@ -10,8 +10,9 @@ import { MAX_STATE_BYTES } from '../domain/user-state'
 import {
   SESSION_COOKIE_NAME,
   createApiHandler,
+  parseIfMatchHeader,
+  serializeSessionCookie,
   type ApiRequest,
-  type ApiSetCookie,
   type PersistenceConfig,
 } from '../services/api'
 
@@ -37,7 +38,7 @@ export function createPersistenceMiddleware(config: PersistenceConfig) {
         method: req.method.toUpperCase(),
         path: req.path,
         cookieHeader: req.headers.cookie ?? null,
-        ifMatch: parseIfMatch(req.headers['if-match']),
+        ifMatch: parseIfMatchHeader(req.headers['if-match']),
         body: req.body,
         ip: req.ip ?? req.socket.remoteAddress ?? 'unknown',
         secure: isSecureRequest(req),
@@ -46,7 +47,7 @@ export function createPersistenceMiddleware(config: PersistenceConfig) {
       handle(request)
         .then(response => {
           if (response.cookie) {
-            res.setHeader('Set-Cookie', serializeCookie(SESSION_COOKIE_NAME, response.cookie))
+            res.setHeader('Set-Cookie', serializeSessionCookie(SESSION_COOKIE_NAME, response.cookie))
           }
           res.status(response.status).json(response.body)
         })
@@ -61,30 +62,9 @@ export function createPersistenceMiddleware(config: PersistenceConfig) {
   }
 }
 
-/** If-Match: "3" 或 3 都接受 */
-function parseIfMatch(value: string | string[] | undefined): string | null {
-  if (!value || Array.isArray(value)) return null
-  const trimmed = value.trim().replace(/^"|"$/g, '')
-  return trimmed || null
-}
-
 function isSecureRequest(req: Request): boolean {
   if (req.secure) return true
   const proto = req.headers['x-forwarded-proto']
   if (Array.isArray(proto)) return proto[0] === 'https'
   return proto === 'https'
-}
-
-function serializeCookie(name: string, cookie: ApiSetCookie): string {
-  const parts = [`${name}=${cookie.value}`]
-  if (cookie.clear) {
-    parts.push('Max-Age=0', 'Expires=Thu, 01 Jan 1970 00:00:00 GMT')
-  } else if (cookie.maxAgeSeconds !== undefined) {
-    parts.push(`Max-Age=${cookie.maxAgeSeconds}`)
-  }
-  parts.push(`Path=${cookie.path}`)
-  if (cookie.httpOnly) parts.push('HttpOnly')
-  if (cookie.sameSite) parts.push(`SameSite=${cookie.sameSite}`)
-  if (cookie.secure) parts.push('Secure')
-  return parts.join('; ')
 }

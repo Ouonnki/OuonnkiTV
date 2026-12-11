@@ -185,7 +185,7 @@ services:
 | Netlify                 | **不影响**：仍在构建时读取                             | 保存变量后重新部署                      |
 | 本地开发                | **不影响**：仍从 `.env` 读取                           | 重启 `pnpm dev`                         |
 
-服务端持久化（`ADMIN_PASSWORD_HASH` + `SESSION_SECRET`）目前仅 Docker 部署支持：状态数据落在 Docker 数据卷，其他部署方式配置这两个变量无效（自动保持本地模式）。
+服务端持久化（`ADMIN_PASSWORD_HASH` + `SESSION_SECRET`）目前支持 Docker 与 Vercel 部署：Docker 状态数据落在 Docker 数据卷，Vercel 状态数据存 Upstash Redis（见下文 Vercel 部署）。Cloudflare Pages、Netlify 与本地开发配置这两个变量无效（自动保持本地模式）。
 
 Docker 运行时配置优先于镜像中可能存在的构建时配置；其他部署没有运行时配置文件时，自动回退到 Vite 构建时环境变量。
 
@@ -212,6 +212,27 @@ Docker 运行时配置优先于镜像中可能存在的构建时配置；其他�
 6. 点击 "Deploy" 开始部署
 
 > 新版不影响 Vercel。环境变量仍在构建时注入，修改后必须重新部署。
+
+### 服务端持久化（可选）
+
+Vercel 无持久文件系统，状态数据存 Upstash Redis（免费层 256MB、每日 1 万命令，单管理员足够）。
+
+**启用步骤：**
+
+1. 开通 Upstash Redis（二选一）：
+   - **一键集成（推荐）**：Vercel 项目 → Storage → Upstash for Redis → Create，选就近区域。`UPSTASH_REDIS_REST_URL` 与 `UPSTASH_REDIS_REST_TOKEN` 自动注入项目环境变量。
+   - **手动**：在 upstash.com 创建免费 Redis 数据库，把控制台里的 REST URL / Token 添加为 Vercel 环境变量。
+2. 生成并配置两个秘密变量（生成命令同 [Docker 服务端持久化](#服务端持久化可选)），在 Vercel → Settings → Environment Variables 添加 `ADMIN_PASSWORD_HASH` 与 `SESSION_SECRET`。
+3. Redeploy 使环境变量生效。
+4. 打开应用「设置 → 个人配置 → 数据同步」，使用管理员密码登录。登录后首次同步自动把本地数据上传到服务端；此后收藏、观看历史、搜索历史、设置、视频源与订阅的修改自动后台同步。
+
+**数据与备份：**
+
+- 状态存 Upstash Redis 单个 key `oki:sync:admin:state`，上限 2 MiB，超限时应用提示清理历史或导出备份。
+- 备份：任意 Redis 客户端 `GET oki:sync:admin:state` 导出 JSON 即可；恢复用 `SET` 写回。
+- 登录限流与同步状态共用同一 Redis（限流 key `oki:sync:ratelimit:*`，15 分钟窗口 5 次失败自动封禁）。
+
+**回滚：** 删除 `ADMIN_PASSWORD_HASH` 与 `SESSION_SECRET` 并 Redeploy 即回到本地模式；Redis 数据保留，重新配置后可继续使用。
 
 ---
 

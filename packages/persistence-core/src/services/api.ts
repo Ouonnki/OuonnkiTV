@@ -13,7 +13,7 @@ import {
 } from '../domain/user-state'
 import { passwordFingerprint, signSession, verifySession } from '../auth/session'
 import { verifyPassword } from '../auth/password'
-import type { LoginRateLimiter } from '../auth/rate-limiter'
+import type { RateLimiterPort } from '../auth/rate-limiter'
 import { SESSION_TTL_SECONDS } from '../auth/constants'
 import { StorageUnavailableError, type StorageAdapter } from '../storage/storage-adapter'
 
@@ -71,7 +71,7 @@ export interface PersistenceConfig {
   storage: StorageAdapter
   adminPasswordHash: string | null
   sessionSecret: string | null
-  rateLimiter: LoginRateLimiter
+  rateLimiter: RateLimiterPort
 }
 
 export function isPersistenceConfigured(config: PersistenceConfig): boolean {
@@ -153,7 +153,7 @@ export function createApiHandler(config: PersistenceConfig) {
         return { status: 409, body: errorBody('STORAGE_NOT_CONFIGURED', '服务端持久化未配置', false) }
       }
       const ip = request.ip ?? 'unknown'
-      if (config.rateLimiter.isBlocked(ip)) {
+      if (await config.rateLimiter.isBlocked(ip)) {
         return {
           status: 429,
           body: errorBody('RATE_LIMITED', '登录失败次数过多，请稍后重试', true),
@@ -165,10 +165,10 @@ export function createApiHandler(config: PersistenceConfig) {
       }
       const verdict = await verifyPassword(body.password, config.adminPasswordHash as string)
       if (!verdict.valid) {
-        config.rateLimiter.recordFailure(ip)
+        await config.rateLimiter.recordFailure(ip)
         return { status: 401, body: errorBody('INVALID_CREDENTIALS', '密码错误', false) }
       }
-      config.rateLimiter.reset(ip)
+      await config.rateLimiter.reset(ip)
       const fingerprint = await passwordFingerprint(config.adminPasswordHash as string)
       const token = await signSession(config.sessionSecret as string, ADMIN_USER_ID, fingerprint)
       return {
@@ -281,4 +281,26 @@ export function createApiHandler(config: PersistenceConfig) {
   }
 
   return { handle, configured }
+}
+
+/** If-Match: "3" 或 3 都接受；平台适配层共用 */
+export function parseIfMatchHeader(value: string | string[] | undefined): string | null {
+  if (!value || Array.isArray(value)) return null
+  const trimmed = value.trim().replace(/^"|"$/g, '')
+  return trimmed || null
+}
+
+/** 序列化会话 Cookie；平台适配层共用 */
+export function serializeSessionCookie(name: string, cookie: ApiSetCookie): string {
+  const parts = [`${name}=${cookie.value}`]
+  if (cookie.clear) {
+    parts.push('Max-Age=0', 'Expires=Thu, 01 Jan 1970 00:00:00 GMT')
+  } else if (cookie.maxAgeSeconds !== undefined) {
+    parts.push(`Max-Age=${cookie.maxAgeSeconds}`)
+  }
+  parts.push(`Path=${cookie.path}`)
+  if (cookie.httpOnly) parts.push('HttpOnly')
+  if (cookie.sameSite) parts.push(`SameSite=${cookie.sameSite}`)
+  if (cookie.secure) parts.push('Secure')
+  return parts.join('; ')
 }
