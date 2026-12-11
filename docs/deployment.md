@@ -220,8 +220,8 @@ Vercel 无持久文件系统，状态数据存 Upstash Redis（免费层 256MB�
 **启用步骤：**
 
 1. 开通 Upstash Redis（二选一）：
-   - **一键集成（推荐）**：Vercel 项目 → Storage → Upstash for Redis → Create，选就近区域。`UPSTASH_REDIS_REST_URL` 与 `UPSTASH_REDIS_REST_TOKEN` 自动注入项目环境变量。
-   - **手动**：在 upstash.com 创建免费 Redis 数据库，把控制台里的 REST URL / Token 添加为 Vercel 环境变量。
+   - **一键集成（推荐）**：Vercel 项目 → Storage → Upstash for Redis → Create，选就近区域。集成注入 `KV_REST_API_URL` 与 `KV_REST_API_TOKEN`，代码自动识别，无需手动配置。
+   - **手动**：在 upstash.com 创建免费 Redis 数据库，把控制台里的 REST URL / Token 添加为 Vercel 环境变量（变量名 `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`，或同样使用 `KV_REST_API_*` 名）。
 2. 生成并配置两个秘密变量（生成命令同 [Docker 服务端持久化](#服务端持久化可选)），在 Vercel → Settings → Environment Variables 添加 `ADMIN_PASSWORD_HASH` 与 `SESSION_SECRET`。
 3. Redeploy 使环境变量生效。
 4. 打开应用「设置 → 个人配置 → 数据同步」，使用管理员密码登录。登录后首次同步自动把本地数据上传到服务端；此后收藏、观看历史、搜索历史、设置、视频源与订阅的修改自动后台同步。

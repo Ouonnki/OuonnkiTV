@@ -26,8 +26,9 @@ interface VercelResponse {
   status(code: number): { json(body: unknown): void }
 }
 
-const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL || ''
-const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || ''
+// 优先 Upstash 标准名；Vercel Marketplace 一键集成注入的是 KV_REST_API_* 名
+const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || ''
+const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || ''
 
 const redis = new UpstashRestClient(REDIS_URL, REDIS_TOKEN)
 const { handle } = createApiHandler({

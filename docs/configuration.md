@@ -29,8 +29,8 @@ Docker 与 Vercel 部署可配置服务端持久化：Docker 同步到 `/data` �
 | ------------------------- | -------- | ----------------------------------------------------------------------- |
 | `ADMIN_PASSWORD_HASH`     | 启用时是 | 管理员密码哈希，格式 `pbkdf2$<迭代次数>$<盐hex>$<哈希hex>`，用生成脚本产生，禁止手写明文 |
 | `SESSION_SECRET`          | 启用时是 | 会话签名密钥，64 位十六进制随机串；两者必须同时配置                     |
-| `UPSTASH_REDIS_REST_URL`  | Vercel 启用时是 | Upstash Redis REST 地址；Vercel Marketplace 一键集成时自动注入 |
-| `UPSTASH_REDIS_REST_TOKEN`| Vercel 启用时是 | Upstash Redis REST Token；同上 |
+| `UPSTASH_REDIS_REST_URL`  | Vercel 启用时是 | Upstash Redis REST 地址；等价的 `KV_REST_API_URL`（Marketplace 一键集成自动注入）也被识别 |
+| `UPSTASH_REDIS_REST_TOKEN`| Vercel 启用时是 | Upstash Redis REST Token；等价的 `KV_REST_API_TOKEN` 同上 |
 
 **生成方式：**
 
