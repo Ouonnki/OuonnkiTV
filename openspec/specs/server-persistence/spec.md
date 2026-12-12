@@ -26,7 +26,7 @@
 系统 SHALL 提供 `POST /api/auth/login`，对提交密码与服务端 `ADMIN_PASSWORD_HASH` 做常量时间比较校验；成功时 MUST 颁发含过期时间的签名 Session 并以 `HttpOnly`、`SameSite=Lax`、`Path=/` 的 Cookie 下发（HTTPS 部署时 MUST 附加 `Secure`）；失败 MUST 返回 `INVALID_CREDENTIALS`。登录接口 MUST 实现基本限流，连续失败后临时拒绝请求。
 
 #### Scenario: 正确密码登录
-- **WHEN** 已登录会话外的用户提交正确密码
+- **WHEN** 未登录用户省略账号或填写 `admin` 并提交正确的管理员密码
 - **THEN** 响应包含 `{ user: { id: "admin", role: "admin" } }`，Set-Cookie 携带 HttpOnly Session
 
 #### Scenario: 错误密码登录
@@ -42,7 +42,7 @@
 系统 SHALL 提供 `GET /api/auth/session` 校验 Cookie 中 Session 的签名与过期时间，并提供 `POST /api/auth/logout` 清除 Cookie。Session 过期或签名无效时 MUST 返回未认证状态。修改 `ADMIN_PASSWORD_HASH` 后，既有 Session MUST 失效。
 
 #### Scenario: 有效 Session 启动校验
-- **WHEN** 携带有效 Session Cookie 的客户端请求 `/api/auth/session`
+- **WHEN** 携带有效管理员 Session Cookie 的客户端请求 `/api/auth/session`
 - **THEN** 响应返回 `{ authenticated: true, user: { id: "admin", role: "admin" } }`
 
 #### Scenario: 过期 Session
@@ -55,15 +55,19 @@
 
 ### Requirement: 用户状态拉取
 
-系统 SHALL 提供需认证的 `GET /api/sync`，返回 `{ schemaVersion, revision, state }`；服务端无数据时 MUST 返回空状态标记。数据格式不符合当前 Schema 版本时 MUST 返回 `UNSUPPORTED_SCHEMA_VERSION`。
+系统 SHALL 提供需认证的 `GET /api/sync`，按当前账号返回版本及可见状态。管理员首次同步时 MUST 返回空状态标记，成员首次同步时 MUST 下发管理员授权的可用源。数据格式不符合当前 Schema 版本时 MUST 返回 `UNSUPPORTED_SCHEMA_VERSION`。
 
 #### Scenario: 登录后拉取
 - **WHEN** 已登录客户端请求 `GET /api/sync` 且服务端存在数据
 - **THEN** 响应返回当前 `schemaVersion`、`revision` 与完整用户状态
 
-#### Scenario: 服务端为空
-- **WHEN** 已登录客户端请求 `GET /api/sync` 且服务端无该用户数据
+#### Scenario: 管理员首次同步
+- **WHEN** 已登录管理员请求 `GET /api/sync` 且服务端无管理员数据
 - **THEN** 响应明确标识服务端无数据，客户端据此上传本地初始状态
+
+#### Scenario: 成员首次同步
+- **WHEN** 成员携带匹配的账号标识请求 `GET /api/sync` 且服务端尚无个人记录
+- **THEN** 返回 `empty: false`、`revision: 0` 和带授权源的初始状态，订阅列表为空
 
 #### Scenario: 未认证拉取
 - **WHEN** 无有效 Session 的客户端请求 `GET /api/sync`
@@ -171,7 +175,7 @@
 
 ### Requirement: 回前台拉取合并
 
-已登录且本地无待传变更时，标签页回到前台（`visibilitychange` 变为 visible）客户端 MUST 拉取服务端状态：revision 相同则不动作；不同则合并回写本地并对齐 revision。拉取失败 MUST 静默，不得影响本地功能或弹出错误。
+已登录且本地无待传变更时，标签页回到前台（`visibilitychange` 变为 visible）客户端 MUST 拉取服务端状态。管理员在 revision 不变时可跳过合并。成员即使个人 revision 未变，也 MUST 重新应用服务端返回的授权源。网络失败时保留本地修改，认证失败按会话过期处理。
 
 #### Scenario: 休眠标签页恢复更新
 - **WHEN** 另一台设备上传新收藏后，本设备长期开着的标签页回到前台
@@ -183,7 +187,7 @@
 
 ### Requirement: 故障与认证过期降级
 
-服务端不可用、Session 过期或 Schema 不兼容时，本地搜索、收藏、历史和播放 MUST 继续完整可用。Session 过期时客户端 MUST 暂停上传并提示重新登录，不得静默丢弃待同步数据。
+已验证的页面在暂时断网时 MUST 保留本地操作能力。Session 过期时客户端 MUST 暂停上传并保留待同步数据。成员重新打开页面或会话失效后，须联网验证身份才能查看账号数据。
 
 #### Scenario: Session 过期
 - **WHEN** 同步时服务端返回 `AUTH_REQUIRED`
@@ -247,7 +251,7 @@ Cloudflare Pages Functions 和 Netlify Functions SHALL 在同源提供 `/api/sto
 
 ### Requirement: 成员会话与分区写入
 
-启用持久化后系统 SHALL 兼容原管理员登录，支持成员以账号密码登录。成员同步 MUST 按签名会话中的用户分区，并检查请求声明的预期用户。
+启用持久化后系统 SHALL 兼容原管理员登录，支持成员以账号密码登录。成员同步 MUST 按签名会话中的用户分区。成员请求 `/api/sync` 或 `/api/auth/logout` 时 MUST 在 `X-Oki-User` 中提供用户 ID。旧版管理员客户端可省略该头。声明与会话不符时返回 HTTP 401 和 `SESSION_CHANGED`。
 
 #### Scenario: 切换会话
 

@@ -44,7 +44,7 @@
 
 ### Requirement: Docker 入口的服务端持久化路由
 
-Docker 入口（`proxy-server.js` + nginx）SHALL 额外挂载服务端持久化 API（`/api/auth/*`、`/api/sync`、`/api/storage-status`），实现来自 `@ouonnki/persistence-core` 平台 Adapter，与视频代理端点相互独立；持久化路由 MUST 不设 CORS 通配（与前端同源、凭 Cookie 认证），未配置 `ADMIN_PASSWORD_HASH` 与 `SESSION_SECRET` 时 MUST 仅 `storage-status` 可用并返回本地模式标记。其他部署环境配置这两个变量无效，自动保持本地模式。
+Docker 入口（`proxy-server.js` + nginx）SHALL 额外挂载服务端持久化 API（`/api/auth/*`、`/api/sync`、`/api/storage-status`），实现来自 `@ouonnki/persistence-core` 平台 Adapter，与视频代理端点相互独立。持久化路由 MUST 不设 CORS 通配（与前端同源、凭 Cookie 认证）。未配置 `ADMIN_PASSWORD_HASH` 与 `SESSION_SECRET` 时 MUST 保持本地模式。Vercel、Cloudflare Pages 和 Netlify 除这两项外还需配置成对的 Upstash Redis 凭据。
 
 #### Scenario: 未配置持久化变量的 Docker 部署
 
