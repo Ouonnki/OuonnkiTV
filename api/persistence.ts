@@ -25,7 +25,7 @@ interface VercelResponse {
   status(code: number): { json(body: unknown): void }
 }
 
-const { handle } = createUpstashApiHandler(process.env)
+const { handle, storageScope } = createUpstashApiHandler(process.env, 'vercel')
 
 function firstHeader(value: string | string[] | undefined): string | null {
   if (Array.isArray(value)) return value[0] ?? null
@@ -60,6 +60,7 @@ export default async function persistenceHandler(req: VercelRequest, res: Vercel
     }
   }
   res.setHeader('Cache-Control', 'no-store')
+  if (storageScope !== 'oki:sync') res.setHeader('X-Oki-Storage-Scope', storageScope)
   if (response.cookie) {
     res.setHeader('Set-Cookie', serializeSessionCookie(SESSION_COOKIE_NAME, response.cookie))
   }

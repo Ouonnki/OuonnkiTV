@@ -30,7 +30,7 @@ async function fetchDocument(url: string, signal: AbortSignal) {
   const response = await fetch(isProxyEnabled ? buildProxyRequestUrl(url, proxyUrl) : url, {
     signal,
     cache: 'no-store',
-    credentials: 'omit',
+    credentials: url.startsWith(location.origin + '/try/') ? 'same-origin' : 'omit',
     referrerPolicy: 'no-referrer',
   })
   if (!response.ok) throw new Error(`获取失败（HTTP ${response.status}），请检查网址或改用文件导入`)

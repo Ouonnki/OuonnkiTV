@@ -34,7 +34,7 @@ export class UpstashRestClient {
   readonly #url: string
   readonly #token: string
 
-  constructor(url: string, token: string) {
+  constructor(url: string, token: string, readonly keyPrefix = 'oki:sync') {
     this.#url = url.replace(/\/+$/, '')
     this.#token = token
   }
@@ -220,7 +220,7 @@ export class UpstashRedisStorageAdapter implements StorageAdapter {
 
   /** 键前缀与 FileStorageAdapter 的 <dir>/<userId>/state.json 对应 */
   private stateKey(userId: string): string {
-    return `oki:sync:${userId}:state`
+    return `${this.#client.keyPrefix}:${userId}:state`
   }
 
   private assertUserId(userId: string): void {

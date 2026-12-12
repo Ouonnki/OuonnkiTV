@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createEmptyUserState, type UserState } from '../domain/user-state'
 import { RedisLoginRateLimiter } from '../auth/rate-limiter'
+import { hashPassword } from '../auth/password'
+import { SESSION_COOKIE_NAME } from '../services/api'
+import { createUpstashApiHandler } from '../services/upstash'
 import { StorageUnavailableError } from './storage-adapter'
 import { UpstashRedisStorageAdapter, UpstashRestClient } from './upstash-adapter'
 
@@ -141,5 +144,62 @@ describe('RedisLoginRateLimiter', () => {
   it('reset deletes the counter', async () => {
     mockFetch([{ body: { result: null } }])
     await new RedisLoginRateLimiter(client()).reset('1.2.3.4')
+  })
+})
+
+describe('Vercel 预览存储隔离', () => {
+  const prefix = 'oki:preview:roadmap-v1'
+  const mockEnv = {
+    UPSTASH_REDIS_REST_URL: 'https://redis.example.invalid',
+    UPSTASH_REDIS_REST_TOKEN: 'test-only',
+    SESSION_SECRET: 'test-only',
+  }
+
+  it.each(['preview', undefined])('环境 %s 使用独立的状态、成员目录和限流键', async VERCEL_ENV => {
+    const env = { ...mockEnv, VERCEL_ENV, ADMIN_PASSWORD_HASH: await hashPassword('test-password') }
+    const { handle, storageScope } = createUpstashApiHandler(env, 'vercel')
+    expect(storageScope).toBe(prefix)
+    const calls = mockFetch([])
+    const login = (password: string) => handle({ path: '/auth/login', method: 'POST', body: { password }, ip: 'test' })
+    expect((await login('invalid')).status).toBe(401)
+    const { cookie } = await login('test-password')
+    expect(cookie?.value).toBeTruthy()
+    const cookieHeader = `${SESSION_COOKIE_NAME}=${cookie?.value}`
+    expect((await handle({ path: '/auth/members', method: 'GET', cookieHeader })).status).toBe(200)
+    expect(calls).toEqual([
+      ['GET', `${prefix}:ratelimit:test`],
+      [['INCR', `${prefix}:ratelimit:test`], ['EXPIRE', `${prefix}:ratelimit:test`, 900]],
+      ['GET', `${prefix}:ratelimit:test`],
+      ['DEL', `${prefix}:ratelimit:test`],
+      ['GET', `${prefix}:_oki_household_v1:state`],
+      ['GET', `${prefix}:admin:state`],
+    ])
+
+    const prod = createUpstashApiHandler({ ...env, VERCEL_ENV: 'production' }, 'vercel')
+    expect((await prod.handle({ path: '/sync', method: 'GET', cookieHeader })).status).toBe(401)
+    expect(calls).toHaveLength(6)
+  })
+
+  it.each(['admin', 'm_alice', '_oki_household_v1'])('读、原子写与删除统一采用预览前缀 %s', async userId => {
+    const db = new UpstashRedisStorageAdapter(new UpstashRestClient('https://redis.example.invalid', 'test-only', prefix))
+    const calls = mockFetch([{ body: { result: null } }, { body: { result: [1, 1] } }, { body: { result: 1 } }])
+    await db.getUserState(userId)
+    await db.compareAndSetUserState({ userId, expectedRevision: 0, state: state() })
+    await db.deleteUserState(userId)
+    const key = `${prefix}:${userId}:state`
+    expect(calls[0]).toEqual(['GET', key])
+    expect(calls[1].slice(0, 4)).toEqual(['EVAL', expect.any(String), '1', key])
+    expect(calls[2]).toEqual(['DEL', key])
+  })
+
+  it('生产与其他平台继续使用原有键，缺少会话密钥时预览仍保持本地模式', async () => {
+    expect(createUpstashApiHandler({ ...mockEnv, VERCEL_ENV: 'production' }, 'vercel').storageScope).toBe('oki:sync')
+    expect(createUpstashApiHandler({ ...mockEnv, VERCEL_ENV: 'preview' }).storageScope).toBe('oki:sync')
+    const calls = mockFetch([])
+    await new UpstashRedisStorageAdapter(client()).getUserState('admin')
+    expect(calls).toEqual([['GET', 'oki:sync:admin:state']])
+    const preview = createUpstashApiHandler({ ...mockEnv, ADMIN_PASSWORD_HASH: 'test', SESSION_SECRET: '' }, 'vercel')
+    const status = await preview.handle({ path: '/storage-status', method: 'GET' })
+    expect(status.body).toMatchObject({ configured: false })
   })
 })

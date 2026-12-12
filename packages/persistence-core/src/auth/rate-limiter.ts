@@ -100,6 +100,6 @@ export class RedisLoginRateLimiter implements RateLimiterPort {
 
   private key(ip: string): string {
     const safe = ip.length > MAX_IP_KEY_LENGTH ? ip.slice(0, MAX_IP_KEY_LENGTH) : ip
-    return `oki:sync:ratelimit:${safe}`
+    return `${this.#client.keyPrefix}:ratelimit:${safe}`
   }
 }

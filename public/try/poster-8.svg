@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600">
+  <rect width="400" height="600" fill="#42365d"/>
+  <g fill="none" stroke="#fff" opacity=".26"><circle cx="205" cy="228" r="66"/><circle cx="209" cy="228" r="79"/><circle cx="213" cy="228" r="92"/><circle cx="217" cy="228" r="105"/><circle cx="221" cy="228" r="118"/><circle cx="225" cy="228" r="131"/><circle cx="229" cy="228" r="144"/><circle cx="233" cy="228" r="157"/><circle cx="237" cy="228" r="170"/><circle cx="241" cy="228" r="183"/><circle cx="245" cy="228" r="196"/></g>
+  <circle cx="200" cy="228" r="68" fill="#ffc990"/><path d="M184 194 234 228 184 262Z" fill="#42365d"/>
+  <text x="29" y="485" font-size="56" font-family="sans-serif" font-weight="bold" fill="white">样片</text>
+  <text x="31" y="536" font-size="23" font-family="sans-serif" letter-spacing="3" fill="white">2022 · 电影</text></svg>

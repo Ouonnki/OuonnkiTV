@@ -4,6 +4,38 @@
   "framework": "vite",
   "rewrites": [
     {
+      "source": "/try",
+      "destination": "/try/index.html"
+    },
+    {
+      "source": "/try/:fixture/api.php/provide/vod",
+      "destination": "/api/trial?fixture=:fixture"
+    },
+    {
+      "source": "/try/subscription.json",
+      "destination": "/api/trial?fixture=subscription.json"
+    },
+    {
+      "source": "/try/import.json",
+      "destination": "/api/trial?fixture=import.json"
+    },
+    {
+      "source": "/try/guide.xml",
+      "destination": "/api/trial?fixture=guide.xml"
+    },
+    {
+      "source": "/try/channels.m3u",
+      "destination": "/api/trial?fixture=channels.m3u"
+    },
+    {
+      "source": "/try/diag.mp4",
+      "destination": "/api/trial?fixture=diag.mp4"
+    },
+    {
+      "source": "/try/missing.m3u8",
+      "destination": "/api/trial?fixture=missing.m3u8"
+    },
+    {
       "source": "/proxy",
       "destination": "/api/proxy"
     },

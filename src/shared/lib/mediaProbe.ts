@@ -60,7 +60,7 @@ async function sample(
   const response = await fetch(url.href, {
     signal,
     cache: 'no-store',
-    credentials: 'omit',
+    credentials: url.href.startsWith(location.origin + '/try/') ? 'same-origin' : 'omit',
     referrerPolicy: 'no-referrer',
     headers: playlist ? undefined : { Range: `bytes=${offset}-${offset + limit - 1}` },
   })
