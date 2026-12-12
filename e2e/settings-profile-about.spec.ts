@@ -61,4 +61,7 @@ test('关于页：展示项目信息与版本', async ({ page }) => {
   const info = page.getByRole('region', { name: '项目信息' })
   await expect(info).toBeVisible()
   await expect(page.getByText(/v\d+\.\d+\.\d+/).first()).toBeVisible()
+  const homepage = page.getByRole('link', { name: /项目主页/ })
+  await expect(homepage).toHaveAttribute('href', 'https://watch.ouonnki.com')
+  await expect(homepage).toHaveAttribute('target', '_blank')
 })

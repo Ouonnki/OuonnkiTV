@@ -1,5 +1,5 @@
 import { OkiLogo } from '@/shared/components/icons'
-import { ArrowUpRight, BookOpen, ChevronRight, Github, History } from 'lucide-react'
+import { ArrowUpRight, BookOpen, ChevronRight, Github, Globe, History } from 'lucide-react'
 import { APP_VERSION, RELEASES, useUpdateStore } from '@/shared/store/updateStore'
 import { SettingsPageShell, SettingsSection } from '../common'
 
@@ -43,6 +43,21 @@ export default function AboutProject() {
             </div>
             <ChevronRight aria-hidden="true" className="text-muted-foreground size-4 shrink-0" />
           </button>
+          <a
+            href="https://watch.ouonnki.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={resourceClass}
+          >
+            <Globe aria-hidden="true" className="text-muted-foreground size-5 shrink-0" />
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="text-sm font-medium">
+                项目主页<span className="sr-only">（在新标签页打开）</span>
+              </p>
+              <p className="text-muted-foreground text-xs leading-5">watch.ouonnki.com</p>
+            </div>
+            <ArrowUpRight aria-hidden="true" className="text-muted-foreground size-4 shrink-0" />
+          </a>
           <a
             href="https://github.com/ouonnki/OuonnkiTV"
             target="_blank"
