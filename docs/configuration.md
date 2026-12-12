@@ -6,9 +6,9 @@ OuonnkiTV 支持通过环境变量预定义应用的默认配置。当用户点�
 
 ## 环境变量参考
 
-所有配置均使用 `OKI_` 前缀。Docker 镜像在容器启动时读取；Vercel、Cloudflare Pages、Netlify 在构建时读取；本地开发在 Vite 启动时读取。
+公开的前端配置使用 `OKI_` 前缀。Docker 镜像在容器启动时读取，Vercel、Cloudflare Pages、Netlify 在构建时读取，本地开发在 Vite 启动时读取。
 
-例外：服务端持久化的秘密变量（`ADMIN_PASSWORD_HASH`、`SESSION_SECRET`、`UPSTASH_REDIS_REST_*`）不带 `OKI_` 前缀；Docker 部署在容器启动时读取，Vercel 部署在 Serverless Function 运行时读取，详见下文「服务端持久化变量」。
+[服务端持久化变量](#服务端持久化变量)由 Docker 容器或各平台的函数在运行时读取，不能加 `OKI_` 前缀。
 
 | 变量名                      | 必需 | 说明                                                                        |
 | --------------------------- | ---- | --------------------------------------------------------------------------- |
@@ -23,14 +23,14 @@ OuonnkiTV 支持通过环境变量预定义应用的默认配置。当用户点�
 
 ### 服务端持久化变量
 
-Docker 与 Vercel 部署可配置服务端持久化：Docker 同步到 `/data` 数据卷，Vercel 同步到 Upstash Redis（见[部署指南](./deployment.md)）。以下变量是**服务端秘密**，故意不带 `OKI_` 前缀，因此不会注入前端构建产物或浏览器运行时配置：
+Docker 配置前两项即可同步到 `/data` 数据卷。Vercel、Cloudflare Pages 和 Netlify 需要全部四项，同步到 [Upstash Redis](./deployment.md#serverless-持久化配置)。请在平台后台保存这些值，不要写入前端配置或提交到仓库。
 
 | 变量名                    | 必需     | 说明                                                                    |
 | ------------------------- | -------- | ----------------------------------------------------------------------- |
 | `ADMIN_PASSWORD_HASH`     | 启用时是 | 管理员密码哈希，格式 `pbkdf2$<迭代次数>$<盐hex>$<哈希hex>`，用生成脚本产生，禁止手写明文 |
 | `SESSION_SECRET`          | 启用时是 | 会话签名密钥，64 位十六进制随机串；两者必须同时配置                     |
-| `UPSTASH_REDIS_REST_URL`  | Vercel 启用时是 | Upstash Redis REST 地址；等价的 `KV_REST_API_URL`（Marketplace 一键集成自动注入）也被识别 |
-| `UPSTASH_REDIS_REST_TOKEN`| Vercel 启用时是 | Upstash Redis REST Token；等价的 `KV_REST_API_TOKEN` 同上 |
+| `UPSTASH_REDIS_REST_URL`  | Serverless 启用时是 | Upstash Redis REST 地址（HTTPS），也识别 `KV_REST_API_URL` |
+| `UPSTASH_REDIS_REST_TOKEN`| Serverless 启用时是 | 对应数据库的 REST 读写令牌，也识别 `KV_REST_API_TOKEN` |
 
 **生成方式：**
 
@@ -42,7 +42,8 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"  #
 
 **安全说明：**
 
-- 未配置这两个变量时，应用保持本地模式，所有行为不变。
+- 缺少所在平台必需的变量时，应用保持本地模式。填写哈希时请完整保留其中的 `$` 字符。
+- Redis 地址和令牌必须成对配置。只有两个 `UPSTASH_REDIS_REST_*` 变量都为空时，才读取 `KV_REST_API_*` 这一组。
 - 管理员密码保护同步接口，与前端访问密码 `OKI_ACCESS_PASSWORD` 相互独立、同时生效。
 - Session Cookie 为 HttpOnly + SameSite=Lax；HTTPS 反代下自动附加 Secure。明文 HTTP 部署下 Cookie 可被同网络嗅探，生产环境建议 TLS 反代。
 - 更换 `ADMIN_PASSWORD_HASH` 后所有已登录会话立即失效，需要重新登录。

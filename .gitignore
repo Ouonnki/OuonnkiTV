@@ -45,4 +45,7 @@ playwright-report/
 test-results/
 .playwright-mcp/
 .vercel
+.wrangler/
+.netlify/
+.dev.vars*
 .env*

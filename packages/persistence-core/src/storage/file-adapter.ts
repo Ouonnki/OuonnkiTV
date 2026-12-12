@@ -24,6 +24,7 @@ interface StoredFile {
  * - 自愈：写路径递归建目录；每次操作清理上次中断遗留的 `*.tmp`。
  */
 export class FileStorageAdapter implements StorageAdapter {
+  readonly driver = 'file'
   readonly #baseDir: string
   #queue: Promise<unknown> = Promise.resolve()
 
@@ -116,10 +117,10 @@ export class FileStorageAdapter implements StorageAdapter {
       const probe = path.join(probeDir, `.healthcheck-${process.pid}.tmp`)
       await fs.writeFile(probe, 'ok', 'utf-8')
       await fs.unlink(probe)
-      return { available: true, driver: 'file' }
+      return { available: true, driver: this.driver }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      return { available: false, driver: 'file', message }
+      return { available: false, driver: this.driver, message }
     }
   }
 

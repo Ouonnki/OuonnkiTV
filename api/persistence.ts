@@ -6,10 +6,7 @@
  */
 
 import {
-  UpstashRedisStorageAdapter,
-  UpstashRestClient,
-  RedisLoginRateLimiter,
-  createApiHandler,
+  createUpstashApiHandler,
   parseIfMatchHeader,
   serializeSessionCookie,
   SESSION_COOKIE_NAME,
@@ -28,17 +25,7 @@ interface VercelResponse {
   status(code: number): { json(body: unknown): void }
 }
 
-// 优先 Upstash 标准名；Vercel Marketplace 一键集成注入的是 KV_REST_API_* 名
-const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || ''
-const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || ''
-
-const redis = new UpstashRestClient(REDIS_URL, REDIS_TOKEN)
-const { handle } = createApiHandler({
-  storage: new UpstashRedisStorageAdapter(redis),
-  adminPasswordHash: process.env.ADMIN_PASSWORD_HASH || null,
-  sessionSecret: process.env.SESSION_SECRET || null,
-  rateLimiter: new RedisLoginRateLimiter(redis),
-})
+const { handle } = createUpstashApiHandler(process.env)
 
 function firstHeader(value: string | string[] | undefined): string | null {
   if (Array.isArray(value)) return value[0] ?? null
@@ -71,6 +58,7 @@ export default async function persistenceHandler(req: VercelRequest, res: Vercel
       body: { code: 'INTERNAL_ERROR', message: '服务端内部错误', retryable: true },
     }
   }
+  res.setHeader('Cache-Control', 'no-store')
   if (response.cookie) {
     res.setHeader('Set-Cookie', serializeSessionCookie(SESSION_COOKIE_NAME, response.cookie))
   }

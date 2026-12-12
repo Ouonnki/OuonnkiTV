@@ -76,6 +76,14 @@ describe('UpstashRedisStorageAdapter', () => {
     )
   })
 
+  it('does not return a record stored under another user ID', async () => {
+    const record = { userId: 'other', state: state() }
+    mockFetch([{ body: { result: JSON.stringify(record) } }])
+    await expect(new UpstashRedisStorageAdapter(client()).getUserState('admin')).rejects.toThrow(
+      StorageUnavailableError,
+    )
+  })
+
   it('CAS success: eval returns 1 and adapter reports new revision', async () => {
     const calls = mockFetch([{ body: { result: [1, 5] } }])
     const result = await new UpstashRedisStorageAdapter(client()).compareAndSetUserState({

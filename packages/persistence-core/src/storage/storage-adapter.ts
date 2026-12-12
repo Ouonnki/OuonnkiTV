@@ -21,6 +21,8 @@ export type CompareAndSetResult =
   | { ok: false; reason: 'storage_unavailable' }
 
 export interface StorageAdapter {
+  /** 未配置时也可报告驱动，不需要访问存储。 */
+  readonly driver?: string
   getUserState(userId: string): Promise<StoredUserState | null>
   compareAndSetUserState(input: {
     userId: string

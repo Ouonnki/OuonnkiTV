@@ -1,8 +1,8 @@
 # 服务端持久化路线图
 
 > 状态：Draft  
-> 最后更新：2026-12-10  
-> 当前阶段：Docker 首平台实施（原 Phase 4 提前为首发）  
+> 最后更新：2026-12-12<br>
+> 当前阶段：Cloudflare Pages 和 Netlify 复用 Vercel 的 Upstash 存储<br>
 > 首发平台：Docker  
 > 文档用途：记录已确认决策、阶段计划、接口契约、验收标准和待决事项。实施过程中持续更新，不作为已交付功能说明。
 
@@ -502,22 +502,18 @@ UPSTASH_REDIS_REST_TOKEN=...
 - [ ] 验证已连接 Upstash 的部署。
 - [ ] 检查客户端构建产物不含秘密变量。
 
-## 16. 后续平台接入计划
+## 16. 平台接入进度
 
 ### Phase 2：Netlify
 
-- 复用 Upstash Adapter。
-- 增加 Netlify HTTP Adapter。
-- 复用全部 Schema、认证、同步和合并测试。
-- 验证 Cookie、环境变量和 Function 路由。
+- `netlify/functions/persistence.ts` 声明五条同源 API 路由，从函数环境读取配置，通过 `context.ip` 获取限流来源。
+- 与 Pages 共用 `packages/persistence-core/src/platform/web.ts`。平台入口回归测试位于 `scripts/persistence-platforms.test.ts`。
 
 ### Phase 3：Cloudflare Pages
 
-- 第一版继续复用 Upstash Adapter。
-- 增加 Cloudflare Pages HTTP Adapter。
-- 清理核心层残留 Node.js API。
-- 验证 Web Crypto、Cookie 和环境变量绑定。
-- 后续增加 D1 Storage Adapter，作为平台原生选项。
+- `functions/api/[[path]].ts` 从 `context.env` 读取绑定，用 `CF-Connecting-IP` 限流。认证使用 Web Crypto，函数不引入 Express 或 Node 文件系统。
+- 两平台与 Vercel 均通过 Upstash REST 持久化并共享相同的原子更新协议，见[部署指南](../deployment.md#serverless-持久化配置)。
+- 后续可增加 D1 Storage Adapter，作为平台原生选项。
 
 ### Phase 4：Docker（提前为首发生效，2026-12-10 实施）
 

@@ -18,7 +18,9 @@ let servers: http.Server[] = []
 let dirs: string[] = []
 
 afterEach(async () => {
-  await Promise.all(servers.map(server => new Promise<void>(resolve => server.close(resolve))))
+  await Promise.all(servers.map(server => new Promise<void>((resolve, reject) => {
+    server.close(error => error ? reject(error) : resolve())
+  })))
   await Promise.all(dirs.map(dir => fs.rm(dir, { recursive: true, force: true })))
   servers = []
   dirs = []

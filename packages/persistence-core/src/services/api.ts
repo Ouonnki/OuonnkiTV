@@ -112,27 +112,26 @@ export function createApiHandler(config: PersistenceConfig) {
     return null
   }
 
-  async function handleStorageError(fn: () => Promise<ApiResponse>): Promise<ApiResponse> {
+  // 限流与同步都可能访问外部存储。错误详情可能包含凭据、路径或上游响应。
+  async function handle(request: ApiRequest): Promise<ApiResponse> {
     try {
-      return await fn()
+      return await dispatch(request)
     } catch (error) {
       if (error instanceof StorageUnavailableError) {
-        return { status: 503, body: errorBody('STORAGE_UNAVAILABLE', error.message, true) }
+        return { status: 503, body: errorBody('STORAGE_UNAVAILABLE', '存储不可用', true) }
       }
-      const message = error instanceof Error ? error.message : 'internal error'
-      // 不回传堆栈与内部细节
-      return { status: 500, body: errorBody('INTERNAL_ERROR', message, true) }
+      return { status: 500, body: errorBody('INTERNAL_ERROR', '服务端内部错误', true) }
     }
   }
 
-  async function handle(request: ApiRequest): Promise<ApiResponse> {
+  async function dispatch(request: ApiRequest): Promise<ApiResponse> {
     const { method, path } = request
 
     if (path === '/storage-status' && method === 'GET') {
       if (!configured()) {
         return {
           status: 200,
-          body: { mode: 'local', configured: false, available: false, driver: config.storage ? 'file' : 'none' },
+          body: { mode: 'local', configured: false, available: false, driver: config.storage.driver ?? 'none' },
         }
       }
       const health = await config.storage.healthCheck()
@@ -143,7 +142,7 @@ export function createApiHandler(config: PersistenceConfig) {
           configured: true,
           available: health.available,
           driver: health.driver,
-          ...(health.message ? { message: health.message } : {}),
+          ...(!health.available ? { message: '存储健康检查失败，请检查存储配置与连接' } : {}),
         },
       }
     }
@@ -210,29 +209,27 @@ export function createApiHandler(config: PersistenceConfig) {
     if (path === '/sync' && method === 'GET') {
       const denied = await requireSession(request)
       if (denied) return denied
-      return handleStorageError(async () => {
-        const stored = await config.storage.getUserState(ADMIN_USER_ID)
-        if (!stored) {
-          return { status: 200, body: { empty: true, schemaVersion: CURRENT_SCHEMA_VERSION, revision: 0 } }
-        }
-        return {
-          status: 200,
-          body: {
-            empty: false,
-            schemaVersion: stored.state.schemaVersion,
-            revision: stored.revision,
-            updatedAt: stored.updatedAt,
-            state: stored.state,
-          },
-        }
-      })
+      const stored = await config.storage.getUserState(ADMIN_USER_ID)
+      if (!stored) {
+        return { status: 200, body: { empty: true, schemaVersion: CURRENT_SCHEMA_VERSION, revision: 0 } }
+      }
+      return {
+        status: 200,
+        body: {
+          empty: false,
+          schemaVersion: stored.state.schemaVersion,
+          revision: stored.revision,
+          updatedAt: stored.updatedAt,
+          state: stored.state,
+        },
+      }
     }
 
     if (path === '/sync' && method === 'PUT') {
       const denied = await requireSession(request)
       if (denied) return denied
       const revision = Number(request.ifMatch)
-      if (!Number.isInteger(revision) || revision < 0) {
+      if (!request.ifMatch || !/^\d+$/.test(request.ifMatch) || !Number.isSafeInteger(revision)) {
         return { status: 400, body: errorBody('INVALID_STATE_SCHEMA', '缺少有效的 If-Match revision 头', false) }
       }
       const serialized = JSON.stringify(request.body ?? null)
@@ -247,34 +244,30 @@ export function createApiHandler(config: PersistenceConfig) {
         const status = verdict.code === 'UNSUPPORTED_SCHEMA_VERSION' ? 428 : 400
         return { status, body: errorBody(verdict.code ?? 'INVALID_STATE_SCHEMA', verdict.message ?? '状态格式非法', false) }
       }
-      return handleStorageError(async () => {
-        const result = await config.storage.compareAndSetUserState({
-          userId: ADMIN_USER_ID,
-          expectedRevision: revision,
-          state: request.body as UserState,
-        })
-        if (result.ok) {
-          return { status: 200, body: { revision: result.revision, updatedAt: result.updatedAt } }
-        }
-        if (result.reason === 'revision_conflict') {
-          return {
-            status: 409,
-            body: errorBody('REVISION_CONFLICT', '服务端状态已被其他设备更新', true, {
-              serverRevision: result.serverRevision,
-            }),
-          }
-        }
-        return { status: 503, body: errorBody('STORAGE_UNAVAILABLE', '存储不可用', true) }
+      const result = await config.storage.compareAndSetUserState({
+        userId: ADMIN_USER_ID,
+        expectedRevision: revision,
+        state: request.body as UserState,
       })
+      if (result.ok) {
+        return { status: 200, body: { revision: result.revision, updatedAt: result.updatedAt } }
+      }
+      if (result.reason === 'revision_conflict') {
+        return {
+          status: 409,
+          body: errorBody('REVISION_CONFLICT', '服务端状态已被其他设备更新', true, {
+            serverRevision: result.serverRevision,
+          }),
+        }
+      }
+      return { status: 503, body: errorBody('STORAGE_UNAVAILABLE', '存储不可用', true) }
     }
 
     if (path === '/sync' && method === 'DELETE') {
       const denied = await requireSession(request)
       if (denied) return denied
-      return handleStorageError(async () => {
-        await config.storage.deleteUserState(ADMIN_USER_ID)
-        return { status: 200, body: { success: true } }
-      })
+      await config.storage.deleteUserState(ADMIN_USER_ID)
+      return { status: 200, body: { success: true } }
     }
 
     return { status: 404, body: errorBody('NOT_FOUND', '接口不存在', false) }
@@ -284,10 +277,10 @@ export function createApiHandler(config: PersistenceConfig) {
 }
 
 /** If-Match: "3" 或 3 都接受；平台适配层共用 */
-export function parseIfMatchHeader(value: string | string[] | undefined): string | null {
+export function parseIfMatchHeader(value: string | string[] | null | undefined): string | null {
   if (!value || Array.isArray(value)) return null
-  const trimmed = value.trim().replace(/^"|"$/g, '')
-  return trimmed || null
+  const match = /^(?:"(\d+)"|(\d+))$/.exec(value.trim())
+  return match?.[1] ?? match?.[2] ?? null
 }
 
 /** 序列化会话 Cookie；平台适配层共用 */

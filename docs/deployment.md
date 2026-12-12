@@ -185,7 +185,7 @@ services:
 | Netlify                 | **不影响**：仍在构建时读取                             | 保存变量后重新部署                      |
 | 本地开发                | **不影响**：仍从 `.env` 读取                           | 重启 `pnpm dev`                         |
 
-服务端持久化（`ADMIN_PASSWORD_HASH` + `SESSION_SECRET`）目前支持 Docker 与 Vercel 部署：Docker 状态数据落在 Docker 数据卷，Vercel 状态数据存 Upstash Redis（见下文 Vercel 部署）。Cloudflare Pages、Netlify 与本地开发配置这两个变量无效（自动保持本地模式）。
+上表适用于前端公开配置。服务端持久化由容器或函数在运行时读取配置。Docker 使用数据卷，Vercel、Cloudflare Pages 和 Netlify 使用 [Upstash Redis](#serverless-持久化配置)。单独运行 `pnpm dev` 时保持本地模式。
 
 Docker 运行时配置优先于镜像中可能存在的构建时配置；其他部署没有运行时配置文件时，自动回退到 Vite 构建时环境变量。
 
@@ -211,20 +211,23 @@ Docker 运行时配置优先于镜像中可能存在的构建时配置；其他�
 5. （可选）配置环境变量（参考 [配置管理](./configuration.md)，TMDB Token 申请参考 [TMDB API Key 申请指南](./tmdb-key.md)）
 6. 点击 "Deploy" 开始部署
 
-> 新版不影响 Vercel。环境变量仍在构建时注入，修改后必须重新部署。
+> 修改环境变量后请重新部署。需要跨设备同步时，按下方说明配置持久化。
 
-### 服务端持久化（可选）
+## Serverless 持久化配置
 
-Vercel 无持久文件系统，状态数据存 Upstash Redis（免费层 256MB、每月 50 万命令，单管理员足够）。
+Vercel、Cloudflare Pages、Netlify 均可选用 Upstash Redis。未配置时保留本地模式。生产站点、测试站点和不同管理员应使用独立数据库，复用同一个数据库会共享同步数据和登录限流记录。
 
-**启用步骤：**
+1. 在 [Upstash 控制台](https://console.upstash.com/) 创建 Redis 数据库，复制 HTTPS REST 地址和读写令牌，分别用作 `UPSTASH_REDIS_REST_URL` 和 `UPSTASH_REDIS_REST_TOKEN`。Vercel 也可从项目 Storage 集成 Upstash for Redis，自动注入的 `KV_REST_API_URL` 和 `KV_REST_API_TOKEN` 可直接使用。
+2. 按[配置指南](./configuration.md#服务端持久化变量)生成 `ADMIN_PASSWORD_HASH` 和 `SESSION_SECRET`。将完整哈希（包括所有 `$` 字符）和随机会话密钥与两项 Redis 凭据一起配置在对应平台。不要加 `OKI_` 前缀。
 
-1. 开通 Upstash Redis（二选一）：
-   - **一键集成（推荐）**：Vercel 项目 → Storage → Upstash for Redis → Create，选就近区域。集成注入 `KV_REST_API_URL` 与 `KV_REST_API_TOKEN`，代码自动识别，无需手动配置。
-   - **手动**：在 upstash.com 创建免费 Redis 数据库，把控制台里的 REST URL / Token 添加为 Vercel 环境变量（变量名 `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`，或同样使用 `KV_REST_API_*` 名）。
-2. 生成并配置两个秘密变量（生成命令同 [Docker 服务端持久化](#服务端持久化可选)），在 Vercel → Settings → Environment Variables 添加 `ADMIN_PASSWORD_HASH` 与 `SESSION_SECRET`。
-3. Redeploy 使环境变量生效。
-4. 打开应用「设置 → 个人配置 → 数据同步」，使用管理员密码登录。登录后首次同步自动把本地数据上传到服务端；此后收藏、观看历史、搜索历史、设置、视频源与订阅的修改自动后台同步。
+   | 平台 | 配置位置 |
+   | --- | --- |
+   | Vercel | 项目 Settings → Environment Variables，选择目标部署环境。 |
+   | Cloudflare Pages | 项目 Settings → Variables and Secrets，选择 Production 或 Preview，使用 [Encrypt 保存秘密](https://developers.cloudflare.com/pages/functions/bindings/#secrets)。 |
+   | Netlify | 项目 Environment variables，选择目标部署环境，作用域需包含 [Functions](https://docs.netlify.com/build/functions/environment-variables/) 或全部作用域。 |
+
+3. 保存后重新部署，打开站点的 `/api/storage-status`。正常应返回 `configured: true`、`available: true` 和 `driver: "upstash-redis"`。如果返回 HTML 或 404，检查是否同时部署了函数。若 `configured` 为 false，检查函数是否能读取四个变量。若只有 `available` 为 false，检查 Redis 地址、令牌和网络连接。
+4. 使用 HTTPS 打开「设置 → 个人配置 → 数据同步」，输入生成哈希时使用的密码。首次登录会合并本地和服务端数据，之后自动同步。可在另一浏览器登录同一站点确认收藏和历史已恢复。
 
 **数据与备份：**
 
@@ -250,9 +253,9 @@ Vercel 无持久文件系统，状态数据存 Upstash Redis（免费层 256MB�
    - **Build output directory**: `dist`
 6. 点击 **Save and Deploy**
 
-> 📘 环境变量配置参考 [配置管理](./configuration.md)
->
-> 新版不影响 Cloudflare Pages。环境变量仍在构建时注入，修改后必须重新部署。
+可选的[服务端持久化](#serverless-持久化配置)使用仓库根目录下的 `functions/api/[[path]].ts`。请从仓库根目录构建并部署 Pages Functions，仅上传 `dist` 静态文件无法提供同步接口。`/proxy` 仍由原函数处理。
+
+[Pages Functions](https://developers.cloudflare.com/pages/functions/pricing/) 受 [Workers 套餐资源限制](https://developers.cloudflare.com/workers/platform/limits/#cpu-time)。部署后请实际测试密码登录和常用数据量的同步，存储状态检查只会探测 Redis 连接。
 
 ---
 
@@ -267,9 +270,7 @@ Vercel 无持久文件系统，状态数据存 Upstash Redis（免费层 256MB�
 3. Netlify 会自动识别配置文件 (`netlify.toml`)，无需手动配置构建命令
 4. 点击 **Deploy site**
 
-> 📘 环境变量配置参考 [配置管理](./configuration.md)
->
-> 新版不影响 Netlify。环境变量仍在构建时注入，修改后必须重新部署。
+可选的[服务端持久化](#serverless-持久化配置)由 `netlify/functions/persistence.ts` 声明五条 API 路径，无需额外重写规则。保留 `netlify.toml` 中的函数目录与 `/proxy` 规则。
 
 ---
 

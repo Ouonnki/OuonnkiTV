@@ -146,6 +146,7 @@ return {1, tonumber(ARGV[3])}
 `
 
 export class UpstashRedisStorageAdapter implements StorageAdapter {
+  readonly driver = 'upstash-redis'
   readonly #client: UpstashRestClient
 
   constructor(client: UpstashRestClient) {
@@ -207,11 +208,11 @@ export class UpstashRedisStorageAdapter implements StorageAdapter {
   async healthCheck(): Promise<{ available: boolean; driver: string; message?: string }> {
     try {
       await this.#client.ping()
-      return { available: true, driver: 'upstash-redis' }
+      return { available: true, driver: this.driver }
     } catch (error) {
       return {
         available: false,
-        driver: 'upstash-redis',
+        driver: this.driver,
         message: error instanceof Error ? error.message : String(error),
       }
     }
@@ -237,7 +238,7 @@ export class UpstashRedisStorageAdapter implements StorageAdapter {
       return { error: 'unparseable JSON' }
     }
     const envelope = parsed as StoredRecord | null
-    if (!envelope || typeof envelope.userId !== 'string' || !envelope.state) {
+    if (!envelope || envelope.userId !== userId || !envelope.state) {
       return { error: 'invalid envelope' }
     }
     const result = validateUserState(envelope.state)

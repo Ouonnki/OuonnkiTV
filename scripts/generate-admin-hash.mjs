@@ -8,15 +8,9 @@
  */
 
 import { existsSync } from 'node:fs'
-import path from 'node:path'
 import process from 'node:process'
-import * as readline from 'node:readline/promises'
-import { fileURLToPath } from 'node:url'
 
-const distEntry = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../packages/persistence-core/dist/index.js',
-)
+const distEntry = new URL('../packages/persistence-core/dist/index.js', import.meta.url)
 
 if (!existsSync(distEntry)) {
   console.error('未找到 packages/persistence-core/dist/index.js，请先运行 pnpm build')
@@ -76,7 +70,6 @@ async function readHiddenLine(prompt) {
   })
 }
 
-const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
 try {
   const password = await readHiddenLine('设置管理员登录密码: ')
   if (password.length < 8) {
@@ -101,5 +94,5 @@ try {
   console.log('\n同时请设置一个随机 SESSION_SECRET，例如:')
   console.log(`  ${process.execPath} -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`)
 } finally {
-  rl.close()
+  if (process.stdin.isTTY) process.stdin.setRawMode(false)
 }

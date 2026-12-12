@@ -16,3 +16,4 @@ export { LoginRateLimiter, RedisLoginRateLimiter, type RateLimiterPort } from '.
 export * from './auth/constants'
 export { createApiHandler, isPersistenceConfigured, SESSION_COOKIE_NAME, ADMIN_USER_ID, parseIfMatchHeader, serializeSessionCookie, type ApiRequest, type ApiResponse, type ApiSetCookie, type PersistenceConfig } from './services/api'
 export { createPersistenceMiddleware } from './platform/express'
+export { createUpstashApiHandler } from './services/upstash'
