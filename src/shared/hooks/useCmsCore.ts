@@ -7,7 +7,8 @@ import {
   type VideoSource,
   type VideoItem,
   type DetailResult,
-  type SearchResult,
+  type ListResult,
+  type VideoCategory,
   type CmsClientConfig,
   type SearchResultEvent,
   type SearchProgressEvent,
@@ -295,75 +296,74 @@ export function useCmsClient(config?: CmsClientConfig): CmsClient {
   }, [config, networkKey])
 }
 
-/**
- * CMS 视频列表状态
- */
-export interface CmsVideoListState {
-  /** 视频列表 */
-  items: VideoItem[]
-  /** 是否正在加载 */
-  loading: boolean
-  /** 错误信息 */
-  error: string | null
+interface CmsVideoListOptions {
+  page?: number
+  categoryId?: string
+  includeCategories?: boolean
+  config?: CmsClientConfig
 }
 
-/**
- * CMS 视频列表 Hook
- * 从指定视频源获取推荐/最新视频列表（不带搜索关键词）
- */
-export function useCmsVideoList(source: VideoSource | null, config?: CmsClientConfig): CmsVideoListState {
-  const networkKey = useSettingStore(
-    state =>
-      `${state.network.concurrencyLimit}|${state.network.isProxyEnabled}|${state.network.proxyUrl}`,
+/** 首页推荐和源浏览器共用列表请求，只有浏览器需要补取分类。 */
+export function useCmsVideoList(
+  source: VideoSource | null,
+  { page = 1, categoryId, includeCategories = false, config }: CmsVideoListOptions = {},
+) {
+  const client = useCmsClient(config)
+  const [revision, setRevision] = useState(0)
+  const request = useMemo(
+    () => ({ source, client, page, categoryId, revision }),
+    [source, client, page, categoryId, revision],
   )
-  const client = useMemo(() => {
-    void networkKey
-    return getCmsClient(config)
-  }, [config, networkKey])
+  const [response, setResponse] = useState<{ request: typeof request; data: ListResult }>()
+  const [catalog, setCatalog] = useState<{ source: VideoSource; categories: VideoCategory[] }>()
 
-  const [state, setState] = useState<CmsVideoListState>({
-    items: [],
-    loading: false,
-    error: null,
-  })
+  // 条件改变的第一帧就隐藏旧结果，避免旧影片被当成新源的影片打开。
+  const result = response?.request === request ? response.data : undefined
+  const categories = catalog?.source === source ? catalog.categories : undefined
 
   useEffect(() => {
-    if (!source || !source.isEnabled) {
-      setState({ items: [], loading: false, error: null })
+    const { source, client, page, categoryId } = request
+    if (!source?.isEnabled) return
+    const controller = new AbortController()
+    const { signal } = controller
+
+    client.listVideos(source, page, { categoryId, signal }).then(
+      data => {
+        if (!signal.aborted) setResponse({ request, data })
+      },
+      () => {
+        if (!signal.aborted) {
+          setResponse({ request, data: { success: false, items: [], error: '请求失败' } })
+        }
+      },
+    )
+    return () => controller.abort()
+  }, [request])
+
+  useEffect(() => {
+    if (!includeCategories || !source || !result?.success || categories?.length) return
+    if (result.categories?.length) {
+      setCatalog({ source, categories: result.categories })
       return
     }
+    // 部分 CMS 的 videolist 不带 class，分类接口失败也不阻塞影片展示。
+    if (categories) return
+    const controller = new AbortController()
+    client
+      .listCategories(source, controller.signal)
+      .catch(() => [])
+      .then(categories => {
+        if (!controller.signal.aborted) setCatalog({ source, categories })
+      })
+    return () => controller.abort()
+  }, [client, source, result, categories, includeCategories])
 
-    let cancelled = false
-
-    const fetchList = async () => {
-      setState(prev => ({ ...prev, loading: true, error: null }))
-
-      try {
-        const result: SearchResult = await client.listVideos(source)
-
-        if (cancelled) return
-
-        if (result.success) {
-          setState({ items: result.items, loading: false, error: null })
-        } else {
-          setState({ items: [], loading: false, error: result.error || '获取列表失败' })
-        }
-      } catch (error) {
-        if (cancelled) return
-        setState({
-          items: [],
-          loading: false,
-          error: error instanceof Error ? error.message : '请求失败',
-        })
-      }
-    }
-
-    fetchList()
-
-    return () => {
-      cancelled = true
-    }
-  }, [client, source])
-
-  return state
+  return {
+    items: result?.items ?? [],
+    pagination: result?.pagination,
+    categories: categories ?? [],
+    loading: Boolean(source?.isEnabled && !result),
+    error: result?.success === false ? result.error || '获取列表失败' : null,
+    retry: () => setRevision(value => value + 1),
+  }
 }

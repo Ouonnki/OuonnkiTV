@@ -29,6 +29,25 @@
 - **WHEN** 搜索进行中 AbortSignal 触发 abort
 - **THEN** 停止后续请求，已发起请求不再计入结果
 
+### Requirement: 单源分类目录请求
+
+CMS 客户端 SHALL 支持按源、页码与可选分类请求无关键词视频列表，并读取源提供的分类。请求沿用代理、超时、重试与自定义源路径，支持传入取消信号。
+
+#### Scenario: 按分类翻页
+
+- **WHEN** 请求分类 7 的第 2 页
+- **THEN** 发送包含 t=7、pg=2 的列表请求，返回带源标识的影片和分页信息
+
+#### Scenario: 未指定分类
+
+- **WHEN** 原有调用仅传视频源
+- **THEN** 请求全部分类的第一页，不附加关键词，不额外请求分类接口
+
+#### Scenario: 获取分类
+
+- **WHEN** 源返回包含 type_id 和 type_name 的 class 数组
+- **THEN** 客户端返回具有有效标识和名称的分类，缺失数组时不影响影片列表
+
 ### Requirement: 事件系统
 
 客户端 SHALL 提供 `on(event, handler)`，搜索事件覆盖 `search:start/progress/result/complete/error/abort`，详情事件对应 `detail:*`；用完 MUST 调用 `client.destroy()` 清理监听。

@@ -64,6 +64,21 @@ export interface SearchResult {
   pagination?: Pagination
 }
 
+/** 单个源提供的目录分类 */
+export interface VideoCategory {
+  id: string
+  name: string
+}
+
+export interface ListOptions {
+  categoryId?: string
+  signal?: AbortSignal
+}
+
+export interface ListResult extends SearchResult {
+  categories?: VideoCategory[]
+}
+
 /**
  * 详情结果
  */

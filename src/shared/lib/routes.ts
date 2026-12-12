@@ -41,6 +41,13 @@ export function buildTmdbPlayPath(
   return search ? `${basePath}?${search}` : basePath
 }
 
+export function buildBrowsePath(sourceId: string, categoryId?: string, page = 1): string {
+  const query = new URLSearchParams({ source: sourceId })
+  if (categoryId) query.set('category', categoryId)
+  if (page > 1) query.set('page', String(page))
+  return `/browse?${query}`
+}
+
 export function buildCmsPlayPath(
   sourceCode: string,
   vodId: string,

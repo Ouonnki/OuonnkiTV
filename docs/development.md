@@ -193,7 +193,8 @@ client.destroy()
 | `createCmsClient(config?)` | 创建客户端实例，集成搜索、详情、事件等全部功能 |
 | `client.search(query, source)` | 单源搜索 |
 | `client.aggregatedSearch(query, sources, page, signal?)` | 多源聚合搜索，支持并发控制和 AbortSignal 取消 |
-| `client.listVideos(source, page?)` | 获取视频列表（推荐/最新内容） |
+| `client.listVideos(source, page?, options?)` | 获取单源影片和分页，`options` 可传 `categoryId` 和 `signal`。源自带分类时从结果的 `categories` 读取 |
+| `client.listCategories(source, signal?)` | 列表未附带分类时可按需调用。返回 `{ id, name }[]`，请求失败时可捕获异常并保留全部影片 |
 | `client.getDetail(id, source)` | 获取视频详情和播放地址 |
 | `client.parsePlayUrl(playUrl, playFrom?)` | 解析播放地址，提取剧集列表 |
 | `client.on(event, handler)` | 监听事件（search:start/progress/result/complete/error/abort, detail:*） |

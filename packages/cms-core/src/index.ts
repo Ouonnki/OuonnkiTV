@@ -3,6 +3,9 @@ export type {
   // 视频相关
   VideoItem,
   VideoDetail,
+  VideoCategory,
+  ListOptions,
+  ListResult,
   SearchResult,
   DetailResult,
   Pagination,
@@ -46,7 +49,7 @@ export {
 export { createCmsClient, type CmsClient } from './core/client'
 export { searchVideos, type SearchConfig } from './core/search'
 export { getVideoDetail, type DetailConfig } from './core/detail'
-export { listVideos, type ListConfig } from './core/list'
+export { listVideos, listCategories, type ListConfig } from './core/list'
 export {
   createAggregatedSearch,
   type AggregatorOptions,

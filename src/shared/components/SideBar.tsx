@@ -14,7 +14,7 @@ import {
 } from '@/shared/components/ui/sidebar'
 import { NavLink } from 'react-router'
 import { motion } from 'framer-motion'
-import { Home, Search, Star, History, Settings } from 'lucide-react'
+import { Home, Search, Clapperboard, Star, History, Settings } from 'lucide-react'
 import { OkiLogo } from '@/shared/components/icons'
 import { APP_VERSION } from '@/shared/store/updateStore'
 import { cn } from '@/shared/lib'
@@ -54,6 +54,11 @@ export default function SideBar({
         title: '搜索中心',
         url: '/search',
         icon: Search,
+      },
+      {
+        title: '源浏览器',
+        url: '/browse',
+        icon: Clapperboard,
       },
       {
         title: '收藏夹',

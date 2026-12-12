@@ -7,7 +7,7 @@ import type {
   ApiPathConfig,
 } from '../types'
 import { DEFAULT_M3U8_PATTERN } from '../types'
-import { buildDetailUrl } from '../utils/url'
+import { buildDetailUrl, isValidVideoId } from '../utils/url'
 import { parsePlayUrl, extractM3u8FromContent } from './parser'
 
 /**
@@ -43,7 +43,7 @@ export async function getVideoDetail(
     }
 
     // 验证ID格式
-    if (!/^[\w-]+$/.test(id)) {
+    if (!isValidVideoId(id)) {
       return {
         success: false,
         episodes: [],

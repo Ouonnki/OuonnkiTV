@@ -1,5 +1,8 @@
 import type {
   VideoItem,
+  VideoCategory,
+  ListOptions,
+  ListResult,
   VideoSource,
   SearchResult,
   DetailResult,
@@ -15,7 +18,7 @@ import { createFetchAdapter } from '../adapters/fetch.adapter'
 import { createDirectStrategy } from '../adapters/proxy.adapter'
 import { searchVideos, type SearchConfig } from './search'
 import { getVideoDetail, type DetailConfig } from './detail'
-import { listVideos, type ListConfig } from './list'
+import { listVideos, listCategories, type ListConfig } from './list'
 import { createAggregatedSearch } from './aggregator'
 import { parsePlayUrl as parsePlayUrlFn, type ParsedEpisodes } from './parser'
 
@@ -37,8 +40,9 @@ export interface CmsClient {
     signal?: AbortSignal,
   ): Promise<VideoItem[]>
 
-  // 列表（不带搜索关键词，获取推荐/最新内容）
-  listVideos(source: VideoSource, page?: number): Promise<SearchResult>
+  // 单源目录，不带搜索关键词
+  listVideos(source: VideoSource, page?: number, options?: ListOptions): Promise<ListResult>
+  listCategories(source: VideoSource, signal?: AbortSignal): Promise<VideoCategory[]>
 
   // 详情
   getDetail(id: string, source: VideoSource): Promise<DetailResult>
@@ -93,17 +97,18 @@ export function createCmsClient(config?: CmsClientConfig): CmsClient {
   const listConfig: ListConfig = {
     requestAdapter,
     proxyStrategy,
+    apiConfig: mergedApiConfig,
   }
+
+  const withDefaults = (source: VideoSource): VideoSource => ({
+    ...source,
+    timeout: source.timeout ?? defaultTimeout,
+    retry: source.retry ?? defaultRetry,
+  })
 
   // 单源搜索（带事件）
   const searchWithEvents = async (query: string, source: VideoSource, page: number = 1): Promise<SearchResult> => {
-    const sourceWithDefaults: VideoSource = {
-      ...source,
-      timeout: source.timeout ?? defaultTimeout,
-      retry: source.retry ?? defaultRetry,
-    }
-
-    return searchVideos(query, sourceWithDefaults, searchConfig, page)
+    return searchVideos(query, withDefaults(source), searchConfig, page)
   }
 
   // 创建聚合搜索
@@ -139,14 +144,12 @@ export function createCmsClient(config?: CmsClientConfig): CmsClient {
       return searchWithEvents(query, source)
     },
 
-    // 获取视频列表（推荐/最新）
-    async listVideos(source: VideoSource, page: number = 1): Promise<SearchResult> {
-      const sourceWithDefaults: VideoSource = {
-        ...source,
-        timeout: source.timeout ?? defaultTimeout,
-        retry: source.retry ?? defaultRetry,
-      }
-      return listVideos(sourceWithDefaults, listConfig, page)
+    async listVideos(source, page, options) {
+      return listVideos(withDefaults(source), listConfig, page, options)
+    },
+
+    async listCategories(source, signal) {
+      return listCategories(withDefaults(source), listConfig, signal)
     },
 
     // 聚合搜索
@@ -194,11 +197,7 @@ export function createCmsClient(config?: CmsClientConfig): CmsClient {
 
     // 获取详情
     async getDetail(id: string, source: VideoSource): Promise<DetailResult> {
-      const sourceWithDefaults: VideoSource = {
-        ...source,
-        timeout: source.timeout ?? defaultTimeout,
-        retry: source.retry ?? defaultRetry,
-      }
+      const sourceWithDefaults = withDefaults(source)
 
       emitter.emit({
         type: 'detail:start',

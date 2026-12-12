@@ -6,6 +6,9 @@ export interface ApiPathOverride {
   detail?: string
 }
 
+/** 列表展示与详情请求必须接受相同的影片 ID。 */
+export const isValidVideoId = (id: string) => /^[\w-]+$/.test(id)
+
 /**
  * 构建API URL
  * @param baseUrl 基础URL
@@ -84,14 +87,24 @@ export function buildDetailUrl(
   )
 }
 
-/**
- * 构建视频列表URL（不带搜索关键词，用于获取推荐/最新内容）
- */
-export function buildListUrl(baseUrl: string, page: number = 1): string {
-  const url = baseUrl.replace(/\/+$/, '')
-  const base = url.toLowerCase().includes('/api.php/provide/vod')
-    ? url
-    : `${url}/api.php/provide/vod/`
-  const separator = base.includes('?') ? '&' : '?'
-  return page > 1 ? `${base}${separator}ac=videolist&pg=${page}` : `${base}${separator}ac=videolist`
+/** 目录和搜索共用源路径与固定参数，目录不传关键词。 */
+export function buildListUrl(
+  baseUrl: string,
+  page: number = 1,
+  options: { path?: string; categoryId?: string; categoriesOnly?: boolean } = {},
+): string {
+  const template = options.path || DEFAULT_API_CONFIG.search.path
+  const [base, query] = baseUrl.split('#')[0].split(/\?(.*)/)
+  const [endpoint, search] = buildApiUrl(base, template, '').split(/\?(.*)/)
+  const params = new URLSearchParams(query)
+  const defaults = new URLSearchParams(search)
+  // 自定义搜索模板末尾的占位参数也可能名为 keyword 等。
+  for (const [key, value] of defaults) {
+    if (value) params.set(key, value)
+  }
+  for (const key of ['wd', 'ids', 't', 'pg']) params.delete(key)
+  params.set('ac', options.categoriesOnly ? 'list' : defaults.get('ac') || 'videolist')
+  if (options.categoryId) params.set('t', options.categoryId)
+  if (page > 1) params.set('pg', String(page))
+  return `${endpoint}?${params}`
 }

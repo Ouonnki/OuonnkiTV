@@ -12,6 +12,7 @@ const AuthGuard = lazy(() => import('@/shared/components/AuthGuard'))
 // Views (lazy loaded from features)
 const HomeView = lazy(() => import('@/features/home/views/HomeView'))
 const SearchHubView = lazy(() => import('@/features/search/views/SearchHubView'))
+const SourceBrowserView = lazy(() => import('@/features/browse/views/SourceBrowserView'))
 const FavoritesView = lazy(() => import('@/features/favorites/views/FavoritesView'))
 const HistoryView = lazy(() => import('@/features/history/views/HistoryView'))
 const TmdbDetailView = lazy(() => import('@/features/media/views/TmdbDetailView'))
@@ -72,6 +73,14 @@ const router = createBrowserRouter([
         element: (
           <SuspenseWrapper>
             <SearchHubView />
+          </SuspenseWrapper>
+        ),
+      },
+      {
+        path: 'browse',
+        element: (
+          <SuspenseWrapper>
+            <SourceBrowserView />
           </SuspenseWrapper>
         ),
       },

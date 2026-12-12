@@ -17,6 +17,7 @@ function SourceCarousel({ source }: { source: VideoSource }) {
   return (
     <CmsMediaCarousel
       title={source.name}
+      sourceId={source.id}
       items={items}
       loading={loading}
     />
@@ -53,7 +54,7 @@ function EmptySourceState() {
  * 当 TMDB 未启用时作为首页内容展示
  */
 export function CmsHomeContent() {
-  const videoAPIs = useApiStore(state => state.videoAPIs)
+  const videoAPIs = useApiStore(state => state.videoAPIs).filter(source => source.isEnabled)
 
   return (
     <div className="flex flex-col gap-6">

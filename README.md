@@ -34,7 +34,7 @@
 | [部署指南](docs/deployment.md) | Docker / Vercel / Cloudflare / Netlify / 本地开发 / 更新同步 |
 | [配置管理](docs/configuration.md) | 环境变量、TMDB 配置、完整配置导入 |
 | [TMDB Key 申请](docs/tmdb-key.md) | TMDB API Token 注册与获取教程 |
-| [视频源导入](docs/video-sources.md) | 导入方式、JSON 格式说明 |
+| [视频源导入与浏览](docs/video-sources.md) | 源浏览器、导入方式、JSON 格式说明 |
 | [开发者指南](docs/development.md) | 技术栈、项目结构、代理架构、@ouonnki/cms-core |
 
 ---
