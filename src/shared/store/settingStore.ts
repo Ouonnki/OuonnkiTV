@@ -1,8 +1,10 @@
+import { accountKey } from '@/shared/lib/household'
 import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
 import { DEFAULT_SETTINGS } from '@/shared/config/settings.config'
 import { getPublicEnv } from '@/shared/config/runtimeEnv'
+import type { HomeSection } from '@/shared/lib/homeSections'
 
 interface NetworkSettings {
   defaultTimeout: number
@@ -16,12 +18,14 @@ interface SearchSettings {
   isSearchHistoryEnabled: boolean
   isSearchHistoryVisible: boolean
   maxSearchHistoryCount: number
+  suggestionSourceId?: string
 }
 
 interface PlaybackSettings {
   isViewingHistoryEnabled: boolean
   isViewingHistoryVisible: boolean
   isAutoPlayEnabled: boolean
+  isAutoSourceSwitchEnabled?: boolean
   defaultEpisodeOrder: 'asc' | 'desc'
   defaultVolume: number
   playerThemeColor: string
@@ -37,6 +41,7 @@ interface PlaybackSettings {
 }
 
 interface SystemSettings {
+  homeSections?: HomeSection[]
   tmdbEnabled: boolean
   tmdbApiToken: string
   tmdbApiBaseUrl: string
@@ -133,7 +138,7 @@ export const useSettingStore = create<SettingStore>()(
         },
       })),
       {
-        name: 'ouonnki-tv-setting-store',
+        name: accountKey('ouonnki-tv-setting-store'),
         version: 14,
         migrate: (persistedState: unknown, version: number) => {
           const state = persistedState as Record<string, unknown>

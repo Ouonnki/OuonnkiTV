@@ -7,7 +7,7 @@ import { useViewingHistoryStore } from '@/shared/store/viewingHistoryStore'
 import { FavoriteWatchStatus } from '@/features/favorites/types/favorites'
 
 import { SYNC_SCHEMA_VERSION } from './merge'
-import { initSync, retrySyncNow, startSyncSession, stopSyncSession } from './syncClient'
+import { initSync, resumeSyncOnReconnect, retrySyncNow, startSyncSession, stopSyncSession } from './syncClient'
 import { useSyncStore } from './syncStore'
 import { useTombstoneStore } from './tombstoneStore'
 
@@ -70,14 +70,14 @@ afterEach(() => {
 describe('initSync', () => {
   it('stays local mode when storage-status says unconfigured', async () => {
     queueFetch({ status: 200, body: { mode: 'local', configured: false, available: false, driver: 'file' } })
-    await initSync()
+    expect(await initSync()).toBe('local')
     expect(useSyncStore.getState().configured).toBe(false)
     expect(useSyncStore.getState().enabled).toBe(false)
   })
 
   it('keeps local mode on network failure', async () => {
     queueFetch({ status: 0, body: null })
-    await initSync()
+    expect(await initSync()).toBe('unknown')
     expect(useSyncStore.getState().configured).toBe(false)
     expect(useSyncStore.getState().enabled).toBe(false)
   })
@@ -89,9 +89,35 @@ describe('initSync', () => {
       { status: 200, body: emptyServerBody() },
       { status: 200, body: { revision: 1, updatedAt: 'now' } },
     )
-    await initSync()
+    expect(await initSync()).toBe('authenticated')
     expect(useSyncStore.getState().enabled).toBe(true)
     expect(useSyncStore.getState().serverRevision).toBe(1)
+  })
+
+  it('确认未登录的访客使用本地记录，鉴权接口异常时不允许离线展示', async () => {
+    const server = { status: 200, body: { configured: true, available: true } }
+    queueFetch(server, { status: 200, body: { authenticated: false } })
+    expect(await initSync()).toBe('local')
+    queueFetch(server, { status: 503, body: { authenticated: false } })
+    expect(await initSync()).toBe('unknown')
+  })
+
+  it('首次拉取中断时，联网后重新拉取再上传并恢复订阅', async () => {
+    queueFetch({ status: 0, body: null })
+    await startSyncSession()
+    expect(useSyncStore.getState().status).toBe('error')
+    queueFetch(
+      { status: 200, body: emptyServerBody() },
+      { status: 200, body: { revision: 1 } },
+      { status: 200, body: { revision: 2 } },
+    )
+    resumeSyncOnReconnect()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(fetchCalls.map(call => JSON.parse(call).method)).toEqual(['GET', 'GET', 'PUT'])
+    useViewingHistoryStore.getState().clearViewingHistory()
+    await vi.advanceTimersByTimeAsync(1100)
+    expect(useSyncStore.getState().serverRevision).toBe(2)
+    expect(fetchCalls).toHaveLength(4)
   })
 })
 
@@ -321,6 +347,55 @@ describe('local-first upload flow', () => {
     await vi.advanceTimersByTimeAsync(1000) // 首次退避 1s
     expect(useSyncStore.getState().status).toBe('idle')
     expect(useSyncStore.getState().serverRevision).toBe(2)
+  })
+
+  it('慢上传期间的新修改不会被先到的成功响应清空，也不会并发使用旧版本', async () => {
+    let resolveUpload!: (response: Response) => void
+    const slow = new Promise<Response>(resolve => { resolveUpload = resolve })
+    const fetch = vi.mocked(globalThis.fetch)
+    fetch.mockReturnValueOnce(slow)
+    const before = fetch.mock.calls.length
+    useSearchStore.getState().addSearchHistoryItem('先发')
+    await vi.advanceTimersByTimeAsync(801)
+    useSearchStore.getState().addSearchHistoryItem('后发')
+    await vi.advanceTimersByTimeAsync(801)
+    expect(fetch.mock.calls.length).toBe(before + 1)
+    resolveUpload(new Response(JSON.stringify({ revision: 2 })))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(useSyncStore.getState().status).toBe('pending')
+    expect(useSyncStore.getState().pendingCount).toBeGreaterThan(0)
+    queueFetch({ status: 200, body: { revision: 3 } })
+    await vi.advanceTimersByTimeAsync(801)
+    expect(lastRequest().headers['If-Match']).toBe('2')
+    expect(lastRequest().body).toContain('后发')
+    expect(useSyncStore.getState().pendingCount).toBe(0)
+  })
+
+  it('退出后到达的旧上传响应不能修改新会话状态', async () => {
+    let finish!: (response: Response) => void
+    vi.mocked(globalThis.fetch).mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+    useSearchStore.getState().addSearchHistoryItem('上一个账号')
+    await vi.advanceTimersByTimeAsync(801)
+    stopSyncSession()
+    queueFetch({ status: 200, body: emptyServerBody() }, { status: 200, body: { revision: 4 } })
+    await startSyncSession()
+    finish(new Response(JSON.stringify({ revision: 100 })))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(useSyncStore.getState().serverRevision).toBe(4)
+  })
+
+  it('联网时立即重试待传队列，取消原退避计时，认证暂停时不再发请求', async () => {
+    queueFetch({ status: 0, body: null }, { status: 200, body: { revision: 2 } })
+    useViewingHistoryStore.getState().clearViewingHistory()
+    await vi.advanceTimersByTimeAsync(810)
+    const before = fetchCalls.length
+    resumeSyncOnReconnect()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(useSyncStore.getState().serverRevision).toBe(2)
+    await vi.advanceTimersByTimeAsync(1200)
+    useSyncStore.getState().setPaused('登录已过期')
+    resumeSyncOnReconnect()
+    expect(fetchCalls).toHaveLength(before + 1)
   })
 
   it('resolves 409 by merging server state and retrying once', async () => {

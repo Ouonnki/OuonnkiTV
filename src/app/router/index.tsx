@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router'
 import { OkiLogo } from '@/shared/components/icons'
+import { AccountBoundary } from '@/shared/components/AccountBoundary'
 
 // Layouts
 import MainLayout from '@/app/layouts/MainLayout'
@@ -13,6 +14,7 @@ const AuthGuard = lazy(() => import('@/shared/components/AuthGuard'))
 const HomeView = lazy(() => import('@/features/home/views/HomeView'))
 const SearchHubView = lazy(() => import('@/features/search/views/SearchHubView'))
 const SourceBrowserView = lazy(() => import('@/features/browse/views/SourceBrowserView'))
+const LiveView = lazy(() => import('@/features/live/LiveView'))
 const FavoritesView = lazy(() => import('@/features/favorites/views/FavoritesView'))
 const HistoryView = lazy(() => import('@/features/history/views/HistoryView'))
 const TmdbDetailView = lazy(() => import('@/features/media/views/TmdbDetailView'))
@@ -81,6 +83,14 @@ const router = createBrowserRouter([
         element: (
           <SuspenseWrapper>
             <SourceBrowserView />
+          </SuspenseWrapper>
+        ),
+      },
+      {
+        path: 'live',
+        element: (
+          <SuspenseWrapper>
+            <LiveView />
           </SuspenseWrapper>
         ),
       },
@@ -191,7 +201,9 @@ export default function AppRouter() {
   return (
     <Suspense fallback={<LoadingFallback />}>
       <AuthGuard>
-        <RouterProvider router={router} />
+        <AccountBoundary>
+          <RouterProvider router={router} />
+        </AccountBoundary>
       </AuthGuard>
     </Suspense>
   )

@@ -1,3 +1,4 @@
+import { accountKey } from '@/shared/lib/household'
 import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
@@ -105,7 +106,7 @@ export const useViewingHistoryStore = create<ViewingHistoryStore>()(
         },
       })),
       {
-        name: 'ouonnki-tv-viewing-history', // 持久化存储的键名
+        name: accountKey('ouonnki-tv-viewing-history'), // 持久化存储的键名
         version: 3,
         migrate: (persistedState: unknown, version: number) => {
           const persistedHistory =

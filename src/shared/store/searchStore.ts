@@ -1,3 +1,4 @@
+import { accountKey, blockedContent } from '@/shared/lib/household'
 import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
@@ -54,7 +55,7 @@ export const useSearchStore = create<SearchStore>()(
 
         addSearchHistoryItem: (content: string) => {
           const normalizedContent = normalizeSearchContent(content)
-          if (!normalizedContent) return
+          if (!normalizedContent || blockedContent(normalizedContent)) return
 
           // 检查是否开启了搜索历史记录
           if (!useSettingStore.getState().search.isSearchHistoryEnabled) {
@@ -116,7 +117,7 @@ export const useSearchStore = create<SearchStore>()(
         },
       })),
       {
-        name: 'ouonnki-tv-search-store', // 持久化存储的键名
+        name: accountKey('ouonnki-tv-search-store'), // 持久化存储的键名
         partialize: state => ({
           // 持久化搜索历史
           searchHistory: state.searchHistory,

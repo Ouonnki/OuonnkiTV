@@ -14,6 +14,9 @@ import { FeaturedCarousel } from '../components/FeaturedCarousel'
 import { ContinueWatching } from '../components/ContinueWatching'
 import { MediaCarousel } from '../components/MediaCarousel'
 import { CmsHomeContent } from '../components/CmsHomeContent'
+import { HomeSections } from '../components/HomeSections'
+import { useSettingStore } from '@/shared/store/settingStore'
+import { useTmdbStore } from '@/shared/store/tmdbStore'
 import { useMemo } from 'react'
 
 /**
@@ -22,6 +25,9 @@ import { useMemo } from 'react'
 function TmdbHomeContent() {
   const favorites = useFavoritesStore(state => state.favorites)
   const viewingHistory = useViewingHistoryStore(state => state.viewingHistory)
+  const historyVisible = useSettingStore(state =>
+    state.playback.isViewingHistoryEnabled && state.playback.isViewingHistoryVisible,
+  )
   const { trending, loading } = useTmdbNowPlaying()
   const {
     nowPlaying,
@@ -46,7 +52,7 @@ function TmdbHomeContent() {
       mediaType: item.media.mediaType,
     }))
 
-    const historySources = viewingHistory
+    const historySources = (historyVisible ? viewingHistory : [])
       .filter(isTmdbHistoryItem)
       .map(item => ({
         id: item.tmdbId,
@@ -59,9 +65,14 @@ function TmdbHomeContent() {
     })
 
     return Array.from(sourceMap.values())
-  }, [favorites, viewingHistory])
+  }, [favorites, historyVisible, viewingHistory])
   const { recommendations, loading: recommendationsLoading } =
     useTmdbRecommendations(tmdbRecommendationCandidates)
+  // 隐藏记录后，旧请求或缓存中的推荐也必须来自仍可使用的收藏或趋势条目。
+  const showRecommendations = useTmdbStore(state =>
+    historyVisible || (tmdbRecommendationCandidates.length ? tmdbRecommendationCandidates : trending)
+      .some(item => item.id === state.recommendationSourceId && item.mediaType === state.recommendationSourceMediaType),
+  )
 
   return (
     <div className="flex flex-col gap-6">
@@ -69,8 +80,11 @@ function TmdbHomeContent() {
       <FeaturedCarousel items={trending} loading={loading.trending} />
       {/* 继续观看 */}
       <ContinueWatching />
+      <HomeSections />
       {/* 猜你喜欢 */}
-      <MediaCarousel title="猜你喜欢" items={recommendations} loading={recommendationsLoading} />
+      {showRecommendations && (
+        <MediaCarousel title="猜你喜欢" items={recommendations} loading={recommendationsLoading} />
+      )}
       {/* 正在热映 */}
       <MediaCarousel title="正在热映" items={nowPlaying} loading={movieLoading.nowPlaying} />
       {/* 最受欢迎的电影 */}

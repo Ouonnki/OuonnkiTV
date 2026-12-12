@@ -14,6 +14,7 @@ import type {
 } from '@/shared/types/tmdb'
 import { useFavoritesStore } from '@/features/favorites/store/favoritesStore'
 import { useViewingHistoryStore } from '@/shared/store/viewingHistoryStore'
+import { useSettingStore } from '@/shared/store/settingStore'
 import {
   DetailCastTab,
   DetailHeroSection,
@@ -66,6 +67,9 @@ export default function TmdbDetailView() {
   )
   const toggleTmdbFavorite = useFavoritesStore(state => state.toggleTmdbFavorite)
   const viewingHistory = useViewingHistoryStore(state => state.viewingHistory)
+  const historyVisible = useSettingStore(state =>
+    state.playback.isViewingHistoryEnabled && state.playback.isViewingHistoryVisible,
+  )
 
   const { detail, loading, error } = useTmdbDetail<TmdbMovieDetail | TmdbTvDetail>(
     isValidRoute ? parsedTmdbId : undefined,
@@ -139,7 +143,7 @@ export default function TmdbDetailView() {
   })
 
   const latestTmdbHistory = useMemo(() => {
-    if (!mediaType || !isValidRoute) return null
+    if (!historyVisible || !mediaType || !isValidRoute) return null
 
     const matchedItems = viewingHistory
       .filter(
@@ -155,7 +159,7 @@ export default function TmdbDetailView() {
     // 1. 优先选择带有 sourceCode + vodId 的记录（可直接回到上次源）
     // 2. 其次使用最近一条 tmdb 记录（回到同集/同季）
     return matchedItems.find(item => Boolean(item.sourceCode && item.vodId)) || matchedItems[0]
-  }, [isValidRoute, mediaType, parsedTmdbId, viewingHistory])
+  }, [historyVisible, isValidRoute, mediaType, parsedTmdbId, viewingHistory])
 
   if (!isValidRoute) {
     return (

@@ -1,3 +1,4 @@
+import './compatibility'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/inter/400.css'
@@ -15,6 +16,7 @@ import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { getPublicEnv } from '@/shared/config/runtimeEnv'
 import { initSync } from '@/shared/sync/syncClient'
+import { startOfflineShell } from '@/offline/register'
 
 const root = document.getElementById('root')!
 
@@ -36,7 +38,15 @@ const app = (
   </ThemeProvider>
 )
 
-createRoot(root).render(import.meta.env.DEVELOPMENT ? <StrictMode>{app}</StrictMode> : app)
-
-// 启动探测服务端持久化；未配置/不可用保持本地模式，失败不阻塞应用
-void initSync()
+if (import.meta.env.PROD && !startOfflineShell()) {
+  createRoot(root).render(
+    <main className="mx-auto max-w-lg space-y-4 p-6">
+      <h1 className="text-lg font-semibold">无法读取站点配置</h1>
+      <p>请检查网络连接，或确认站点已部署 runtime-config.js。</p>
+      <button className="rounded-md border px-4 py-2" onClick={() => location.reload()}>重新加载</button>
+    </main>,
+  )
+} else {
+  createRoot(root).render(import.meta.env.DEVELOPMENT ? <StrictMode>{app}</StrictMode> : app)
+  if (!import.meta.env.PROD) void initSync()
+}

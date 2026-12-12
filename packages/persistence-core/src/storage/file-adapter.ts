@@ -163,7 +163,7 @@ export class FileStorageAdapter implements StorageAdapter {
       return { error: 'unparseable JSON' }
     }
     const envelope = parsed as StoredFile | null
-    if (!envelope || typeof envelope.userId !== 'string' || !envelope.state) {
+    if (!envelope || envelope.userId !== userId || !envelope.state) {
       return { error: 'invalid envelope' }
     }
     const result = validateUserState(envelope.state)

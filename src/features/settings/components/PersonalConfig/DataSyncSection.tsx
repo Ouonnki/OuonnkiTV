@@ -30,21 +30,22 @@ const STATUS_LABEL: Record<string, string> = {
 
 /** 数据同步区块：本地模式 / 服务端未登录 / 服务端已登录 三态（设计稿 ouonnkitv-data-sync-section） */
 export function DataSyncSection() {
-  const { configured, enabled, status, lastSyncAt, pendingCount, lastError } = useSyncStore()
+  const { configured, enabled, status, lastSyncAt, pendingCount, lastError, user } = useSyncStore()
   const syncLogin = useAuthStore(state => state.syncLogin)
   const syncLogout = useAuthStore(state => state.syncLogout)
   const [password, setPassword] = useState('')
+  const [username, setUsername] = useState('')
   const [isLoggingIn, setIsLoggingIn] = useState(false)
   const [loginError, setLoginError] = useState<string | null>(null)
 
   const handleLogin = async () => {
     if (!password.trim()) {
-      setLoginError('请输入管理员密码')
+      setLoginError('请输入密码')
       return
     }
     setIsLoggingIn(true)
     setLoginError(null)
-    const success = await syncLogin(password)
+    const success = await syncLogin(password, username)
     setIsLoggingIn(false)
     if (success) {
       setPassword('')
@@ -75,6 +76,7 @@ export function DataSyncSection() {
         icon={<CloudUpload />}
         action={<Badge variant="secondary">● 已连接</Badge>}
       >
+        <SettingsItem title="当前账号" description={user?.role === 'member' ? user.username : '管理员'} />
         <SettingsItem title="最后同步时间" description="收藏、观看历史、搜索历史、设置、视频源与订阅的最近一次成功上传。">
           <span className="text-muted-foreground text-sm">{formatRelativeTime(lastSyncAt)}</span>
         </SettingsItem>
@@ -102,7 +104,7 @@ export function DataSyncSection() {
             )}
           </SettingsItem>
         )}
-        <SettingsItem title="退出登录" description="退出后本地数据保留，不再同步到服务端。">
+        <SettingsItem title="退出登录" description="退出后进入本机访客空间。重新登录原账号可继续同步尚未上传的记录。">
           <Button size="sm" variant="outline" className="text-destructive" onClick={() => void syncLogout()}>
             <LogOut aria-hidden="true" className="size-4" />
             退出登录
@@ -121,12 +123,21 @@ export function DataSyncSection() {
     >
       <SettingsItem
         title="登录以同步数据"
-        description="登录后收藏、观看历史、搜索历史、设置、视频源与订阅将自动同步到服务端。"
+        description="管理员留空账号即可登录。家庭成员使用管理员分配的账号和密码，个人记录独立保存。"
         control={
-          <div className="flex w-full max-w-xs flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
+          <div className="flex w-full max-w-sm flex-wrap items-center justify-end gap-2">
+            <Input
+              aria-label="家庭成员账号"
+              placeholder="账号（默认管理员）"
+              autoComplete="username"
+              value={username}
+              onChange={e => setUsername(e.target.value)}
+              className="h-9 min-w-28 flex-1"
+            />
             <Input
               type="password"
-              placeholder="请输入管理员密码"
+              autoComplete="current-password"
+              placeholder={username.trim() ? '请输入账号密码' : '请输入管理员密码'}
               value={password}
               onChange={e => setPassword(e.target.value)}
               onKeyDown={e => {
@@ -135,7 +146,7 @@ export function DataSyncSection() {
                 }
               }}
               className="h-9 flex-1 basis-full sm:basis-auto"
-              aria-label="管理员密码"
+              aria-label={username.trim() ? '账号密码' : '管理员密码'}
             />
             <Button size="sm" onClick={() => void handleLogin()} disabled={isLoggingIn} className="shrink-0">
               {isLoggingIn ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : null}

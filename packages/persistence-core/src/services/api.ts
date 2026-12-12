@@ -7,6 +7,7 @@
 
 import {
   CURRENT_SCHEMA_VERSION,
+  createEmptyUserState,
   MAX_STATE_BYTES,
   validateUserState,
   type UserState,
@@ -16,10 +17,15 @@ import { verifyPassword } from '../auth/password'
 import type { RateLimiterPort } from '../auth/rate-limiter'
 import { SESSION_TTL_SECONDS } from '../auth/constants'
 import { StorageUnavailableError, type StorageAdapter } from '../storage/storage-adapter'
+import {
+  authorizedSources, manageMembers, memberById, memberByName, memberFingerprint,
+  memberState, sessionMember, type MemberUser,
+} from './members'
 
-/** 单管理员固定用户 */
+/** 原管理员保留原有标识和存储位置。 */
 export const ADMIN_USER_ID = 'admin'
-export const ADMIN_USER = { id: ADMIN_USER_ID, role: 'admin' }
+export const ADMIN_USER = { id: ADMIN_USER_ID, role: 'admin' } as const
+type SessionUser = typeof ADMIN_USER | MemberUser
 export const SESSION_COOKIE_NAME = 'oki_sync_session'
 
 export interface ApiErrorBody {
@@ -31,8 +37,9 @@ export interface ApiErrorBody {
 
 export type ApiResponseBody =
   | { mode: string; configured: boolean; available: boolean; driver: string; message?: string }
-  | { user: { id: string; role: string } }
-  | { authenticated: boolean; user?: { id: string; role: string } }
+  | { user: SessionUser }
+  | { authenticated: boolean; user?: SessionUser }
+  | { revision: number; members: MemberUser[]; sources: { id: string; name: string }[] }
   | { success: true }
   | { empty: true; schemaVersion: number; revision: number }
   | { empty: false; schemaVersion: number; revision: number; updatedAt: string; state: UserState }
@@ -43,6 +50,8 @@ export interface ApiRequest {
   method: string
   path: string
   cookieHeader?: string | null
+  /** 调用方所在的用户分区。与携带的 Cookie 不一致时拒绝读取或写入。 */
+  expectedUser?: string | null
   /** PUT /api/sync 的 If-Match 头（十进制 revision） */
   ifMatch?: string | null
   body?: unknown
@@ -99,17 +108,31 @@ function parseCookies(header: string | null | undefined): Record<string, string>
 export function createApiHandler(config: PersistenceConfig) {
   const configured = () => isPersistenceConfigured(config)
 
-  async function requireSession(request: ApiRequest): Promise<ApiResponse | null> {
+  async function requireSession(request: ApiRequest): Promise<ApiResponse | SessionUser> {
     if (!configured()) {
       return { status: 409, body: errorBody('STORAGE_NOT_CONFIGURED', '服务端持久化未配置', false) }
     }
-    const fingerprint = await passwordFingerprint(config.adminPasswordHash as string)
+    const adminHash = config.adminPasswordHash as string
     const token = parseCookies(request.cookieHeader)[SESSION_COOKIE_NAME]
-    const verdict = await verifySession(config.sessionSecret as string, fingerprint, token)
-    if (!verdict.valid) {
-      return { status: 401, body: errorBody('AUTH_REQUIRED', '需要管理员登录', false) }
+    let user: SessionUser | undefined
+    const verdict = await verifySession(config.sessionSecret as string, async subject => {
+      if (subject === ADMIN_USER_ID) {
+        user = ADMIN_USER
+        return passwordFingerprint(adminHash)
+      }
+      const member = await memberById(config.storage, subject)
+      if (!member) return null
+      user = member
+      return memberFingerprint(member, adminHash)
+    }, token)
+    if (!verdict.valid || !user) {
+      return { status: 401, body: errorBody('AUTH_REQUIRED', '请重新登录', false) }
     }
-    return null
+    if ((request.expectedUser != null && request.expectedUser !== verdict.payload.sub) ||
+      (verdict.payload.sub !== ADMIN_USER_ID && request.path !== '/auth/session' && !request.expectedUser)) {
+      return { status: 401, body: errorBody('SESSION_CHANGED', '当前账号已切换，请重新登录', false) }
+    }
+    return user
   }
 
   // 限流与同步都可能访问外部存储。错误详情可能包含凭据、路径或上游响应。
@@ -158,21 +181,27 @@ export function createApiHandler(config: PersistenceConfig) {
           body: errorBody('RATE_LIMITED', '登录失败次数过多，请稍后重试', true),
         }
       }
-      const body = request.body as { password?: unknown } | undefined
-      if (!body || typeof body.password !== 'string') {
+      const body = request.body as { username?: unknown; password?: unknown } | undefined
+      if (!body || typeof body.password !== 'string' ||
+        (body.username !== undefined && typeof body.username !== 'string')) {
         return { status: 400, body: errorBody('INVALID_CREDENTIALS', '请求缺少密码字段', false) }
       }
-      const verdict = await verifyPassword(body.password, config.adminPasswordHash as string)
-      if (!verdict.valid) {
+      const username = body.username?.trim() || ADMIN_USER_ID
+      const admin = username.toLowerCase() === ADMIN_USER_ID
+      const member = admin ? undefined : await memberByName(config.storage, username)
+      const adminHash = config.adminPasswordHash as string
+      const verdict = await verifyPassword(body.password, member?.passwordHash ?? adminHash)
+      if (!verdict.valid || (!admin && !member)) {
         await config.rateLimiter.recordFailure(ip)
-        return { status: 401, body: errorBody('INVALID_CREDENTIALS', '密码错误', false) }
+        return { status: 401, body: errorBody('INVALID_CREDENTIALS', '账号或密码错误', false) }
       }
       await config.rateLimiter.reset(ip)
-      const fingerprint = await passwordFingerprint(config.adminPasswordHash as string)
-      const token = await signSession(config.sessionSecret as string, ADMIN_USER_ID, fingerprint)
+      const fingerprint = member ? await memberFingerprint(member, adminHash) : await passwordFingerprint(adminHash)
+      const user = member ? await sessionMember(config.storage, member) : ADMIN_USER
+      const token = await signSession(config.sessionSecret as string, user.id, fingerprint)
       return {
         status: 200,
-        body: { user: ADMIN_USER },
+        body: { user },
         cookie: {
           value: token,
           maxAgeSeconds: SESSION_TTL_SECONDS,
@@ -188,6 +217,10 @@ export function createApiHandler(config: PersistenceConfig) {
       if (!configured()) {
         return { status: 409, body: errorBody('STORAGE_NOT_CONFIGURED', '服务端持久化未配置', false) }
       }
+      if (request.cookieHeader) {
+        const account = await requireSession(request)
+        if ('status' in account && 'code' in account.body && account.body.code === 'SESSION_CHANGED') return account
+      }
       return {
         status: 200,
         body: { success: true },
@@ -199,35 +232,45 @@ export function createApiHandler(config: PersistenceConfig) {
       if (!configured()) {
         return { status: 200, body: { authenticated: false } }
       }
-      const denied = await requireSession(request)
-      if (denied) {
+      const account = await requireSession(request)
+      if ('status' in account) {
         return { status: 200, body: { authenticated: false } }
       }
-      return { status: 200, body: { authenticated: true, user: ADMIN_USER } }
+      const user = account.role === 'admin' ? ADMIN_USER : await sessionMember(config.storage, account)
+      return { status: 200, body: { authenticated: true, user } }
+    }
+
+    if (path === '/auth/members' && (method === 'GET' || method === 'POST')) {
+      const account = await requireSession(request)
+      if ('status' in account) return account
+      if (account.role !== 'admin') return { status: 403, body: errorBody('FORBIDDEN', '仅管理员可管理家庭成员', false) }
+      return manageMembers(config.storage, request)
     }
 
     if (path === '/sync' && method === 'GET') {
-      const denied = await requireSession(request)
-      if (denied) return denied
-      const stored = await config.storage.getUserState(ADMIN_USER_ID)
-      if (!stored) {
+      const account = await requireSession(request)
+      if ('status' in account) return account
+      const stored = await config.storage.getUserState(account.id)
+      if (!stored && account.role === 'admin') {
         return { status: 200, body: { empty: true, schemaVersion: CURRENT_SCHEMA_VERSION, revision: 0 } }
       }
+      const state = stored?.state ?? createEmptyUserState()
       return {
         status: 200,
         body: {
           empty: false,
-          schemaVersion: stored.state.schemaVersion,
-          revision: stored.revision,
-          updatedAt: stored.updatedAt,
-          state: stored.state,
+          schemaVersion: state.schemaVersion,
+          revision: state.revision,
+          updatedAt: state.updatedAt,
+          state: account.role === 'admin' ? state :
+            memberState(state, account, await authorizedSources(config.storage, account), 'read'),
         },
       }
     }
 
     if (path === '/sync' && method === 'PUT') {
-      const denied = await requireSession(request)
-      if (denied) return denied
+      const account = await requireSession(request)
+      if ('status' in account) return account
       const revision = Number(request.ifMatch)
       if (!request.ifMatch || !/^\d+$/.test(request.ifMatch) || !Number.isSafeInteger(revision)) {
         return { status: 400, body: errorBody('INVALID_STATE_SCHEMA', '缺少有效的 If-Match revision 头', false) }
@@ -244,10 +287,12 @@ export function createApiHandler(config: PersistenceConfig) {
         const status = verdict.code === 'UNSUPPORTED_SCHEMA_VERSION' ? 428 : 400
         return { status, body: errorBody(verdict.code ?? 'INVALID_STATE_SCHEMA', verdict.message ?? '状态格式非法', false) }
       }
+      const state = request.body as UserState
       const result = await config.storage.compareAndSetUserState({
-        userId: ADMIN_USER_ID,
+        userId: account.id,
         expectedRevision: revision,
-        state: request.body as UserState,
+        state: account.role === 'admin' ? state :
+          memberState(state, account, await authorizedSources(config.storage, account), 'write'),
       })
       if (result.ok) {
         return { status: 200, body: { revision: result.revision, updatedAt: result.updatedAt } }
@@ -264,9 +309,9 @@ export function createApiHandler(config: PersistenceConfig) {
     }
 
     if (path === '/sync' && method === 'DELETE') {
-      const denied = await requireSession(request)
-      if (denied) return denied
-      await config.storage.deleteUserState(ADMIN_USER_ID)
+      const account = await requireSession(request)
+      if ('status' in account) return account
+      await config.storage.deleteUserState(account.id)
       return { status: 200, body: { success: true } }
     }
 

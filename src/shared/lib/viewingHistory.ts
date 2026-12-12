@@ -37,14 +37,15 @@ export const getHistorySeriesKey = (item: ViewingHistoryItem): string => {
 }
 
 export const buildHistoryPlayPath = (item: ViewingHistoryItem): string => {
+  const episode = item.episodeName ? `&episodeName=${encodeURIComponent(item.episodeName)}` : ''
   if (isTmdbHistoryItem(item)) {
     return buildTmdbPlayPath(item.tmdbMediaType, item.tmdbId, {
       sourceCode: item.sourceCode,
       vodId: item.vodId,
       episodeIndex: item.episodeIndex,
       seasonNumber: item.tmdbMediaType === 'tv' ? item.tmdbSeasonNumber ?? undefined : undefined,
-    })
+    }) + episode
   }
 
-  return buildCmsPlayPath(item.sourceCode, item.vodId, item.episodeIndex)
+  return buildCmsPlayPath(item.sourceCode, item.vodId, item.episodeIndex) + episode
 }

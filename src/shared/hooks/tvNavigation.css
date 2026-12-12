@@ -1,0 +1,17 @@
+/* 仅在方向键导航时增强焦点，鼠标、触屏和 Tab 使用普通焦点样式。 */
+html[data-tv-active] [data-tv-card] {
+  display: block;
+  border-radius: var(--radius);
+}
+
+html[data-tv-active] :focus {
+  outline: 3px solid var(--foreground);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--background);
+}
+
+html[data-tv-active] [data-tv-player]:focus {
+  outline-color: var(--background);
+  outline-offset: -5px;
+  box-shadow: inset 0 0 0 6px var(--foreground);
+}

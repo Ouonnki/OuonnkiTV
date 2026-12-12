@@ -30,10 +30,12 @@ export async function getVideoDetail(
   id: string,
   source: VideoSource,
   config: DetailConfig,
+  signal?: AbortSignal,
 ): Promise<DetailResult> {
   const { requestAdapter, proxyStrategy, apiConfig, m3u8Pattern = DEFAULT_M3U8_PATTERN } = config
 
   try {
+    if (signal?.aborted) throw signal.reason
     if (!id) {
       return {
         success: false,
@@ -70,6 +72,7 @@ export async function getVideoDetail(
       headers: apiConfig.detail.headers,
       timeout: source.timeout,
       retry: source.retry,
+      signal,
     })
 
     if (!response.ok) {
@@ -126,7 +129,7 @@ export async function getVideoDetail(
       videoInfo,
     }
   } catch (error) {
-    console.error('详情获取错误:', error)
+    if (!signal?.aborted) console.error('详情获取错误:', error)
     return {
       success: false,
       episodes: [],

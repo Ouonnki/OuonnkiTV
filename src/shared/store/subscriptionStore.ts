@@ -1,15 +1,21 @@
+import { accountKey } from '@/shared/lib/household'
 import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
 import { v4 as uuidv4 } from 'uuid'
 import { toast } from 'sonner'
-import type { VideoSource } from '@ouonnki/cms-core'
 import type { VideoSourceSubscription } from '@/shared/types/subscription'
 import { useApiStore } from './apiStore'
 import { useSettingStore } from './settingStore'
-import { recordTombstones, subscriptionTombstoneId } from '@/shared/sync/tombstoneStore'
+import {
+  recordTombstones,
+  sourceTombstoneId,
+  subscriptionTombstoneId,
+  useTombstoneStore,
+} from '@/shared/sync/tombstoneStore'
 import { INITIAL_CONFIG, type SubscriptionConfig } from '@/shared/config/initialConfig'
 import { fetchRemoteJson } from '@/shared/lib/fetchSources'
+import { buildSubscriptionSources } from '@/shared/lib/subscriptionSources'
 
 // ==================== 工具函数 ====================
 
@@ -21,45 +27,11 @@ export function isSubscriptionSource(sourceId: string): boolean {
 /** 从视频源 ID 提取订阅 ID */
 export function extractSubscriptionId(sourceId: string): string | null {
   if (!isSubscriptionSource(sourceId)) return null
-  return sourceId.split(':')[1]
+  return sourceId.slice(4, sourceId.lastIndexOf(':'))
 }
 
-/** 为订阅源生成带前缀的 ID */
-function buildSubscriptionSourceId(subscriptionId: string, index: number): string {
-  return `sub:${subscriptionId}:${index}`
-}
-
-// ==================== 远程拉取与转换 ====================
-
-/** 从远程 URL 拉取视频源列表 */
-async function fetchSourcesFromUrl(url: string): Promise<Partial<VideoSource>[]> {
-  const data = await fetchRemoteJson(url)
-  if (!Array.isArray(data)) {
-    throw new Error('返回数据不是数组格式')
-  }
-  return data
-}
-
-/** 将原始数据转换为带订阅前缀 ID 的 VideoSource 数组 */
-function mapToSubscriptionSources(
-  subscriptionId: string,
-  rawSources: Partial<VideoSource>[],
-): VideoSource[] {
-  const { defaultTimeout, defaultRetry } = useSettingStore.getState().network
-  return rawSources
-    .filter(s => s.name && s.url)
-    .map((source, index) => ({
-      id: buildSubscriptionSourceId(subscriptionId, index),
-      name: source.name!,
-      url: source.url!,
-      detailUrl: source.detailUrl || source.url,
-      timeout: source.timeout ?? defaultTimeout,
-      retry: source.retry ?? defaultRetry,
-      ...(source.apiConfig ? { apiConfig: source.apiConfig } : {}),
-      isEnabled: source.isEnabled ?? true,
-      updatedAt: new Date(),
-    }))
-}
+// 刷新可由用户和定时器同时触发。旧响应不得覆盖新快照或恢复已移除的订阅。
+const refreshTokens = new Map<string, symbol>()
 
 // ==================== Store 定义 ====================
 
@@ -139,6 +111,7 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
         },
 
         removeSubscription: (subscriptionId: string) => {
+          refreshTokens.delete(subscriptionId)
           const subscription = get().subscriptions.find(s => s.id === subscriptionId)
           useApiStore.getState().removeSubscriptionSources(subscriptionId)
           recordTombstones([{ id: subscriptionTombstoneId(subscriptionId), deletedAt: Date.now() }])
@@ -157,9 +130,34 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
           const subscription = get().subscriptions.find(s => s.id === subscriptionId)
           if (!subscription) return
 
+          const token = Symbol()
+          refreshTokens.set(subscriptionId, token)
+          const isCurrent = () =>
+            refreshTokens.get(subscriptionId) === token &&
+            get().subscriptions.some(s => s.id === subscriptionId && s.url === subscription.url)
           try {
-            const rawSources = await fetchSourcesFromUrl(subscription.url)
-            const sources = mapToSubscriptionSources(subscriptionId, rawSources)
+            const rawSources = await fetchRemoteJson(subscription.url)
+            if (!isCurrent()) return
+            const sources = buildSubscriptionSources(
+              subscriptionId,
+              rawSources,
+              useApiStore.getState().videoAPIs,
+              useSettingStore.getState().network,
+            )
+            // 备份在同一毫秒内恢复并刷新时，重新拉取的子源也应晚于原删除标记。
+            if (subscription.restoredAt) {
+              const deleted = new Map(
+                useTombstoneStore.getState().tombstones.map(t => [t.id, t.deletedAt]),
+              )
+              for (const source of sources) {
+                const removedAt = deleted.get(sourceTombstoneId(source.id))
+                if (removedAt && subscription.restoredAt > removedAt) {
+                  source.updatedAt = new Date(
+                    Math.max(new Date(source.updatedAt ?? 0).getTime(), removedAt + 1),
+                  )
+                }
+              }
+            }
 
             useApiStore.getState().replaceSubscriptionSources(subscriptionId, sources)
 
@@ -167,6 +165,7 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
               const sub = state.subscriptions.find(s => s.id === subscriptionId)
               if (sub) {
                 sub.sourceCount = sources.length
+                sub.sourceSnapshotAt = Math.max(Date.now(), (sub.sourceSnapshotAt ?? 0) + 1)
                 sub.lastRefreshedAt = new Date()
                 sub.lastRefreshSuccess = true
                 sub.lastRefreshError = null
@@ -176,6 +175,7 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
 
             toast.success(`订阅「${subscription.name}」已刷新，共 ${sources.length} 个源`)
           } catch (error) {
+            if (!isCurrent()) return
             const errorMessage = error instanceof Error ? error.message : '未知错误'
 
             set(state => {
@@ -189,6 +189,8 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
             })
 
             toast.error(`刷新订阅「${subscription.name}」失败：${errorMessage}`)
+          } finally {
+            if (refreshTokens.get(subscriptionId) === token) refreshTokens.delete(subscriptionId)
           }
         },
 
@@ -214,10 +216,11 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
         },
 
         replaceSubscriptions: async subscriptions => {
-          get().clearSubscriptions()
+          refreshTokens.clear()
+          const previous = get().subscriptions
 
           const normalizedSubscriptions: VideoSourceSubscription[] = subscriptions.map(sub => ({
-            id: sub.id || uuidv4(),
+            id: sub.id || previous.find(item => item.url === sub.url)?.id || uuidv4(),
             name:
               sub.name ||
               (() => {
@@ -236,6 +239,14 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
             createdAt: sub.createdAt ? new Date(sub.createdAt) : new Date(),
           }))
 
+          // 同一订阅重新导入时保留最后一份可用源和旧链接，避免给仍有效的订阅打删除标记。
+          const removed = previous.filter(
+            old => !normalizedSubscriptions.some(sub => sub.id === old.id),
+          )
+          for (const old of removed) useApiStore.getState().removeSubscriptionSources(old.id)
+          recordTombstones(
+            removed.map(old => ({ id: subscriptionTombstoneId(old.id), deletedAt: Date.now() })),
+          )
           set(state => {
             state.subscriptions = normalizedSubscriptions
             state.subscriptionsVersion += 1
@@ -250,6 +261,7 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
         },
 
         clearSubscriptions: () => {
+          refreshTokens.clear()
           const now = Date.now()
           for (const subscription of get().subscriptions) {
             useApiStore.getState().removeSubscriptionSources(subscription.id)
@@ -264,7 +276,7 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
         },
       })),
       {
-        name: 'ouonnki-tv-subscription-store',
+        name: accountKey('ouonnki-tv-subscription-store'),
         version: 1,
       },
     ),

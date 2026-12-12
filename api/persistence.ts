@@ -47,6 +47,7 @@ export default async function persistenceHandler(req: VercelRequest, res: Vercel
       method: (req.method || 'GET').toUpperCase(),
       path,
       cookieHeader: firstHeader(req.headers.cookie),
+      expectedUser: firstHeader(req.headers['x-oki-user']),
       ifMatch: parseIfMatchHeader(firstHeader(req.headers['if-match'])),
       body: req.body,
       ip: clientIp(req.headers),

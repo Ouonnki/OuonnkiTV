@@ -22,6 +22,8 @@ export interface ApiPathConfig {
  * CmsClient配置
  */
 export interface CmsClientConfig {
+  /** 统一限制搜索、目录和详情中的作品。省略时不做过滤。 */
+  allowContent?: (title: string, category?: string) => boolean
   /** API路径配置 */
   apiConfig?: Partial<ApiPathConfig>
   /** 请求适配器 */
@@ -69,7 +71,7 @@ export const DEFAULT_M3U8_PATTERN = /\$https?:\/\/[^"'\s]+?\.m3u8/g
  * 默认客户端配置
  */
 export const DEFAULT_CLIENT_CONFIG: Required<
-  Omit<CmsClientConfig, 'requestAdapter' | 'proxyStrategy'>
+  Omit<CmsClientConfig, 'requestAdapter' | 'proxyStrategy' | 'allowContent'>
 > = {
   apiConfig: DEFAULT_API_CONFIG,
   defaultTimeout: 10000,

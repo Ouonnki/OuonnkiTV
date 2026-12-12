@@ -5,6 +5,8 @@ import { useTmdbStore } from '@/shared/store/tmdbStore'
 import { CategoryFilterSection } from './CategoryFilterSection'
 import { SearchResultsGrid } from './SearchResultsGrid'
 import { useInfiniteScroll } from '@/shared/hooks/useInfiniteScroll'
+import { PinHomeSection } from '@/features/home/components/PinHomeSection'
+import { filterTitle } from '@/shared/lib/homeSections'
 
 interface SearchTmdbSectionProps {
   query: string
@@ -121,6 +123,15 @@ export function SearchTmdbSection({ query }: SearchTmdbSectionProps) {
           onClear={clearFilter}
           isLoading={isFiltersLoading}
         />
+        {!query && !isFiltersLoading && (
+          <div className="mt-2 flex justify-end">
+            <PinHomeSection section={{
+              kind: 'tmdb',
+              title: filterTitle(filterOptions, [...movieGenres, ...tvGenres]),
+              filters: filterOptions,
+            }} />
+          </div>
+        )}
       </section>
 
       {/* 搜索结果区域 */}

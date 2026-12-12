@@ -43,7 +43,7 @@ describe('subscriptionStore replaceSubscriptions', () => {
       refreshInterval: 30,
     })
     expect(useApiStore.getState().videoAPIs[0]).toMatchObject({
-      id: 'sub:subscription-1:0',
+      id: expect.stringMatching(/^sub:subscription-1:v2-/),
       name: '订阅源',
       apiConfig: {
         search: { path: '/custom/search?wd=' },

@@ -118,7 +118,7 @@ export default function SearchHubView() {
       {/* 搜索区域 */}
       <motion.div
         layout
-        className="flex w-full flex-col items-center gap-4"
+        className="group/search flex w-full flex-col items-center gap-4"
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       >
         {/* 品牌标识 - 无搜索内容时显示 */}
@@ -160,7 +160,7 @@ export default function SearchHubView() {
           {!tmdbEnabled && !query && searchHistory.length > 0 && (
             <motion.div
               layout
-              className="flex w-full max-w-3xl flex-col gap-2"
+              className="group-has-[[data-suggestions-open]]/search:invisible flex w-full max-w-3xl flex-col gap-2"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 8 }}

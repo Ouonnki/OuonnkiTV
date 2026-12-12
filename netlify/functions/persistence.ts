@@ -7,6 +7,7 @@ export const config: Config = {
     '/api/auth/login',
     '/api/auth/logout',
     '/api/auth/session',
+    '/api/auth/members',
     '/api/sync',
   ],
 }

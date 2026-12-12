@@ -101,18 +101,68 @@ export function mergeFavorites(local: FavoriteItem[], server: FavoriteItem[]): F
   return [...byId.values()]
 }
 
-/** 观看历史按条目稳定键合并，较新 timestamp 胜出（进度随记录走） */
+const historyChangedAt = (item: ViewingHistoryItem) => Math.max(item.timestamp, item.relinkedAt ?? 0)
+
+/** 调整来源的时间独立于最后观看时间，迁移不会把旧剧排到首页最前。 */
 export function mergeViewingHistory(local: ViewingHistoryItem[], server: ViewingHistoryItem[]): ViewingHistoryItem[] {
   const byKey = new Map<string, ViewingHistoryItem>()
   for (const item of local) byKey.set(getHistoryItemKey(item), item)
   for (const item of server) {
     const key = getHistoryItemKey(item)
     const existing = byKey.get(key)
-    if (!existing || item.timestamp > existing.timestamp) {
+    if (!existing || historyChangedAt(item) > historyChangedAt(existing)) {
       byKey.set(key, item)
     }
   }
   return [...byKey.values()]
+}
+
+/** 手动源保持并集合并。订阅清单以最后成功刷新的一方为准，防止旧客户端把下架的源带回来。 */
+function mergeSources(
+  local: CoreUserState,
+  server: CoreUserState,
+  tombstones: Map<string, number>,
+) {
+  const subscriptions = filterTombstoned(
+    mergeById(
+      local.subscriptions ?? [], server.subscriptions ?? [],
+      local.subscriptionsVersion ?? 0, server.subscriptionsVersion ?? 0,
+    ),
+    tombstones, item => `sub:${item.id}`, item => item.restoredAt,
+  )
+  const active = new Set(subscriptions.map(s => s.id))
+  const snapshots = new Map<string, { at: number; ids: Set<string> }>()
+  for (const state of [local, server]) {
+    const ids = new Set(state.videoSources?.map(s => s.id))
+    for (const sub of state.subscriptions ?? []) {
+      if (sub.sourceSnapshotAt && sub.sourceSnapshotAt >= (snapshots.get(sub.id)?.at ?? 0)) {
+        snapshots.set(sub.id, { at: sub.sourceSnapshotAt, ids })
+      }
+    }
+  }
+  const videoSources = filterTombstoned(
+    mergeById(
+      local.videoSources ?? [], server.videoSources ?? [],
+      local.sourcesVersion ?? 0, server.sourcesVersion ?? 0,
+    ),
+    tombstones, item => `src:${item.id}`, item => toEpochMs(item.updatedAt),
+  ).filter(source => {
+    if (!source.id.startsWith('sub:')) return true
+    const subId = source.id.slice(4, source.id.lastIndexOf(':'))
+    return active.has(subId) && (snapshots.get(subId)?.ids.has(source.id) ?? true)
+  })
+  return {
+    videoSources,
+    subscriptions: subscriptions.map(sub => {
+      const snapshot = snapshots.get(sub.id)
+      if (!snapshot) return sub
+      return {
+        ...sub,
+        sourceSnapshotAt: snapshot.at,
+        sourceCount: videoSources.filter(source => source.id.startsWith(`sub:${sub.id}:`)).length,
+      }
+    }),
+  }
 }
 
 /** 搜索历史按查询串去重，较新记录胜出，按 updatedAt 倒序 */
@@ -190,7 +240,7 @@ export function mergeUserState(
       mergeViewingHistory(local.viewingHistory, server.viewingHistory),
       tombstoneMap,
       item => `hist:${getHistoryItemKey(item)}`,
-      item => item.timestamp,
+      historyChangedAt,
     ),
     searchHistory: filterTombstoned(
       mergeSearchHistory(local.searchHistory, server.searchHistory, maxSearchHistoryCount),
@@ -210,30 +260,8 @@ export function mergeUserState(
           : (local.sourcesVersion ?? 0) > (server.sourcesVersion ?? 0)
             ? local.adFilteringEnabled
             : server.adFilteringEnabled,
-    videoSources: filterTombstoned(
-      mergeById(
-        local.videoSources ?? [],
-        server.videoSources ?? [],
-        local.sourcesVersion ?? 0,
-        server.sourcesVersion ?? 0,
-      ),
-      tombstoneMap,
-      item => `src:${item.id}`,
-      item => toEpochMs(item.updatedAt),
-    ),
+    ...mergeSources(local, server, tombstoneMap),
     sourcesVersion: Math.max(local.sourcesVersion ?? 0, server.sourcesVersion ?? 0),
-    subscriptions: filterTombstoned(
-      mergeById(
-        local.subscriptions ?? [],
-        server.subscriptions ?? [],
-        local.subscriptionsVersion ?? 0,
-        server.subscriptionsVersion ?? 0,
-      ),
-      tombstoneMap,
-      item => `sub:${item.id}`,
-      // 订阅无时间戳语义：墓碑恒胜；重新添加会生成新 uuid，不会撞上旧墓碑
-      () => undefined,
-    ),
     subscriptionsVersion: Math.max(local.subscriptionsVersion ?? 0, server.subscriptionsVersion ?? 0),
   }
 }

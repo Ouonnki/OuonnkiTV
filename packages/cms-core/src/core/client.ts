@@ -32,7 +32,7 @@ export interface CmsClient {
   once<T extends CmsEventType>(type: T, handler: EventHandler<EventByType<T>>): () => void
 
   // 搜索
-  search(query: string, source: VideoSource): Promise<SearchResult>
+  search(query: string, source: VideoSource, page?: number, signal?: AbortSignal): Promise<SearchResult>
   aggregatedSearch(
     query: string,
     sources: VideoSource[],
@@ -45,7 +45,7 @@ export interface CmsClient {
   listCategories(source: VideoSource, signal?: AbortSignal): Promise<VideoCategory[]>
 
   // 详情
-  getDetail(id: string, source: VideoSource): Promise<DetailResult>
+  getDetail(id: string, source: VideoSource, signal?: AbortSignal): Promise<DetailResult>
 
   // 工具方法
   parsePlayUrl(playUrl: string, playFrom?: string): ParsedEpisodes
@@ -60,6 +60,7 @@ export interface CmsClient {
  */
 export function createCmsClient(config?: CmsClientConfig): CmsClient {
   const {
+    allowContent,
     apiConfig = DEFAULT_API_CONFIG,
     requestAdapter = createFetchAdapter(),
     proxyStrategy = createDirectStrategy(),
@@ -106,13 +107,18 @@ export function createCmsClient(config?: CmsClientConfig): CmsClient {
     retry: source.retry ?? defaultRetry,
   })
 
-  // 单源搜索（带事件）
-  const searchWithEvents = async (query: string, source: VideoSource, page: number = 1): Promise<SearchResult> => {
-    return searchVideos(query, withDefaults(source), searchConfig, page)
+  const visibleItems = (items: VideoItem[]) => allowContent
+    ? items.filter(item => allowContent(item.vod_name, item.type_name))
+    : items
+
+  const search = async (query: string, source: VideoSource, page = 1, signal?: AbortSignal) => {
+    if (allowContent && !allowContent(query)) return { success: true, items: [] }
+    const result = await searchVideos(query, withDefaults(source), searchConfig, page, signal)
+    return { ...result, items: visibleItems(result.items) }
   }
 
   // 创建聚合搜索
-  const aggregatedSearchFn = createAggregatedSearch(searchWithEvents, {
+  const aggregatedSearchFn = createAggregatedSearch(search, {
     concurrencyLimit,
     onProgress: (completed, total, source) => {
       emitter.emit({
@@ -140,16 +146,21 @@ export function createCmsClient(config?: CmsClientConfig): CmsClient {
     once: emitter.once.bind(emitter),
 
     // 单源搜索
-    async search(query: string, source: VideoSource): Promise<SearchResult> {
-      return searchWithEvents(query, source)
-    },
+    search,
 
     async listVideos(source, page, options) {
-      return listVideos(withDefaults(source), listConfig, page, options)
+      const result = await listVideos(withDefaults(source), listConfig, page, options)
+      if (!allowContent) return result
+      return {
+        ...result,
+        items: visibleItems(result.items),
+        categories: result.categories?.filter(category => allowContent(category.name)),
+      }
     },
 
     async listCategories(source, signal) {
-      return listCategories(withDefaults(source), listConfig, signal)
+      const categories = await listCategories(withDefaults(source), listConfig, signal)
+      return allowContent ? categories.filter(category => allowContent(category.name)) : categories
     },
 
     // 聚合搜索
@@ -196,7 +207,7 @@ export function createCmsClient(config?: CmsClientConfig): CmsClient {
     },
 
     // 获取详情
-    async getDetail(id: string, source: VideoSource): Promise<DetailResult> {
+    async getDetail(id: string, source: VideoSource, signal?: AbortSignal): Promise<DetailResult> {
       const sourceWithDefaults = withDefaults(source)
 
       emitter.emit({
@@ -207,7 +218,11 @@ export function createCmsClient(config?: CmsClientConfig): CmsClient {
       })
 
       try {
-        const result = await getVideoDetail(id, sourceWithDefaults, detailConfig)
+        let result = await getVideoDetail(id, sourceWithDefaults, detailConfig, signal)
+        const info = result.videoInfo
+        if (info && allowContent && !allowContent(info.title, info.type)) {
+          result = { success: false, episodes: [], error: '该内容不在当前账号的可见范围内' }
+        }
 
         if (result.success) {
           emitter.emit({

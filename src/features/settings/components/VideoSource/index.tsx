@@ -37,7 +37,9 @@ import SortableVideoSourceCard from './SortableVideoSourceCard'
 import VideoSourceEditDialog from './VideoSourceEditDialog'
 import SubscriptionSourceDialog from './SubscriptionSourceDialog'
 import SubscriptionManager from './SubscriptionManager'
-import { URLSourceModal, TextSourceModal } from './ImportSourceModal'
+import SourceLinks from './SourceLinks'
+import { SourceDiagnostics } from './SourceDiagnostics'
+import { ImportSourceModal, type ImportRequest } from './ImportSourceModal'
 import { SettingsPageShell, SettingsSection } from '../common'
 import { v4 as uuidv4 } from 'uuid'
 import type { VideoApi } from '@/shared/types'
@@ -49,7 +51,6 @@ export default function VideoSource() {
     deselectAllAPIs,
     videoAPIs,
     getSelectedAPIs,
-    importVideoAPIs,
     reorderVideoAPIs,
   } = useApiStore()
 
@@ -74,8 +75,7 @@ export default function VideoSource() {
   const [viewingSource, setViewingSource] = useState<VideoSource | null>(null)
 
   // 导入弹窗状态
-  const [urlSourceModalOpen, setUrlSourceModalOpen] = useState(false)
-  const [textSourceModalOpen, setTextSourceModalOpen] = useState(false)
+  const [importRequest, setImportRequest] = useState<ImportRequest | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // 拖拽传感器
@@ -162,24 +162,16 @@ export default function VideoSource() {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (!file) return
+    event.target.value = ''
 
     const reader = new FileReader()
+    reader.onerror = () => toast.error('无法读取配置文件')
     reader.onload = e => {
       try {
         const content = e.target?.result as string
-        const sources = JSON.parse(content)
-        if (Array.isArray(sources)) {
-          importVideoAPIs(sources)
-          toast.success(`成功导入 ${sources.length} 个视频源`)
-        } else {
-          toast.error('导入失败：文件格式错误，应为数组格式')
-        }
-      } catch (error) {
-        console.error('Import error:', error)
-        toast.error('导入失败：JSON 解析错误')
-      }
-      if (fileInputRef.current) {
-        fileInputRef.current.value = ''
+        setImportRequest({ kind: 'file', data: JSON.parse(content) })
+      } catch {
+        toast.error('请检查文件的 JSON 格式')
       }
     }
     reader.readAsText(file)
@@ -234,8 +226,8 @@ export default function VideoSource() {
                 type: 'sub',
                 children: [
                   { label: '从文件导入', onClick: () => fileInputRef.current?.click() },
-                  { label: '从URL导入', onClick: () => setUrlSourceModalOpen(true) },
-                  { label: '从文本导入', onClick: () => setTextSourceModalOpen(true) },
+                  { label: '从URL导入', onClick: () => setImportRequest({ kind: 'url' }) },
+                  { label: '从文本导入', onClick: () => setImportRequest({ kind: 'text' }) },
                 ],
               },
               {
@@ -294,14 +286,17 @@ export default function VideoSource() {
         open={detailDialogOpen}
         onOpenChange={setDetailDialogOpen}
       />
-      <URLSourceModal open={urlSourceModalOpen} onOpenChange={setUrlSourceModalOpen} />
-      <TextSourceModal open={textSourceModalOpen} onOpenChange={setTextSourceModalOpen} />
+      {importRequest && (
+        <ImportSourceModal request={importRequest} onClose={() => setImportRequest(null)} />
+      )}
+      <SourceLinks />
 
       <SettingsSection
         title="视频源列表"
         action={
           videoAPIs.length > 0 && (
             <>
+              <SourceDiagnostics sources={videoAPIs} />
               <Button
                 variant="ghost"
                 size="sm"
@@ -393,6 +388,7 @@ export default function VideoSource() {
 
         <input
           type="file"
+          aria-label="导入视频源文件"
           ref={fileInputRef}
           className="hidden"
           accept=".json"

@@ -38,22 +38,22 @@ export function parsePlayUrl(vodPlayUrl: string, vodPlayFrom?: string): ParsedEp
     sourceIndex = playSources.length - 1
   }
 
-  const mainSource = playSources[sourceIndex]
-  const episodeList = mainSource.split('#')
-
-  const urls = episodeList
-    .map(ep => {
-      const parts = ep.split('$')
-      return parts.length > 1 ? parts[1] : ''
-    })
-    .filter(url => url && (url.startsWith('http://') || url.startsWith('https://')))
-
-  const names = episodeList.map((ep, index) => {
-    const parts = ep.split('$')
-    return parts.length > 1 ? parts[0] : `第${index + 1}集`
-  })
-
-  return { urls, names }
+  const result: ParsedEpisodes = { urls: [], names: [] }
+  // 同时保留集名和地址。缺少集名时沿用源内位置，避免过滤后给后续集重新编号。
+  for (const [index, entry] of playSources[sourceIndex].split('#').entries()) {
+    const separator = entry.indexOf('$')
+    if (separator < 0) continue
+    const url = entry.slice(separator + 1).trim()
+    if (!/^https?:\/\//i.test(url)) continue
+    try {
+      new URL(url)
+    } catch {
+      continue
+    }
+    result.names.push(entry.slice(0, separator).trim() || `第${index + 1}集`)
+    result.urls.push(url)
+  }
+  return result
 }
 
 /**

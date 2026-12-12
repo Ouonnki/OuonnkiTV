@@ -128,6 +128,36 @@ describe.each(['Cloudflare Pages', 'Netlify'])('%s 持久化', platform => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('独立实例共享家庭成员目录并校验请求的账号标识', async () => {
+    const admin = await login()
+    const credentials = { username: 'member', password: 'member-test-password' }
+    const created = await call('/auth/members', {
+      method: 'POST', headers: { cookie: admin, 'If-Match': '0' },
+      body: JSON.stringify({ action: 'create', ...credentials }),
+    })
+    expect(created.status).toBe(200)
+    const directory = await (await call('/auth/members', { headers: { cookie: admin } })).json() as { members: { id: string }[] }
+    expect(directory.members).toHaveLength(1)
+    expect(JSON.stringify(directory)).not.toContain('password')
+    const auth = await call('/auth/login', { method: 'POST', body: JSON.stringify(credentials) })
+    const headers = {
+      cookie: auth.headers.get('Set-Cookie')!.split(';')[0], 'X-Oki-User': directory.members[0].id,
+    }
+    expect((await call('/auth/members', { headers })).status).toBe(403)
+    const put = await call('/sync', {
+      method: 'PUT', headers: { ...headers, 'If-Match': '0' }, body: JSON.stringify(createEmptyUserState()),
+    })
+    expect(put.status).toBe(200)
+    expect(await (await call('/sync', { headers })).json()).toMatchObject({ revision: 1 })
+    expect(await (await call('/sync', { headers: { cookie: admin } })).json()).toMatchObject({ empty: true, revision: 0 })
+    expect((await call('/sync', { headers: { ...headers, 'X-Oki-User': 'admin' } })).status).toBe(401)
+    await call('/auth/members', {
+      method: 'POST', headers: { cookie: admin, 'If-Match': '1' },
+      body: JSON.stringify({ action: 'delete', id: directory.members[0].id }),
+    })
+    expect((await call('/sync', { headers })).status).toBe(401)
+  })
+
   it('不混用两组 Redis 地址和令牌', async () => {
     bindings.UPSTASH_REDIS_REST_TOKEN = undefined
     bindings.KV_REST_API_TOKEN = env.UPSTASH_REDIS_REST_TOKEN

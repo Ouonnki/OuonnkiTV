@@ -4,6 +4,7 @@ import { parseOptions } from 'tmdb-ts/dist/utils/parseOptions.js'
 import { useSettingStore } from '@/shared/store/settingStore'
 import type { TmdbMediaItem, TmdbMediaType } from '../types/tmdb'
 import { getPublicEnv } from '@/shared/config/runtimeEnv'
+import { filterTmdbResponse } from './household'
 
 export const DEFAULT_TMDB_API_BASE_URL = 'https://api.themoviedb.org/3'
 export const DEFAULT_TMDB_IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/'
@@ -121,7 +122,7 @@ function ensureTmdbApiPatched(): void {
     if (!response.ok) {
       return Promise.reject((await response.json()) as T)
     }
-    return (await response.json()) as T
+    return filterTmdbResponse((await response.json()) as T)
   }
 
   tmdbApiPatched = true

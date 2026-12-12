@@ -12,7 +12,8 @@ import { NavLink } from 'react-router'
 import { useViewingHistoryStore } from '@/shared/store'
 import { useEffect, useMemo, useState } from 'react'
 import { useIsMobile } from '@/shared/hooks/use-mobile'
-import { useTmdbEnabled } from '@/shared/hooks/useTmdbMode'
+import { checkSeries, useSeriesUpdates, useWatching } from '@/features/history/hooks/useSeriesUpdates'
+import { continuedSeries, nextAvailable } from '@/features/history/utils/seriesProgress'
 import { ViewingHistoryCard } from '@/shared/components/common'
 
 /**
@@ -54,15 +55,13 @@ function ContinueWatchingSkeleton() {
  * 展示用户的观看历史记录，支持轮播浏览
  */
 export function ContinueWatching() {
-  const { viewingHistory } = useViewingHistoryStore()
   const hasHydrated = useViewingHistoryStore.persist.hasHydrated()
-  const tmdbEnabled = useTmdbEnabled()
-
-  // TMDB 未启用时过滤 TMDB 记录
-  const filteredHistory = useMemo(() => {
-    if (tmdbEnabled) return viewingHistory
-    return viewingHistory.filter(item => item.recordType !== 'tmdb')
-  }, [viewingHistory, tmdbEnabled])
+  const { groups, sources, targets, visible, client } = useWatching()
+  const updates = useSeriesUpdates(state => state.updates)
+  const filteredHistory = useMemo(() => [...groups].map(([key, records]) => ({
+    key, item: records[0], target: continuedSeries(records, sources),
+  })), [groups, sources])
+  const [firstVisible, setFirstVisible] = useState(0)
 
   const isMobile = useIsMobile()
   // 根据屏幕尺寸计算可见卡片数量：移动端2个、平板3个、桌面5个
@@ -72,6 +71,14 @@ export function ContinueWatching() {
       ? 3
       : 5
   const canDrag = filteredHistory.length > visibleCount
+
+  // 只有可见且已播完的卡片需要额外核实下一集。在看剧集由全局刷新负责。
+  useEffect(() => {
+    const watchedKeys = new Set([...targets.values()].map(target => target.key))
+    for (const { target } of filteredHistory.slice(firstVisible, firstVisible + visibleCount)) {
+      if (target && !watchedKeys.has(target.key)) checkSeries(client, target)
+    }
+  }, [client, filteredHistory, targets, firstVisible, visibleCount])
 
   // Carousel API 状态
   const [carouselApi, setCarouselApi] = useState<CarouselApi>()
@@ -83,6 +90,7 @@ export function ContinueWatching() {
     if (!carouselApi) return
 
     const onSelect = () => {
+      setFirstVisible(carouselApi.selectedScrollSnap())
       setCanScrollPrev(carouselApi.canScrollPrev())
       setCanScrollNext(carouselApi.canScrollNext())
     }
@@ -98,6 +106,7 @@ export function ContinueWatching() {
   }, [carouselApi])
 
   // Hydration 未完成时显示骨架屏
+  if (!visible) return null
   if (!hasHydrated) {
     return <ContinueWatchingSkeleton />
   }
@@ -120,13 +129,21 @@ export function ContinueWatching() {
       <div className="pt-2">
         <Carousel opts={{ watchDrag: canDrag }} setApi={setCarouselApi}>
           <CarouselContent>
-            {filteredHistory.map(item => {
+            {filteredHistory.map(({item, target, key}) => {
+              const result = target && updates[target.key]
+              const next = result?.episodes && !result.failed ? nextAvailable(item, result.episodes) : null
               return (
                 <CarouselItem
-                  key={`${item.sourceCode}-${item.vodId}-${item.episodeIndex}`}
+                  key={key}
                   className="h-fit basis-1/2 rounded-lg md:basis-1/3 lg:basis-1/5"
                 >
                   <ViewingHistoryCard item={item} />
+                  {next && (
+                    <NavLink className="text-primary mt-2 inline-flex max-w-full items-center text-xs font-medium hover:underline" to={next.to}>
+                      <span className="truncate">下一集 · {next.name}</span>
+                      <ChevronRight aria-hidden="true" className="size-3 shrink-0" />
+                    </NavLink>
+                  )}
                 </CarouselItem>
               )
             })}

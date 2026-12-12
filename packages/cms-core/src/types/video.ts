@@ -60,6 +60,8 @@ export interface SearchResult {
   success: boolean
   items: VideoItem[]
   error?: string
+  /** 超时与其他请求失败分开统计，不依赖错误文案。 */
+  timedOut?: boolean
   /** 分页信息 */
   pagination?: Pagination
 }

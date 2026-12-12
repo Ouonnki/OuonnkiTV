@@ -58,7 +58,8 @@ export async function handlePersistenceRequest(
   let body: unknown
   if (
     api.configured() &&
-    ((method === 'POST' && path === '/auth/login') || (method === 'PUT' && path === '/sync'))
+    ((method === 'POST' && (path === '/auth/login' || path === '/auth/members')) ||
+      (method === 'PUT' && path === '/sync'))
   ) {
     const result = await readJson(request)
     if (result instanceof Response) return result
@@ -70,6 +71,7 @@ export async function handlePersistenceRequest(
     path,
     body,
     cookieHeader: headers.get('Cookie'),
+    expectedUser: headers.get('X-Oki-User'),
     ifMatch: parseIfMatchHeader(headers.get('If-Match')),
     ip: ip || 'unknown',
     secure: url.protocol === 'https:',

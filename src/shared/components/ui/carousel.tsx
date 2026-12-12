@@ -115,6 +115,15 @@ function Carousel({
     >
       <div
         onKeyDownCapture={handleKeyDown}
+        onFocusCapture={event => {
+          if (!api || !document.documentElement.hasAttribute('data-tv-active')) return
+          const slide = event.target.closest<HTMLElement>('[data-slot="carousel-item"]')
+          if (!slide) return
+          const index = api.slideNodes().indexOf(slide)
+          if (index < 0 || api.slidesInView().includes(index)) return
+          const size = typeof opts?.slidesToScroll === 'number' ? opts.slidesToScroll : 1
+          api.scrollTo(Math.floor(index / size), true)
+        }}
         className={cn('relative', className)}
         role="region"
         aria-roledescription="carousel"

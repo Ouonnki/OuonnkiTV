@@ -17,11 +17,13 @@ export const DEFAULT_SETTINGS = {
     isSearchHistoryEnabled: envSettings?.search?.isSearchHistoryEnabled ?? true,
     isSearchHistoryVisible: envSettings?.search?.isSearchHistoryVisible ?? true,
     maxSearchHistoryCount: envSettings?.search?.maxSearchHistoryCount ?? 20,
+    suggestionSourceId: envSettings?.search?.suggestionSourceId,
   },
   playback: {
     isViewingHistoryEnabled: envSettings?.playback?.isViewingHistoryEnabled ?? true,
     isViewingHistoryVisible: envSettings?.playback?.isViewingHistoryVisible ?? true,
     isAutoPlayEnabled: envSettings?.playback?.isAutoPlayEnabled ?? false,
+    isAutoSourceSwitchEnabled: envSettings?.playback?.isAutoSourceSwitchEnabled ?? false,
     defaultEpisodeOrder: envSettings?.playback?.defaultEpisodeOrder ?? 'asc',
     defaultVolume: envSettings?.playback?.defaultVolume ?? 0.7,
     playerThemeColor: envSettings?.playback?.playerThemeColor ?? '#ef4444',

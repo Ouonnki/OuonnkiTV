@@ -1,37 +1,36 @@
 import type { TmdbMediaItem } from '@/shared/types/tmdb'
-import type { VideoItem } from '@ouonnki/cms-core'
+import { useMemo, useState } from 'react'
+import { Button } from '@/shared/components/ui/button'
+import { useInfiniteScroll } from '@/shared/hooks/useInfiniteScroll'
 import { MediaPosterCard } from '@/shared/components/common/MediaPosterCard'
 import { NoResultIcon } from '@/shared/components/icons'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { cn } from '@/shared/lib/utils'
 import { AspectRatio } from '@/shared/components/ui/aspect-ratio'
 import type { SearchMode } from './SearchModeToggle'
-import { getSourceColorScheme } from '@/shared/lib/source-colors'
+import { DirectResultCard } from './DirectResultCard'
+import { DirectResultFilters } from './DirectResultFilters'
+import { defaultFilters, directResults } from '../lib/directResults'
 import { SourceStatusBadge } from './SourceStatusBadge'
+import { canRetry, type DirectSearchSnapshot } from '../hooks/directSearch.utils'
 import { getPosterUrl } from '@/shared/lib/tmdb'
-import { buildCmsPlayPath, buildTmdbDetailPath } from '@/shared/lib/routes'
+import { buildTmdbDetailPath } from '@/shared/lib/routes'
 
 interface SearchResultsGridProps {
   /** 搜索模式 */
   mode: SearchMode
   /** TMDB 搜索结果 */
   tmdbResults?: TmdbMediaItem[]
-  /** 直连搜索结果 */
-  directResults?: VideoItem[]
+  /** 直连搜索结果和各源状态 */
+  search?: DirectSearchSnapshot
   /** 是否加载中 */
   loading: boolean
-  /** 直连搜索进度（已完成的源数量/总源数量） */
-  searchProgress?: { completed: number; total: number }
-  /** 成功返回结果的源 ID 集合 */
-  successfulSources?: Set<string>
   /** 总结果数量（来自 API 分页信息） */
   totalResults?: number
   /** 是否正在搜索新查询（用于显示骨架屏） */
   isSearchingNewQuery?: boolean
   /** 是否还有更多内容 */
   hasMore?: boolean
-  /** 当前页是否已完成（仅 Direct 模式） */
-  isCurrentPageComplete?: boolean
   /** 哨兵元素引用（用于滚动加载） */
   sentinelRef?: React.RefObject<HTMLDivElement | null>
   className?: string
@@ -59,12 +58,12 @@ function ResultSkeleton() {
 /**
  * EmptyState - 空状态组件
  */
-function EmptyState({ mode }: { mode: SearchMode }) {
+function EmptyState({ mode, message }: { mode: SearchMode; message?: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-16">
       <NoResultIcon size={128} className="text-muted-foreground/30" />
       <p className="text-muted-foreground mt-4 text-sm">
-        {mode === 'tmdb' ? '未找到相关内容，试试其他关键词' : '换个关键词试试吧'}
+        {message ?? (mode === 'tmdb' ? '未找到相关内容，试试其他关键词' : '换个关键词试试吧')}
       </p>
     </div>
   )
@@ -76,14 +75,11 @@ function EmptyState({ mode }: { mode: SearchMode }) {
 export function SearchResultsGrid({
   mode,
   tmdbResults = [],
-  directResults = [],
+  search,
   loading,
-  searchProgress,
-  successfulSources,
   totalResults,
   isSearchingNewQuery,
   hasMore = false,
-  isCurrentPageComplete = true,
   sentinelRef,
   className,
 }: SearchResultsGridProps) {
@@ -158,99 +154,83 @@ export function SearchResultsGrid({
     )
   }
 
-  // Direct 模式：无分页，显示所有累积结果
-  const results = directResults
-  const hasResults = results.length > 0
+  return <DirectGrid search={search} loading={loading} className={className} />
+}
+
+function DirectGrid({ search, loading, className }: Pick<SearchResultsGridProps, 'search' | 'loading' | 'className'>) {
+  const [filters, setFilters] = useState(defaultFilters)
+  const { cards, sources, years } = useMemo(
+    () => directResults(search?.results ?? [], filters),
+    [search?.results, filters],
+  )
+  const filtered = Boolean(filters.source || filters.year)
+  const hasResults = Boolean(search?.results.length)
+  const progress = search?.progress ?? []
+  const hasFailures = progress.some(entry => canRetry(entry.status))
+  const hasMore = progress.some(entry => entry.hasMore)
+  // 筛选仅作用于已加载结果。空筛选时避免哨兵连续请求所有剩余页。
+  const { sentinelRef } = useInfiniteScroll({
+    hasMore,
+    isLoading: loading,
+    canLoadMore: !loading,
+    disabled: filtered,
+    onLoadMore: () => search?.loadMore(),
+  })
 
   return (
-    <div className={cn('space-y-6', className)}>
-      {/* 结果统计 + 源状态 */}
-      <div className="flex items-center justify-between gap-4">
-        {/* 左侧：结果统计 */}
+    <div className={cn('space-y-5', className)}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         {hasResults && (
-          <div className="text-muted-foreground text-sm">
-            共找到 <span className="text-primary font-medium">{results.length}</span> 个结果
-          </div>
+          <DirectResultFilters sources={sources} years={years} value={filters} onChange={setFilters} />
         )}
-        {/* 右侧：源状态徽章 */}
-        {searchProgress && (
-          <SourceStatusBadge
-            completed={searchProgress.completed}
-            total={searchProgress.total}
-            successfulSources={successfulSources}
-            resultsCount={results.length}
-            loading={loading}
-          />
-        )}
+        <div className="flex w-full items-center justify-between gap-3 sm:ml-auto sm:w-auto">
+          {hasResults && (
+            <span className="text-muted-foreground text-sm">
+              {cards.length} {filters.grouped ? '部作品' : '条结果'}
+            </span>
+          )}
+          {search && progress.length > 0 && (
+            <SourceStatusBadge progress={progress} retrySource={search.retrySource} />
+          )}
+        </div>
       </div>
 
-      {/* 内容区域 */}
-      <div>
-        {loading && !hasResults ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
-            {Array.from({ length: SKELETON_COUNT }).map((_, index) => (
-              <ResultSkeleton key={index} />
-            ))}
-          </div>
-        ) : hasResults ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
-            {results.map(item => {
-              if (!item.source_code || !item.vod_id) {
-                return null
-              }
-
-              // 根据源代码生成配色方案
-              const colorScheme = item.source_code
-                ? getSourceColorScheme(item.source_code)
+      {cards.length > 0 || (loading && !hasResults) ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
+          {cards.length
+            ? cards.map(card => <DirectResultCard key={card.key} card={card} />)
+            : Array.from({ length: SKELETON_COUNT }).map((_, index) => <ResultSkeleton key={index} />)}
+        </div>
+      ) : hasResults && filtered ? (
+        <div className="text-muted-foreground flex flex-col items-center gap-3 py-12 text-sm">
+          已加载的结果中没有符合条件的作品
+          <Button variant="outline" size="sm" onClick={() => setFilters({ ...filters, source: '', year: '' })}>
+            清空筛选
+          </Button>
+        </div>
+      ) : (
+        <EmptyState
+          mode="direct"
+          message={
+            !progress.length
+              ? '暂无启用的视频源，请先在设置中添加或启用视频源'
+              : hasFailures
+                ? '暂无结果，可在源状态中重试异常源'
                 : undefined
+          }
+        />
+      )}
 
-              return (
-                <div key={`${item.source_code}-${item.vod_id}`}>
-                  <MediaPosterCard
-                    to={buildCmsPlayPath(item.source_code, item.vod_id)}
-                    posterUrl={item.vod_pic || null}
-                    title={item.vod_name}
-                    year={item.vod_year}
-                    topRightLabel={item.source_name}
-                    topRightLabelColorScheme={colorScheme}
-                    rating={
-                      item.vod_douban_score !== undefined
-                        ? typeof item.vod_douban_score === 'number'
-                          ? item.vod_douban_score
-                          : parseFloat(item.vod_douban_score)
-                        : undefined
-                    }
-                  />
-                </div>
-              )
-            })}
-          </div>
-        ) : (
-          <EmptyState mode="direct" />
-        )}
-      </div>
-
-      {/* 加载更多状态 */}
       {hasResults && (
-        <div ref={sentinelRef} className="py-8 flex justify-center">
-          {!hasMore ? (
-            <div className="text-muted-foreground text-sm">
-              已加载全部内容
-            </div>
-          ) : loading && isCurrentPageComplete ? (
-            <div className="text-muted-foreground text-sm flex items-center gap-2">
-              <div className="animate-spin h-4 w-4 border-2 border-primary border-t-transparent rounded-full" />
-              加载下一页...
-            </div>
-          ) : !isCurrentPageComplete ? (
-            <div className="text-muted-foreground text-sm flex items-center gap-2">
-              <div className="animate-spin h-4 w-4 border-2 border-primary border-t-transparent rounded-full" />
-              等待更多源返回结果...
-            </div>
+        <div ref={sentinelRef} className="text-muted-foreground flex justify-center py-8 text-sm">
+          {loading ? (
+            '等待更多源返回结果...'
+          ) : !hasMore ? (
+            hasFailures ? '可在源状态中重试异常源' : '已加载全部内容'
+          ) : filtered ? (
+            <Button variant="outline" size="sm" onClick={search?.loadMore}>加载更多结果</Button>
           ) : (
-            <div className="text-muted-foreground text-sm">
-              下滑加载更多
-            </div>
+            '下滑加载更多'
           )}
         </div>
       )}

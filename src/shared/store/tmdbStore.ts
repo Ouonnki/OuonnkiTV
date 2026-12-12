@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
 import { getTmdbClient, normalizeToMediaItem } from '../lib/tmdb'
+import { discoverTmdb } from '../lib/discoverTmdb'
 import { useSettingStore } from './settingStore'
 import type {
   TmdbMediaItem,
@@ -254,7 +255,6 @@ export const useTmdbStore = create<TmdbState & TmdbActions>()(
       },
 
       fetchDiscover: async (page = 1) => {
-        const client = getTmdbClient()
         const { filterOptions } = get()
 
         set(state => {
@@ -263,92 +263,7 @@ export const useTmdbStore = create<TmdbState & TmdbActions>()(
         })
 
         try {
-          // 根据 mediaType 决定调用哪个 discover 接口
-          const mediaType = filterOptions.mediaType === 'tv' ? 'tv' : 'movie'
-
-          // 构建 discover 请求参数
-          const sortByMap: Record<string, string> = {
-            popularity: 'popularity.desc',
-            vote_average: 'vote_average.desc',
-            release_date: mediaType === 'movie' ? 'primary_release_date.desc' : 'first_air_date.desc',
-          }
-          const sortOrder = filterOptions.sortOrder === 'asc' ? 'asc' : 'desc'
-          const sortByValue = filterOptions.sortBy
-            ? sortByMap[filterOptions.sortBy]?.replace('.desc', `.${sortOrder}`) || 'popularity.desc'
-            : 'popularity.desc'
-
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const discoverParams: any = {
-            page,
-            language: getTmdbLanguage(),
-            sort_by: sortByValue,
-          }
-
-          // 添加分类筛选
-          if (filterOptions.genreIds && filterOptions.genreIds.length > 0) {
-            discoverParams.with_genres = filterOptions.genreIds.join(',')
-          }
-
-          // 添加国家筛选
-          if (filterOptions.originCountry) {
-            discoverParams.with_origin_country = filterOptions.originCountry
-          }
-
-          // 添加年份筛选
-          if (filterOptions.releaseYear) {
-            if (mediaType === 'movie') {
-              discoverParams.primary_release_year = filterOptions.releaseYear
-            } else {
-              discoverParams.first_air_date_year = filterOptions.releaseYear
-            }
-          }
-
-          // 添加评分筛选
-          if (filterOptions.minVoteAverage && filterOptions.minVoteAverage > 0) {
-            discoverParams['vote_average.gte'] = filterOptions.minVoteAverage
-            discoverParams['vote_count.gte'] = 50 // 确保有足够的投票数
-          }
-
-          let allResults: TmdbMediaItem[] = []
-          let totalPages = 0
-          let totalResults = 0
-
-          // 如果是 'all' 类型，同时获取电影和剧集
-          if (filterOptions.mediaType === 'all' || !filterOptions.mediaType) {
-            const [movieRes, tvRes] = await Promise.all([
-              client.discover.movie(discoverParams),
-              client.discover.tvShow({
-                ...discoverParams,
-                // TV 的年份参数不同
-                first_air_date_year: filterOptions.releaseYear,
-                primary_release_year: undefined,
-              }),
-            ])
-
-            const movieResults = movieRes.results.map((i: unknown) =>
-              normalizeToMediaItem(i as Record<string, unknown>, 'movie'),
-            )
-            const tvResults = tvRes.results.map((i: unknown) =>
-              normalizeToMediaItem(i as Record<string, unknown>, 'tv'),
-            )
-
-            // 合并并按热度排序
-            allResults = [...movieResults, ...tvResults].sort((a, b) => b.popularity - a.popularity)
-            totalPages = Math.max(movieRes.total_pages, tvRes.total_pages)
-            totalResults = movieRes.total_results + tvRes.total_results
-          } else {
-            // 单一类型
-            const res =
-              mediaType === 'movie'
-                ? await client.discover.movie(discoverParams)
-                : await client.discover.tvShow(discoverParams)
-
-            allResults = res.results.map((i: unknown) =>
-              normalizeToMediaItem(i as Record<string, unknown>, mediaType),
-            )
-            totalPages = res.total_pages
-            totalResults = res.total_results
-          }
+          const { items: allResults, totalPages, totalResults } = await discoverTmdb(filterOptions, page)
 
           set(state => {
             state.discoverResults = page > 1 ? [...state.discoverResults, ...allResults] : allResults

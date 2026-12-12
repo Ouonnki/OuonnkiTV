@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { needsAccountCheck, type SyncUser } from '@/shared/lib/household'
 
 /** 同步状态：
  * - idle：已启用且无待同步
@@ -11,6 +12,8 @@ import { create } from 'zustand'
 export type SyncStatus = 'idle' | 'pending' | 'syncing' | 'error' | 'conflict' | 'paused'
 
 interface SyncState {
+  user: SyncUser | null
+  access: 'ready' | 'verifying' | 'locked'
   /** 服务端持久化已配置且可用 */
   configured: boolean
   /** 已登录并启用同步 */
@@ -34,6 +37,8 @@ interface SyncActions {
 }
 
 export const useSyncStore = create<SyncState & SyncActions>()(set => ({
+  user: null,
+  access: needsAccountCheck ? 'verifying' : 'ready',
   configured: false,
   enabled: false,
   status: 'idle',
@@ -49,9 +54,14 @@ export const useSyncStore = create<SyncState & SyncActions>()(set => ({
   setRevision: revision => set({ serverRevision: revision }),
   markPending: () => set(state => ({ status: state.status === 'paused' ? 'paused' : 'pending', pendingCount: state.pendingCount + 1 })),
   noteSuccess: () => set({ status: 'idle', pendingCount: 0, lastError: null, lastSyncAt: Date.now() }),
-  setPaused: error => set({ status: 'paused', lastError: error }),
+  setPaused: error => set(state => ({
+    status: 'paused', lastError: error,
+    access: state.user?.role === 'member' ? 'locked' : state.access,
+  })),
   reset: () =>
     set({
+      user: null,
+      lastSyncAt: null,
       enabled: false,
       status: 'idle',
       serverRevision: 0,

@@ -17,6 +17,7 @@ import {
 import { useSettingStore } from '@/shared/store/settingStore'
 import { normalizeProxyPrefix } from '@/shared/config/api.config'
 import { createListPager } from '@/shared/lib/listPager'
+import { blockedContent, isMember } from '@/shared/lib/household'
 
 let globalClient: CmsClient | null = null
 let globalNetworkKey: string | null = null
@@ -44,6 +45,7 @@ function getCmsClient(config?: CmsClientConfig): CmsClient {
         : createDirectStrategy(),
       concurrencyLimit: network.concurrencyLimit,
       ...config,
+      ...(isMember() ? { allowContent: (title: string, category?: string) => !blockedContent(title, category) } : {}),
     })
   }
   return globalClient

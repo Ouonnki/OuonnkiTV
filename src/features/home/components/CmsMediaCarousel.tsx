@@ -17,6 +17,7 @@ import type { VideoItem } from '@ouonnki/cms-core'
 
 interface CmsMediaCarouselProps {
   sourceId: string
+  categoryId?: string
   /** 板块标题 */
   title: string
   /** CMS 视频数据列表 */
@@ -59,7 +60,7 @@ function CmsMediaCarouselSkeleton({ title }: { title: string }) {
  * CmsMediaCarousel - CMS 视频卡片轮播组件
  * 展示 CMS 视频源的视频列表，使用竖向海报卡片
  */
-export function CmsMediaCarousel({ sourceId, title, items, loading = false }: CmsMediaCarouselProps) {
+export function CmsMediaCarousel({ sourceId, categoryId, title, items, loading = false }: CmsMediaCarouselProps) {
   const isMobile = useIsMobile()
   const isTablet = !isMobile && typeof window !== 'undefined' && window.innerWidth < 1024
   const visibleCount = isMobile ? 3 : isTablet ? 4 : 6
@@ -101,7 +102,7 @@ export function CmsMediaCarousel({ sourceId, title, items, loading = false }: Cm
       <div className="flex items-center justify-between gap-2 px-1">
         <h2 className="text-primary truncate text-xl font-semibold">{title}</h2>
         <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
-          <Link to={buildBrowsePath(sourceId)} aria-label={`查看全部 · ${title}`}>
+          <Link to={buildBrowsePath(sourceId, categoryId)} aria-label={`查看全部 · ${title}`}>
             查看全部
             <ChevronRight />
           </Link>

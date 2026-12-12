@@ -15,6 +15,7 @@ import { useCmsVideoList } from '@/shared/hooks/useCmsCore'
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 import { buildBrowsePath, buildCmsPlayPath } from '@/shared/lib/routes'
 import { useApiStore } from '@/shared/store/apiStore'
+import { PinHomeSection } from '@/features/home/components/PinHomeSection'
 import { BrowsePagination } from '../components/BrowsePagination'
 import { CategoryFilter } from '../components/CategoryFilter'
 import { BROWSE_PAGE_SIZE, resolveBrowseSelection } from '../lib/selection'
@@ -56,6 +57,7 @@ export default function SourceBrowserView() {
 
   const totalPages = pagination?.totalPages ?? 0
   const totalResults = pagination?.totalResults ?? 0
+  const category = categories?.find(entry => entry.id === categoryId)
   const path = buildBrowsePath(
     source.id,
     categoryId,
@@ -66,7 +68,7 @@ export default function SourceBrowserView() {
   return (
     <div ref={container} className="space-y-5 px-1 py-2 sm:px-4 sm:py-3">
       <header className="space-y-3">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <h1 className="shrink-0 text-lg font-semibold sm:text-xl">源浏览器</h1>
           <Select value={source.id} onValueChange={id => navigate(buildBrowsePath(id))}>
             <SelectTrigger aria-label="视频源" className="ml-auto max-w-56 min-w-0 sm:ml-1">
@@ -81,6 +83,14 @@ export default function SourceBrowserView() {
               ))}
             </SelectContent>
           </Select>
+          {category && (
+            <PinHomeSection section={{
+              kind: 'cms',
+              sourceId: source.id,
+              categoryId: category.id,
+              title: `${source.name} · ${category.name}`,
+            }} />
+          )}
           {totalResults > 0 && (
             <span className="text-muted-foreground ml-auto hidden text-sm sm:block">
               共 {totalResults.toLocaleString()} 部

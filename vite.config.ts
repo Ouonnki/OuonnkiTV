@@ -1,13 +1,18 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import cascadeLayers from '@csstools/postcss-cascade-layers'
 import path from 'node:path'
 import pkg from './package.json' with { type: 'json' }
 import { proxyMiddleware } from './src/middleware/proxy.dev'
+import { offlineShell } from './scripts/offline-shell'
 
 // https://vite.dev/config/
 export default defineConfig({
   envPrefix: 'OKI_',
+  // 浏览器用例使用模拟源，避免读取开发者的 .env 和自动启用 TMDB。
+  envDir: process.env.OUONNKI_E2E === '1' ? false : undefined,
+  css: { postcss: { plugins: [cascadeLayers()] } },
   // 版本唯一真值源是 package.json，构建期注入，运行期只读
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
@@ -18,7 +23,7 @@ export default defineConfig({
       '@': path.resolve(process.cwd(), 'src'),
     },
   },
-  plugins: [react(), tailwindcss(), proxyMiddleware()],
+  plugins: [react(), tailwindcss(), proxyMiddleware(), offlineShell()],
   build: {
     // 优化构建性能
     rollupOptions: {
@@ -48,8 +53,8 @@ export default defineConfig({
     },
     // 启用 CSS 代码分割
     cssCodeSplit: true,
-    // 构建目标
-    target: 'es2020',
+    // 保持原生 ES 模块和动态导入，降低旧版 Android WebView 的语法要求。
+    target: ['chrome66', 'firefox67', 'safari12', 'edge79'],
     // 启用源码映射（用于调试）
     sourcemap: false,
   },

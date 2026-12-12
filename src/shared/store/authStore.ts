@@ -2,6 +2,9 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { getPublicEnv } from '@/shared/config/runtimeEnv'
 import { startSyncSession, stopSyncSession } from '@/shared/sync/syncClient'
+import {
+  currentUser, needsAccountCheck, parseSyncUser, selectAccount, switchingAccount,
+} from '@/shared/lib/household'
 
 interface AuthState {
   sessionToken: string | null
@@ -15,7 +18,7 @@ interface AuthActions {
   logout: () => void
   validateSession: () => Promise<boolean>
   /** 服务端持久化管理员登录（服务端校验，成功后启动同步） */
-  syncLogin: (password: string) => Promise<boolean>
+  syncLogin: (password: string, username?: string) => Promise<boolean>
   syncLogout: () => Promise<void>
 }
 
@@ -88,18 +91,20 @@ export const useAuthStore = create<AuthStore>()(
         }
       },
 
-      syncLogin: async (password: string) => {
+      syncLogin: async (password: string, username?: string) => {
         try {
           const response = await fetch('/api/auth/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password }),
+            body: JSON.stringify({ password, username: username?.trim() || undefined }),
           })
           if (!response.ok) {
             return false
           }
-          // 登录成功后启动同步会话（拉取合并 + 订阅本地变化）
-          await startSyncSession()
+          const user = parseSyncUser((await response.json()).user)
+          if (!user || switchingAccount()) return false
+          stopSyncSession()
+          await startSyncSession(user)
           return true
         } catch {
           return false
@@ -107,12 +112,18 @@ export const useAuthStore = create<AuthStore>()(
       },
 
       syncLogout: async () => {
+        const user = currentUser()
+        stopSyncSession()
         try {
-          await fetch('/api/auth/logout', { method: 'POST' })
+          await fetch('/api/auth/logout', {
+            method: 'POST',
+            headers: { 'X-Oki-User': user?.id ?? 'admin' },
+            keepalive: true,
+          })
         } catch {
           // 网络失败也停止本地同步，下次登录重新建立
         }
-        stopSyncSession()
+        if (user || needsAccountCheck) selectAccount(null)
       },
     }),
     {

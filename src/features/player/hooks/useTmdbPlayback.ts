@@ -21,6 +21,7 @@ export interface PlayerSourceOption {
   sourceName: string
   bestVodId: string
   bestScore: number
+  seasonHints: number[]
 }
 
 export interface PlayerSeasonOption {
@@ -37,6 +38,7 @@ const toSourceOptions = (matches: SourceBestMatch[]): PlayerSourceOption[] => {
       sourceName: match.sourceName,
       bestVodId: match.bestMatch?.item.vod_id || '',
       bestScore: match.bestMatch?.score || 0,
+      seasonHints: match.bestMatch?.seasonHints ?? [],
     }))
 }
 
@@ -84,6 +86,8 @@ export function useTmdbPlayback({
   }, [playlist.seasonSourceMatches])
 
   const selectedSeasonNumber = useMemo(() => {
+    // 用户已在具体视频源中确认的季优先于可能尚未更新的 TMDB 季列表。
+    if (mediaType === 'tv' && querySourceCode && querySeasonNumber) return querySeasonNumber
     if (mediaType !== 'tv' || seasons.length === 0) return null
 
     if (querySeasonNumber && seasons.some(season => season.season_number === querySeasonNumber)) {
@@ -95,7 +99,7 @@ export function useTmdbPlayback({
     )
 
     return firstPlayableSeason?.season.season_number || seasons[0].season_number
-  }, [mediaType, playlist.seasonSourceMatches, querySeasonNumber, seasons])
+  }, [mediaType, playlist.seasonSourceMatches, querySeasonNumber, querySourceCode, seasons])
 
   const activeSourceMatches = useMemo(() => {
     if (mediaType === 'movie') {

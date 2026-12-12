@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>离线浏览 · OuonnkiTV</title>
+  <style>
+    :root { --background:#fff; --foreground:#171717; --sidebar:#fafafa; --border:#e5e5e5; --muted-foreground:#626262 }
+    :root.dark { --background:#111; --foreground:#fafafa; --sidebar:#1e1e1e; --border:#383838; --muted-foreground:#bababa; color-scheme:dark }
+    * { box-sizing:border-box }
+    body { margin:0; padding:8px; background:var(--background); color:var(--foreground); font:15px/1.5 system-ui,sans-serif }
+    header,main { border:1px solid var(--border); border-radius:8px; background:var(--sidebar); box-shadow:0 1px 2px #0001 }
+    [hidden] { display:none }
+    header,nav,li { display:flex; gap:12px; align-items:center }
+    header { padding:10px 16px; justify-content:space-between }
+    strong { font-size:19px; letter-spacing:-.5px }
+    main { padding:clamp(16px,4vw,40px); margin-top:8px; min-height:calc(100vh - 88px) }
+    section { margin:auto; max-width:760px }
+    h1 { margin:0; font-size:24px }
+    p,small { color:var(--muted-foreground); font-size:14px; margin:6px 0 18px }
+    button,a { color:inherit; font:inherit; font-weight:500; background:var(--background); border:1px solid var(--border); border-radius:20px; padding:7px 16px; text-decoration:none; cursor:pointer }
+    :focus-visible { outline:2px solid currentColor; outline-offset:3px }
+    a[aria-current] { background:var(--foreground); color:var(--background) }
+    ul { padding:0; margin:20px 0 0 }
+    li { background:var(--background); margin-top:8px; border:1px solid var(--border); border-radius:8px; padding:14px 16px; justify-content:space-between }
+    b { overflow-wrap:anywhere; font-weight:600 }
+    small { margin:0; flex-shrink:0; max-width:48%; overflow-wrap:anywhere; text-align:right; font-variant-numeric:tabular-nums }
+  </style>
+</head>
+<body>
+  <header><strong>OuonnkiTV</strong><button type="button" id="reconnect">重新连接</button></header>
+  <main>
+    <section>
+      <h1>离线浏览</h1>
+      <p id="message">请联网验证站点配置后再查看本机记录。</p>
+      <nav aria-label="本机记录" hidden>
+        <a href="/favorites">收藏夹</a>
+        <a href="/history">观看历史</a>
+      </nav>
+      <ul></ul>
+    </section>
+  </main>
+  <script>
+    const scopeKey = 'ouonnki-tv-offline-scope:v1'
+    const nav = document.querySelector('nav')
+    const list = document.querySelector('ul')
+    const message = document.getElementById('message')
+    // 网络状态可能先于站点恢复。先验证静态入口，避免离线时反复刷新页面。
+    let retry
+    let delay = 1000
+    async function reconnect() {
+      clearTimeout(retry)
+      try {
+        await fetch('/sw.js', { method:'HEAD', cache:'no-store', credentials:'omit' })
+        location.reload()
+      } catch {
+        retry = setTimeout(reconnect, delay)
+        delay = Math.min(delay * 2, 60000)
+      }
+    }
+    document.getElementById('reconnect').onclick = reconnect
+    window.addEventListener('online', reconnect)
+    if (navigator.onLine) retry = setTimeout(reconnect, delay)
+
+    // 仅匹配本机访客的固定存储键，不遍历其他用户的存储空间。
+    function read(key) {
+      try {
+        return (JSON.parse(localStorage.getItem(key)) || {}).state || {}
+      } catch {
+        return {}
+      }
+    }
+    function render() {
+      nav.hidden = true
+      list.textContent = ''
+      message.textContent = '请联网验证站点配置后再查看本机记录。'
+      let prefix
+      try {
+        const theme = read('ouonnki-tv-theme-store').mode
+        const dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', dark)
+        const pointer = localStorage.getItem('ouonnki-tv-active-account')
+        const scope = localStorage.getItem(scopeKey)
+        if (pointer === null && scope === 'local') prefix = ''
+        else if (pointer === 'guest' && scope === 'guest') prefix = 'oki:guest:'
+        else return
+      } catch {
+        return
+      }
+
+      const history = ['/history', '/continue-watching'].includes(location.pathname)
+      const settings = read(prefix + 'ouonnki-tv-setting-store')
+      nav.hidden = false
+      nav.querySelectorAll('a').forEach((link, i) => {
+        if (i === Number(history)) link.setAttribute('aria-current', 'page')
+        else link.removeAttribute('aria-current')
+      })
+      if (history && settings.playback && settings.playback.isViewingHistoryVisible === false) {
+        message.textContent = '已隐藏观看历史。请联网后在播放设置中调整。'
+        return
+      }
+      const entries = history
+        ? read(prefix + 'ouonnki-tv-viewing-history').viewingHistory
+        : read(prefix + 'ouonnki-tv-favorites-store').favorites
+      if (Array.isArray(entries)) {
+        for (const item of entries) {
+          if (!item || typeof item !== 'object') continue
+          const media = item.media || {}
+          const title = history ? item.title : media.title || media.vodName
+          if (typeof title !== 'string' || !title.trim()) continue
+          const row = document.createElement('li')
+          const name = document.createElement('b')
+          const info = document.createElement('small')
+          name.textContent = title
+          if (history) {
+            const progress = Number(item.playbackPosition) / Number(item.duration)
+            const percent = Number.isFinite(progress) ? Math.round(Math.min(1, Math.max(0, progress)) * 100) + '%' : ''
+            info.textContent = [item.episodeName, percent].filter(Boolean).join(' · ')
+          } else {
+            info.textContent = ({ not_watched: '未观看', watching: '正在看', completed: '已看完' })[item.watchStatus] || '已收藏'
+          }
+          row.append(name, info)
+          list.append(row)
+        }
+      }
+      message.textContent = list.childElementCount
+        ? '仅显示本机记录。网络恢复后将自动重新连接。'
+        : (history ? '本机暂无观看历史。' : '本机暂无收藏。')
+    }
+    window.addEventListener('storage', render)
+    window.addEventListener('pageshow', render)
+    render()
+  </script>
+</body>
+</html>

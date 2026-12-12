@@ -1,3 +1,4 @@
+import { accountKey } from '@/shared/lib/household'
 import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
@@ -134,7 +135,7 @@ function utf8ToBase64(value: string): string {
   return btoa(binary)
 }
 
-function generateCmsFavoriteId(vodId: string, sourceCode: string): string {
+export function generateCmsFavoriteId(vodId: string, sourceCode: string): string {
   const combined = `${sourceCode}::${vodId}`
   return `cms_${utf8ToBase64(combined)}`
 }
@@ -625,7 +626,7 @@ export const useFavoritesStore = create<FavoritesStore>()(
         },
       })),
       {
-        name: 'ouonnki-tv-favorites-store',
+        name: accountKey('ouonnki-tv-favorites-store'),
         version: 2,
         partialize: state => ({ favorites: state.favorites }),
         migrate: persistedState => {

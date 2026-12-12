@@ -1,3 +1,4 @@
+import { accountKey } from '@/shared/lib/household'
 import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
@@ -217,32 +218,16 @@ export const useApiStore = create<ApiStore>()(
         },
 
         replaceSubscriptionSources: (subscriptionId: string, sources: VideoSource[]) => {
+          const prefix = `sub:${subscriptionId}:`
+          const nextIds = new Set(sources.map(s => s.id))
+          const now = Date.now()
+          recordTombstones(get().videoAPIs
+            .filter(s => s.id.startsWith(prefix) && !nextIds.has(s.id))
+            .map(s => ({ id: sourceTombstoneId(s.id), deletedAt: now })))
           set(state => {
             const before = JSON.stringify(state.videoAPIs)
-            const prefix = `sub:${subscriptionId}:`
-            // 记录旧源的 isEnabled 状态（按 name+url 匹配，因为 index 可能变化）
-            const oldEnabledMap = new Map<string, boolean>()
-            state.videoAPIs
-              .filter(s => s.id.startsWith(prefix))
-              .forEach(s => {
-                oldEnabledMap.set(`${s.name}||${s.url}`, s.isEnabled)
-              })
-
-            // 移除旧的订阅源
             const nonSubscriptionSources = state.videoAPIs.filter(s => !s.id.startsWith(prefix))
-
-            // 对新源应用之前的 isEnabled 设置
-            const newSources = sources.map(s => {
-              const key = `${s.name}||${s.url}`
-              const prevEnabled = oldEnabledMap.get(key)
-              return {
-                ...s,
-                isEnabled: prevEnabled !== undefined ? prevEnabled : s.isEnabled,
-              }
-            })
-
-            // 手动源在前，订阅源追加到末尾
-            state.videoAPIs = [...nonSubscriptionSources, ...newSources]
+            state.videoAPIs = [...nonSubscriptionSources, ...sources]
             // 订阅刷新可能拉到完全相同的内容：幂等时不递增，避免版本计数虚高
             if (JSON.stringify(state.videoAPIs) !== before) {
               state.sourcesVersion += 1
@@ -278,7 +263,7 @@ export const useApiStore = create<ApiStore>()(
         },
       })),
       {
-        name: 'ouonnki-tv-api-store',
+        name: accountKey('ouonnki-tv-api-store'),
         version: 6,
         migrate: (persistedState: unknown, version: number) => {
           const state = persistedState as Partial<ApiState>

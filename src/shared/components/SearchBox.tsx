@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverAnchor } from '@/shared/components/ui/p
 import { useSearch, useSearchHistory, useSearchSuggestions } from '@/shared/hooks'
 import { ScrollArea } from '@/shared/components/ui/scroll-area'
 import { SearchHistoryDeleteButton } from './common/SearchHistoryDeleteButton'
+import { SearchSuggestions } from './common/SearchSuggestions'
 
 // 创建支持 motion 的 Button 组件
 const MotionButton = motion.create(Button)
@@ -20,7 +21,8 @@ interface SearchBoxProps {
 export default function SearchBox({ onMobileSearchChange }: SearchBoxProps) {
   const { search: searchQuery, searchMovie } = useSearch()
   const { searchHistory, removeSearchHistoryItem } = useSearchHistory()
-  const { suggestions, isLoading, fetchSuggestions, clearSuggestions } = useSearchSuggestions()
+  const { suggestions, isLoading, fetchSuggestions, clearSuggestions } =
+    useSearchSuggestions(searchHistory)
 
   const [inputContent, setInputContent] = useState('')
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false)
@@ -50,12 +52,25 @@ export default function SearchBox({ onMobileSearchChange }: SearchBoxProps) {
     action()
   }
 
-  const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Enter') {
-      searchMovie(inputContent)
+  const handleSearch = useCallback(
+    (content: string) => {
+      clearSuggestions()
+      setInputContent(content)
+      searchMovie(content)
       setIsDropdownOpen(false)
-    }
+      if (isMobileSearchOpen) {
+        setIsMobileSearchOpen(false)
+        onMobileSearchChange?.(false)
+      }
+    },
+    [clearSuggestions, isMobileSearchOpen, onMobileSearchChange, searchMovie],
+  )
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.nativeEvent.isComposing) return
+    if (event.key === 'Enter') handleSearch(inputContent)
     if (event.key === 'Escape') {
+      clearSuggestions()
       setIsDropdownOpen(false)
     }
   }
@@ -67,6 +82,7 @@ export default function SearchBox({ onMobileSearchChange }: SearchBoxProps) {
 
   const handleInputChange = (value: string) => {
     setInputContent(value)
+    setIsDropdownOpen(true)
     if (value.trim()) {
       fetchSuggestions(value)
     } else {
@@ -85,27 +101,10 @@ export default function SearchBox({ onMobileSearchChange }: SearchBoxProps) {
   const handleBlur = () => {
     // 延迟关闭以允许点击下拉项
     blurTimeoutRef.current = setTimeout(() => {
+      clearSuggestions()
       setIsDropdownOpen(false)
     }, 200)
   }
-
-  const handleHistoryItemClick = useCallback(
-    (content: string) => {
-      setInputContent(content)
-      searchMovie(content)
-      setIsDropdownOpen(false)
-    },
-    [searchMovie],
-  )
-
-  const handleSuggestionClick = useCallback(
-    (title: string) => {
-      setInputContent(title)
-      searchMovie(title)
-      setIsDropdownOpen(false)
-    },
-    [searchMovie],
-  )
 
   const openMobileSearch = () => {
     setIsMobileSearchOpen(true)
@@ -113,6 +112,7 @@ export default function SearchBox({ onMobileSearchChange }: SearchBoxProps) {
   }
 
   const closeMobileSearch = () => {
+    clearSuggestions()
     setIsMobileSearchOpen(false)
     setIsDropdownOpen(false)
     onMobileSearchChange?.(false)
@@ -120,7 +120,8 @@ export default function SearchBox({ onMobileSearchChange }: SearchBoxProps) {
 
   useEffect(() => {
     setInputContent(searchQuery)
-  }, [searchQuery])
+    clearSuggestions()
+  }, [searchQuery, clearSuggestions])
 
   // 清理定时器
   useEffect(() => {
@@ -143,10 +144,10 @@ export default function SearchBox({ onMobileSearchChange }: SearchBoxProps) {
               <div
                 key={item.id}
                 className="hover:bg-accent group flex cursor-pointer items-center rounded-lg px-3 py-2 transition-colors"
-                onClick={() => handleHistoryItemClick(item.content)}
+                onClick={() => handleSearch(item.content)}
                 role="button"
                 tabIndex={0}
-                onKeyDown={e => handleInteractiveItemKeyDown(e, () => handleHistoryItemClick(item.content))}
+                onKeyDown={e => handleInteractiveItemKeyDown(e, () => handleSearch(item.content))}
               >
                 <History className="text-muted-foreground mr-3 size-4 shrink-0" />
                 <span className="flex-1 truncate">{item.content}</span>
@@ -155,29 +156,7 @@ export default function SearchBox({ onMobileSearchChange }: SearchBoxProps) {
             ))}
           </div>
         ) : (
-          // 搜索建议
-          <div>
-            {isLoading ? (
-              <div className="text-muted-foreground px-3 py-4 text-center text-sm">搜索中...</div>
-            ) : (
-              suggestions.map(item => (
-                <div
-                  key={`${item.mediaType}-${item.id}`}
-                  className="hover:bg-accent flex cursor-pointer items-center rounded-lg px-3 py-2 transition-colors"
-                  onClick={() => handleSuggestionClick(item.title)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={e => handleInteractiveItemKeyDown(e, () => handleSuggestionClick(item.title))}
-                >
-                  <Search className="text-muted-foreground mr-3 size-4 shrink-0" />
-                  <span className="flex-1 truncate">{item.title}</span>
-                  <span className="text-muted-foreground ml-2 shrink-0 text-xs">
-                    {item.mediaType === 'movie' ? '电影' : '剧集'}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
+          <SearchSuggestions items={suggestions} loading={isLoading} onSelect={handleSearch} />
         )}
       </ScrollArea>
     </div>
@@ -232,10 +211,7 @@ export default function SearchBox({ onMobileSearchChange }: SearchBoxProps) {
               <Button
                 disabled={inputContent.length === 0}
                 className="dark:bg-accent dark:hover:bg-accent h-9 w-20 rounded-full rounded-l-none bg-gray-200 hover:bg-gray-300"
-                onClick={() => {
-                  searchMovie(inputContent)
-                  setIsDropdownOpen(false)
-                }}
+                onClick={() => handleSearch(inputContent)}
               >
                 <Search className="text-primary" size={20} />
               </Button>
@@ -290,10 +266,7 @@ export default function SearchBox({ onMobileSearchChange }: SearchBoxProps) {
                 <MotionButton
                   disabled={inputContent.length === 0}
                   className="dark:bg-accent dark:hover:bg-accent h-9 w-12 rounded-full rounded-l-none bg-gray-200 hover:bg-gray-300"
-                  onClick={() => {
-                    searchMovie(inputContent)
-                    setIsDropdownOpen(false)
-                  }}
+                  onClick={() => handleSearch(inputContent)}
                   layout
                 >
                   {isMobileSearchOpen && (

@@ -12,11 +12,13 @@ export interface SettingsConfig {
     isSearchHistoryEnabled?: boolean
     isSearchHistoryVisible?: boolean
     maxSearchHistoryCount?: number
+    suggestionSourceId?: string
   }
   playback?: {
     isViewingHistoryEnabled?: boolean
     isViewingHistoryVisible?: boolean
     isAutoPlayEnabled?: boolean
+    isAutoSourceSwitchEnabled?: boolean
     defaultEpisodeOrder?: 'asc' | 'desc'
     defaultVolume?: number
     playerThemeColor?: string

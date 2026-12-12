@@ -4,11 +4,13 @@ import { useSettingStore } from '@/shared/store/settingStore'
 export const useSearchHistory = () => {
   const { searchHistory, addSearchHistoryItem, removeSearchHistoryItem, clearSearchHistory } =
     useSearchStore()
-  const isSearchHistoryVisible = useSettingStore(state => state.search.isSearchHistoryVisible)
+  const showHistory = useSettingStore(
+    state => state.search.isSearchHistoryEnabled && state.search.isSearchHistoryVisible,
+  )
 
   return {
-    // 当 isSearchHistoryVisible 为 false 时返回空数组，阻止搜索历史下拉展示
-    searchHistory: isSearchHistoryVisible ? searchHistory : [],
+    // 历史列表和输入联想共享同一个可见性判断。
+    searchHistory: showHistory ? searchHistory : [],
     addSearchHistoryItem,
     removeSearchHistoryItem,
     clearSearchHistory,

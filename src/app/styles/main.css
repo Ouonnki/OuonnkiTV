@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+/* 兼容旧内核的层叠转换须同时处理工具类与未分层的设置页样式。 */
+@import '../../features/settings/settings.css';
 @custom-variant dark (&:is(.dark *));
 
 :root {
@@ -69,6 +71,60 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.439 0 0);
+}
+
+/* 较旧的投影仪 WebView 无法计算 OKLCH 变量，回退到相同深浅层级。 */
+@supports not (color: oklch(1 0 0)) {
+  :root {
+    --background: #fff;
+    --foreground: #171717;
+    --card: #fff;
+    --primary: #262626;
+    --primary-foreground: #fafafa;
+    --secondary: #f5f5f5;
+    --muted-foreground: #575757;
+    --destructive: #c42121;
+    --border: #e5e5e5;
+    --ring: #737373;
+    --sidebar: #fafafa;
+  }
+  .dark {
+    --background: #171717;
+    --foreground: #fafafa;
+    --card: #252525;
+    --primary: #e5e5e5;
+    --primary-foreground: #252525;
+    --secondary: #383838;
+    --muted-foreground: #c0c0c0;
+    --destructive: #f08080;
+    --border: #424242;
+    --ring: #a3a3a3;
+    --sidebar: #252525;
+  }
+  :root, .dark {
+    --card-foreground: var(--foreground);
+    --secondary-foreground: var(--foreground);
+    --accent: var(--secondary);
+    --accent-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --muted: var(--secondary);
+    --input: var(--border);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-border: var(--border);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+  }
+}
+@supports not (height: 100dvh) {
+  .h-dvh { height: 100vh; }
+  .min-h-svh { min-height: 100vh; }
+}
+@supports not (aspect-ratio: 16/9) {
+  #player { height: 56.25vw; max-height: 72vh; }
 }
 
 /*shadcn ui inline variables*/

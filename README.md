@@ -19,7 +19,7 @@
 
 ## ✨ 特性
 
-聚合搜索 · 流畅播放· TMDB 智能匹配 · 收藏管理 · 视频源订阅 · 观看历史 · 响应式设计 · 高性能· 多端适配· 出色的UI/UX
+同片多源搜索 · TMDB 智能匹配 · 按集检测线路 · 断流恢复 · 跳过片头片尾 · 在看更新 · 自定义首页 · 个人备份 · 可选家庭账号 · 电视遥控导航 · 直播与节目单
 
 ## 🚀 快速开始
 
@@ -35,6 +35,11 @@
 | [配置管理](docs/configuration.md) | 环境变量、TMDB 配置、完整配置导入 |
 | [TMDB Key 申请](docs/tmdb-key.md) | TMDB API Token 注册与获取教程 |
 | [视频源导入与浏览](docs/video-sources.md) | 源浏览器、导入方式、JSON 格式说明 |
+| [选片、播放与追剧](docs/usage.md) | 搜索聚合、换源续播、首页栏目、备份与旧记录迁移 |
+| [家庭账号](docs/household.md) | 成员管理、来源权限与数据隔离 |
+| [离线使用](docs/offline.md) | 断网访问本地列表的条件和限制 |
+| [直播与节目单](docs/live.md) | M3U 频道、XMLTV 节目单和频道收藏 |
+| [功能路线图](docs/roadmap/README.md) | 各阶段交付范围与进度 |
 | [开发者指南](docs/development.md) | 技术栈、项目结构、代理架构、@ouonnki/cms-core |
 
 ---

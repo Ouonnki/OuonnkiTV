@@ -34,6 +34,11 @@ export function getRuntimeConfig(): RuntimeConfig {
   return (globalThis as RuntimeConfigGlobal).__OKI_RUNTIME_CONFIG__ ?? {}
 }
 
+export function hasRuntimeConfig(): boolean {
+  const config = (globalThis as RuntimeConfigGlobal).__OKI_RUNTIME_CONFIG__
+  return !!config && typeof config === 'object' && !Array.isArray(config)
+}
+
 /** Docker 运行时配置优先，其他部署回退到 Vite 构建时环境变量。 */
 export function getPublicEnv(key: PublicEnvKey): string | undefined {
   const runtimeConfig = getRuntimeConfig()

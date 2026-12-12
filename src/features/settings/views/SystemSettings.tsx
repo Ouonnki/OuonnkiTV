@@ -1,4 +1,6 @@
 import NetworkSettings from '../components/NetworkSettings'
+import { Link } from 'react-router'
+import { canManageLive, useLiveSettings } from '@/features/live/liveSettings'
 import SearchSettings from '../components/SearchSettings'
 import ThemeSettings from '../components/ThemeSettings'
 import { useSettingStore } from '@/shared/store/settingStore'
@@ -11,6 +13,7 @@ import { SettingsItem, SettingsPageShell, SettingsSection } from '../components/
 import { getPublicEnv } from '@/shared/config/runtimeEnv'
 
 export default function SystemSettings() {
+  const live = useLiveSettings()
   const { system, setSystemSettings } = useSettingStore()
 
   const hasEnvToken = Boolean(getPublicEnv('OKI_TMDB_API_TOKEN'))
@@ -30,6 +33,18 @@ export default function SystemSettings() {
         <div className="min-w-0 space-y-7">
           <ThemeSettings />
           <SearchSettings />
+          {canManageLive() && (
+            <SettingsSection
+              title="直播"
+              action={live.enabled && <Link to="/live" className="text-sm underline">管理频道</Link>}
+            >
+              <SettingsItem
+                title="启用直播"
+                description="使用自己的 M3U 频道和 XMLTV 节目单。收藏与最近观看仅保存在本机，关闭后保留数据。"
+                control={<Switch checked={live.enabled} onCheckedChange={live.setEnabled} />}
+              />
+            </SettingsSection>
+          )}
           <SettingsSection title="系统行为">
             <SettingsItem
               title="自动显示更新日志"

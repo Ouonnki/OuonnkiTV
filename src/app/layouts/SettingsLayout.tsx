@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { FolderCog, Info, ListVideo, Play, SlidersHorizontal } from 'lucide-react'
 import { useDocumentTitle } from '@/shared/hooks'
-import '@/features/settings/settings.css'
 
 const settingsModules = [
   { name: '视频源', icon: ListVideo, path: '/settings/source' },

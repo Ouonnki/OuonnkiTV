@@ -15,6 +15,7 @@ export default defineConfig({
   },
   webServer: {
     command: 'pnpm dev --port 5173 --strictPort',
+    env: { OUONNKI_E2E: '1' },
     url: 'http://localhost:5173',
     reuseExistingServer: true,
     timeout: 120_000,

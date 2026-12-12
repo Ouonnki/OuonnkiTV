@@ -10,6 +10,8 @@ import { usePortalToSidebarInset } from '@/shared/hooks/usePortalToSidebarInset'
 import { useTmdbEnabled } from '@/shared/hooks/useTmdbMode'
 import { FavoriteWatchStatus } from '../types/favorites'
 import { NoResultIcon } from '@/shared/components/icons'
+import { useSeriesUpdates, useWatching } from '@/features/history/hooks/useSeriesUpdates'
+import { RefreshCw } from 'lucide-react'
 import {
   DEFAULT_FAVORITE_SORT_VALUE,
   FAVORITE_SORT_OPTIONS,
@@ -50,6 +52,10 @@ export default function FavoritesView() {
   }, [filterOptions.sortBy, filterOptions.sortOrder])
 
   const tmdbEnabled = useTmdbEnabled()
+  const { targets, refresh } = useWatching()
+  const refreshing = useSeriesUpdates(state =>
+    [...targets.values()].some(target => state.updates[target.key]?.loading),
+  )
 
   // 当前显示的收藏列表（根据 TMDB 模式和状态标签筛选）
   const displayFavorites = useMemo(() => {
@@ -168,8 +174,14 @@ export default function FavoritesView() {
 
       {/* 主内容区域 */}
       <main className="px-4 py-6">
-        <div className="mb-4 flex items-center">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <FavoritesSortControl value={activeSortValue} onChange={handleSortChange} />
+          {!selectionMode && displayFavorites.some(item => targets.has(item.id)) && (
+            <Button variant="outline" size="sm" disabled={refreshing} onClick={() => refresh(true)}>
+              <RefreshCw aria-hidden="true" className={refreshing ? 'size-4 animate-spin' : 'size-4'} />
+              {refreshing ? '检查中…' : '刷新在看'}
+            </Button>
+          )}
         </div>
         {!hasContent ? (
           <div className="flex flex-col items-center justify-center py-32">
@@ -187,6 +199,7 @@ export default function FavoritesView() {
         ) : (
           <FavoritesGrid
             favorites={displayFavorites}
+            watching={targets}
             selectedIds={selectedIds}
             onSelectionChange={selected => {
               setSelectedIds(selected)

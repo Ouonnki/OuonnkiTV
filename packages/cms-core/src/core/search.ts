@@ -8,6 +8,7 @@ import type {
   ApiPathConfig,
 } from '../types'
 
+import { DEFAULT_CLIENT_CONFIG } from '../types'
 import { buildSearchUrl } from '../utils/url'
 
 /**
@@ -30,10 +31,17 @@ export async function searchVideos(
   source: VideoSource,
   config: SearchConfig,
   page: number = 1,
+  signal?: AbortSignal,
 ): Promise<SearchResult> {
   const { requestAdapter, proxyStrategy, apiConfig } = config
+  // 上层信号可能贯穿多源、多页。适配器只监听本次请求，正文读取结束后释放。
+  const request = new AbortController()
+  const cancel = () => request.abort()
+  let bodyTimer: ReturnType<typeof setTimeout> | undefined
 
   try {
+    if (signal?.aborted) throw signal.reason
+    signal?.addEventListener('abort', cancel, { once: true })
     if (!query) {
       return {
         success: false,
@@ -57,6 +65,7 @@ export async function searchVideos(
       headers: apiConfig.search.headers,
       timeout: source.timeout,
       retry: source.retry,
+      signal: request.signal,
     })
 
     if (!response.ok) {
@@ -64,10 +73,18 @@ export async function searchVideos(
         success: false,
         items: [],
         error: `API请求失败: ${response.status}`,
+        timedOut: response.status === 408 || response.status === 504,
       }
     }
 
-    const data = await response.json()
+    // fetch 在收到响应头时已完成。单独限制正文读取时间，避免一个停滞的源占满并发名额。
+    const bodyTimeout = new Promise<never>((_, reject) => {
+      bodyTimer = setTimeout(
+        () => reject(new DOMException('response timeout', 'TimeoutError')),
+        source.timeout ?? DEFAULT_CLIENT_CONFIG.defaultTimeout,
+      )
+    })
+    const data = await Promise.race([response.json(), bodyTimeout])
 
     if (!data || !Array.isArray(data.list)) {
       return {
@@ -98,11 +115,15 @@ export async function searchVideos(
       pagination,
     }
   } catch (error) {
-    console.error('搜索错误:', error)
     return {
       success: false,
       items: [],
+      timedOut: (error as Error)?.name === 'TimeoutError',
       error: error instanceof Error ? error.message : '请求处理失败',
     }
+  } finally {
+    clearTimeout(bodyTimer)
+    signal?.removeEventListener('abort', cancel)
+    request.abort()
   }
 }

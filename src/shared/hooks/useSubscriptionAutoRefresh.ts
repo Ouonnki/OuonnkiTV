@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useSubscriptionStore } from '@/shared/store/subscriptionStore'
+import { isMember } from '@/shared/lib/household'
 
 /** 检查间隔：每 60 秒 */
 const CHECK_INTERVAL_MS = 60 * 1000
@@ -15,6 +16,7 @@ export function useSubscriptionAutoRefresh() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   useEffect(() => {
+    if (isMember()) return
     const checkAndRefresh = () => {
       const now = Date.now()
       const { subscriptions } = useSubscriptionStore.getState()

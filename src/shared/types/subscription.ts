@@ -10,6 +10,10 @@ export interface VideoSourceSubscription {
   url: string
   /** 上次刷新获取到的源数量 */
   sourceCount: number
+  /** 最后成功应用完整源清单的时间。失败的刷新不参与跨设备清单选择。 */
+  sourceSnapshotAt?: number
+  /** 用户从备份明确恢复同一订阅时才写入，普通刷新不允许覆盖删除记录。 */
+  restoredAt?: number
   /** 上次刷新时间 */
   lastRefreshedAt: Date | null
   /** 上次刷新是否成功 */

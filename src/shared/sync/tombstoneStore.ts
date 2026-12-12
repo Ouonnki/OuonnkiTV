@@ -1,3 +1,4 @@
+import { accountKey } from '@/shared/lib/household'
 import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
 
@@ -66,7 +67,7 @@ export const useTombstoneStore = create<TombstoneStore>()(
         clearTombstones: () => set({ tombstones: [] }),
       }),
       {
-        name: 'ouonnki-tv-sync-tombstones',
+        name: accountKey('ouonnki-tv-sync-tombstones'),
         partialize: state => ({ tombstones: state.tombstones }),
       },
     ),

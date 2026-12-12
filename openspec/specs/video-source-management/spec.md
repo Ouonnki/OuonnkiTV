@@ -3,9 +3,7 @@
 ## Purpose
 
 视频源的增删改、批量导入导出与校验，全部由 `@ouonnki/cms-core` 的 `source/` 模块以纯函数提供，应用侧 store 只做持久化与订阅。
-
 ## Requirements
-
 ### Requirement: 纯函数存储操作
 
 源存储操作（`addSource`/`removeSource`/`updateSource`/`toggleSource`/`setSourceEnabled`/`selectAllSources`/`deselectAllSources`）SHALL 为纯函数，返回新 SourceStore，不改入参。
@@ -41,3 +39,17 @@
 
 - **WHEN** OKI_INITIAL_VIDEO_SOURCES 内容变更后应用启动
 - **THEN** 重新执行环境源初始化并更新指纹
+
+### Requirement: 订阅关联和旧数据迁移
+
+订阅源 SHALL 在列表重排或插入时保持与收藏和历史的关联，删除或无法确认时保留记录并允许重新关联。旧记录迁移 MUST 支持预览和恢复。
+
+#### Scenario: 列表顺序变化
+
+- **WHEN** 订阅由 A、B 变为 B、A
+- **THEN** 原本收藏或观看的 A 仍指向 A
+
+#### Scenario: 迁移与删除同步
+
+- **WHEN** 用户预览受影响的收藏和历史后确认迁移，再删除源并同步
+- **THEN** 存在可恢复的副本，其他设备的旧数据不会恢复已删除源，受影响的记录允许重新关联

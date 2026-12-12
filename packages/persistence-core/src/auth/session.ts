@@ -49,7 +49,7 @@ export async function signSession(
 
 export async function verifySession(
   secret: string,
-  pwdFingerprint: string,
+  pwdFingerprint: string | ((subject: string) => Promise<string | null>),
   token: string | undefined | null,
   nowSeconds = Math.floor(Date.now() / 1000),
 ): Promise<SessionVerifyResult> {
@@ -81,8 +81,9 @@ export async function verifySession(
   if (payload.exp <= nowSeconds) {
     return { valid: false, reason: 'expired' }
   }
-  // 密码指纹不匹配 = ADMIN_PASSWORD_HASH 已更换，旧 Session 全部失效
-  if (payload.pwd !== pwdFingerprint) {
+  // 先校验签名，再按已认证的主体查找当前密码和权限版本。
+  const expectedFingerprint = typeof pwdFingerprint === 'string' ? pwdFingerprint : await pwdFingerprint(payload.sub)
+  if (payload.pwd !== expectedFingerprint) {
     return { valid: false, reason: 'bad_signature' }
   }
   return { valid: true, payload }

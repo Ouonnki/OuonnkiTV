@@ -1,7 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      if (typeof globalThis === 'undefined') window.globalThis = window
+    </script>
     <script src="/runtime-config.js"></script>
     <!-- 禁止移动端缩放：注意会影响无障碍可访问性（视力障碍用户无法放大） -->
     <meta
@@ -22,7 +25,35 @@
   </head>
   <body>
     <div id="root"></div>
+    <div id="startup-help" hidden role="alert" style="max-width:32rem;margin:12vh auto;padding:1.5rem;font:16px/1.6 sans-serif">
+      <h1 style="font-size:1.25rem">OuonnkiTV 暂时无法启动</h1>
+      <p id="startup-reason">请检查网络后重试。如果仍然无法打开，请更新浏览器或 Android System WebView。</p>
+      <button type="button" onclick="location.reload()" style="padding:.5rem 1rem;border:1px solid currentColor;border-radius:.5rem">重新加载</button>
+    </div>
+    <noscript>请在浏览器中启用 JavaScript 后重新加载 OuonnkiTV。</noscript>
     <script>
+      // 诊断入口独立于应用脚本，旧内核无法解析模块时也能看到处理建议。
+      ;(function () {
+        var root = document.getElementById('root')
+        var help = document.getElementById('startup-help')
+        var unsupported = !('noModule' in document.createElement('script')) || !window.ResizeObserver
+        function showHelp() {
+          if (root.firstChild) return
+          if (unsupported || !navigator.onLine) {
+            document.getElementById('startup-reason').textContent = unsupported
+              ? '浏览器内核过旧。请更新浏览器或 Android System WebView，或换用支持模块脚本的浏览器。'
+              : '网络已断开。请重新连接网络后再试。'
+          }
+          help.hidden = false
+        }
+        var timer = setTimeout(showHelp, unsupported ? 0 : 15000)
+        new MutationObserver(function (_, observer) {
+          if (!root.firstChild) return
+          clearTimeout(timer)
+          help.hidden = true
+          observer.disconnect()
+        }).observe(root, { childList: true })
+      })()
       /* 额外保险（主要针对旧版 iOS Safari 的双指/三指手势） */
       document.addEventListener(
         'gesturestart',

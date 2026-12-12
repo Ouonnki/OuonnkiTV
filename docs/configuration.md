@@ -44,7 +44,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"  #
 
 - 缺少所在平台必需的变量时，应用保持本地模式。填写哈希时请完整保留其中的 `$` 字符。
 - Redis 地址和令牌必须成对配置。只有两个 `UPSTASH_REDIS_REST_*` 变量都为空时，才读取 `KV_REST_API_*` 这一组。
-- 管理员密码保护同步接口，与前端访问密码 `OKI_ACCESS_PASSWORD` 相互独立、同时生效。
+- 同步账号与前端访问密码 `OKI_ACCESS_PASSWORD` 相互独立。首次登录时留空账号并输入管理员密码，即可在「个人配置」中[管理家庭成员](household.md)。
 - Session Cookie 为 HttpOnly + SameSite=Lax；HTTPS 反代下自动附加 Secure。明文 HTTP 部署下 Cookie 可被同网络嗅探，生产环境建议 TLS 反代。
 - 更换 `ADMIN_PASSWORD_HASH` 后所有已登录会话立即失效，需要重新登录。
 
@@ -68,7 +68,7 @@ OKI_INITIAL_VIDEO_SOURCES=https://example.com/sources.json
 
 ### 完整配置导入（`OKI_INITIAL_CONFIG`）
 
-使用 `OKI_INITIAL_CONFIG` 可一次性导入完整配置（包含所有应用设置、视频源和订阅），格式与应用内「导出个人配置」生成的 JSON 一致。`videoSources` 也可直接填写返回视频源 JSON 数组的远程 URL。
+使用 `OKI_INITIAL_CONFIG` 可一次性导入应用设置、视频源和订阅。`videoSources` 也可直接填写返回视频源 JSON 数组的远程 URL。部署时只使用配置字段，个人收藏、观看进度和搜索历史请通过[个人备份](usage.md#数据迁移)恢复，避免放入会发送给浏览器的公开环境变量。
 
 ```env
 OKI_INITIAL_CONFIG='{"settings":{...},"videoSources":[...],"meta":{...}}'

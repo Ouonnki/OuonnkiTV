@@ -240,6 +240,7 @@ export function DetailHeroSection({
             ) : null}
             <Button
               className="rounded-full bg-white font-semibold text-black shadow-lg hover:bg-white/90"
+              data-tv-play=""
               onClick={onPlayNow}
             >
               <Play className="size-4" />

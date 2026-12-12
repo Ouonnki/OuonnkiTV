@@ -23,6 +23,7 @@ export function createPersistenceMiddleware(config: PersistenceConfig) {
   const jsonParser = express.json({ limit: MAX_STATE_BYTES })
 
   return (req: Request, res: Response): void => {
+    res.setHeader('Cache-Control', 'no-store')
     jsonParser(req, res, (parseError?: Error & { type?: string }) => {
       if (parseError) {
         const tooLarge = parseError.type === 'entity.too.large'
@@ -38,6 +39,7 @@ export function createPersistenceMiddleware(config: PersistenceConfig) {
         method: req.method.toUpperCase(),
         path: req.path,
         cookieHeader: req.headers.cookie ?? null,
+        expectedUser: req.get('X-Oki-User'),
         ifMatch: parseIfMatchHeader(req.headers['if-match']),
         body: req.body,
         ip: req.ip ?? req.socket.remoteAddress ?? 'unknown',

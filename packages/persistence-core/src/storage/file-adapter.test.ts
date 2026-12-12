@@ -161,4 +161,12 @@ describe('FileStorageAdapter', () => {
     const adapter = new FileStorageAdapter(await tempDir())
     await expect(adapter.getUserState('../evil')).rejects.toBeInstanceOf(StorageUnavailableError)
   })
+
+  it('拒绝读取所属用户与目录不一致的数据', async () => {
+    const base = await tempDir()
+    const adapter = new FileStorageAdapter(base)
+    await fs.mkdir(path.join(base, 'member'))
+    await fs.writeFile(path.join(base, 'member', 'state.json'), JSON.stringify({ userId: 'admin', state: state() }))
+    await expect(adapter.getUserState('member')).rejects.toBeInstanceOf(StorageUnavailableError)
+  })
 })

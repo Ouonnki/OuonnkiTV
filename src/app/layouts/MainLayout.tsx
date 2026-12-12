@@ -11,13 +11,17 @@ import { useSettingStore } from '@/shared/store/settingStore'
 import { useApiStore } from '@/shared/store/apiStore'
 import { useSubscriptionStore } from '@/shared/store/subscriptionStore'
 import { useSubscriptionAutoRefresh } from '@/shared/hooks/useSubscriptionAutoRefresh'
+import { useTvNavigation } from '@/shared/hooks/useTvNavigation'
 import { useScrollChromeVisibility } from '@/shared/hooks'
 import { useLocation } from 'react-router'
 import { getInitialContentConfigId } from '@/shared/config/runtimeEnv'
+import { accountKey, isMember } from '@/shared/lib/household'
+import { SeriesUpdateTracker } from '@/features/history/hooks/useSeriesUpdates'
 
 const UpdateModal = lazy(() => import('@/shared/components/UpdateModal'))
 
 export default function MainLayout() {
+  useTvNavigation()
   const { lastSeenVersion, markSeen, setChangelogOpen } = useUpdateStore()
   const { system } = useSettingStore()
   const { initializeEnvSources } = useApiStore()
@@ -35,14 +39,15 @@ export default function MainLayout() {
 
   // 初始化逻辑 (从 MyRouter 迁移)
   useEffect(() => {
+    if (isMember()) return
     const initialContentConfigId = getInitialContentConfigId()
     const needsInitialization =
-      localStorage.getItem('initialContentConfigId') !== initialContentConfigId
+      localStorage.getItem(accountKey('initialContentConfigId')) !== initialContentConfigId
     if (needsInitialization) {
       const initialize = async () => {
         await initializeEnvSources()
         await initializeEnvSubscriptions()
-        localStorage.setItem('initialContentConfigId', initialContentConfigId)
+        localStorage.setItem(accountKey('initialContentConfigId'), initialContentConfigId)
       }
       void initialize()
     }
@@ -72,6 +77,7 @@ export default function MainLayout() {
       }
       className="flex h-dvh flex-col overflow-hidden"
     >
+      <SeriesUpdateTracker />
       <Navigation
         hidden={!isChromeVisible}
         enableScrollAnimation={system.isScrollChromeAnimationEnabled}
@@ -88,11 +94,12 @@ export default function MainLayout() {
             <Surface className="relative min-h-0 flex-1 py-2">
               <ScrollArea data-main-scroll-area className="h-full rounded-lg px-2">
                 <CustomAnimatedOutlet
-                  routeKey={pathname =>
-                    pathname === '/settings' || pathname.startsWith('/settings/')
-                      ? '/settings'
-                      : pathname
-                  }
+                  routeKey={pathname => {
+                    if (pathname === '/settings' || pathname.startsWith('/settings/')) return '/settings'
+                    // 同一作品切换 CMS 源时保留播放器中的已验证详情和待恢复进度。
+                    if (pathname.startsWith('/play/cms/')) return '/play/cms'
+                    return pathname
+                  }}
                 />
                 <Suspense fallback={null}>
                   <UpdateModal />

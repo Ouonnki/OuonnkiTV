@@ -75,6 +75,7 @@ export function CustomAnimatedOutlet({
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
         key={animationKey}
+        data-tv-route={location.pathname}
         variants={variants}
         initial="initial"
         animate="animate"

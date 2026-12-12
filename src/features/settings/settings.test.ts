@@ -175,10 +175,11 @@ describe('settings interactions', () => {
     }
   })
 
-  it('groups theme, search, network and TMDB settings and keeps theme selection keyboard-native', () => {
+  it('groups theme, search, live, network and TMDB settings and keeps theme selection keyboard-native', () => {
     render(h(SystemSettings))
     const headings = [...container.querySelectorAll('h3')].map(node => node.textContent)
-    expect(headings).toEqual(['界面外观', '搜索历史', '系统行为', '网络设置', 'TMDB 智能服务'])
+    expect(headings).toEqual(['界面外观', '搜索历史', '直播', '系统行为', '网络设置', 'TMDB 智能服务'])
+    expect(findLabelledControl('启用直播').getAttribute('aria-checked')).toBe('false')
     const radios = container.querySelectorAll<HTMLInputElement>('input[type="radio"]')
     expect(radios).toHaveLength(3)
     expect(radios[0].checked).toBe(true)

@@ -61,6 +61,37 @@ function jsonHelpers() {
 }
 
 describe('createPersistenceMiddleware (real Express app)', () => {
+  it('管理员创建账号、登录成员、切换 Cookie 与权限变更通过实际 HTTP 验证', async () => {
+    const app = await startApp()
+    const call = (path: string, method: string, body?: unknown, headers: Record<string, string> = {}) =>
+      app.call(`${app.baseUrl}/api${path}`, { method, body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...headers } })
+    const admin = await call('/auth/login', 'POST', { password: PASSWORD })
+    const adminCookie = admin.setCookie!.split(';')[0]
+    const credentials = { username: 'family', password: 'example-password' }
+    const create = await call('/auth/members', 'POST', { action: 'create', ...credentials }, {
+      Cookie: adminCookie, 'If-Match': '0', 'X-Oki-User': 'admin',
+    })
+    expect(create.status).toBe(200)
+    expect(create.body).toMatchObject({ revision: 1, members: [{ username: 'family', role: 'member' }] })
+    const login = await call('/auth/login', 'POST', credentials)
+    const user = (login.body.user as { id: string }).id
+    const headers = { Cookie: login.setCookie!.split(';')[0], 'X-Oki-User': user }
+    expect((await call('/auth/session', 'GET', undefined, headers)).body).toMatchObject({ authenticated: true, user: { id: user } })
+    expect((await call('/auth/members', 'POST', { action: 'delete', id: user }, headers)).status).toBe(403)
+    expect((await call('/sync', 'PUT', createEmptyUserState(), { ...headers, 'If-Match': '0' })).status).toBe(200)
+    const mismatched = { ...headers, 'X-Oki-User': 'admin' }
+    expect((await call('/sync', 'DELETE', undefined, mismatched)).status).toBe(401)
+    expect((await call('/auth/logout', 'POST', undefined, mismatched)).setCookie).toBeNull()
+    expect((await call('/sync', 'GET', undefined, headers)).body).toMatchObject({ revision: 1 })
+    const update = await call('/auth/members', 'POST', {
+      action: 'update', id: user, password: 'changed-test-password',
+    }, { Cookie: adminCookie, 'If-Match': '1' })
+    expect(update.status).toBe(200)
+    expect((await call('/sync', 'GET', undefined, headers)).status).toBe(401)
+    expect((await call('/auth/login', 'POST', credentials)).status).toBe(401)
+    expect((await call('/auth/login', 'POST', { ...credentials, password: 'changed-test-password' })).status).toBe(200)
+  })
+
   it('serves /api/storage-status unconfigured-independent', async () => {
     const app = await startApp()
     const response = await app.call(`${app.baseUrl}/api/storage-status`)

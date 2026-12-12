@@ -18,6 +18,11 @@ import { useViewingHistoryStore } from '@/shared/store/viewingHistoryStore'
 import { SYNC_SCHEMA_VERSION, type CoreUserState, mergeUserState } from './merge'
 import { useSyncStore } from './syncStore'
 import { useTombstoneStore } from './tombstoneStore'
+import { restrictMemberState } from './memberState'
+import {
+  clearAccountSession, currentUser, isMember, needsAccountCheck, parseSyncUser,
+  selectAccount, signedOutLocally, switchingAccount, type SyncUser,
+} from '@/shared/lib/household'
 
 const DEBOUNCE_MS = 800
 const BACKOFF_BASE_MS = 1000
@@ -29,6 +34,14 @@ let retryTimer: ReturnType<typeof setTimeout> | null = null
 let retryAttempt = 0
 /** 远端数据写回本地 store 期间不回环入队 */
 let applyingRemote = false
+let epoch = 0
+let uploadingEpoch: number | null = null
+
+function mergeWithServer(server: CoreUserState) {
+  const local = buildUserState()
+  const merged = mergeUserState(local, server, useSettingStore.getState().search.maxSearchHistoryCount)
+  return restrictMemberState(merged, server, currentUser(), local)
+}
 
 interface ApiResult {
   status: number
@@ -41,7 +54,11 @@ async function api(path: string, init?: RequestInit): Promise<ApiResult> {
   try {
     const response = await fetch(`/api${path}`, {
       ...rest,
-      headers: { 'Content-Type': 'application/json', ...(initHeaders ?? {}) },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(path === '/sync' ? { 'X-Oki-User': currentUser()?.id ?? 'admin' } : {}),
+        ...(initHeaders ?? {}),
+      },
     })
     const text = await response.text()
     let body: Record<string, unknown> | null = null
@@ -83,6 +100,7 @@ function applyRemoteState(merged: CoreUserState): void {
   applyingRemote = true
   try {
     useFavoritesStore.setState({ favorites: merged.favorites })
+    useFavoritesStore.getState()._applyFilters()
     useViewingHistoryStore.setState({ viewingHistory: merged.viewingHistory })
     useSearchStore.setState({ searchHistory: merged.searchHistory })
     if (merged.settings) {
@@ -128,24 +146,44 @@ function contentEquals(local: CoreUserState, server: CoreUserState): boolean {
 
 async function upload(): Promise<void> {
   const syncStore = useSyncStore.getState()
-  if (!syncStore.enabled) return
+  if (!syncStore.enabled || switchingAccount() || syncStore.status === 'paused' || uploadingEpoch === epoch) return
+  const run = epoch
+  uploadingEpoch = run
   useSyncStore.setState({ status: 'syncing' })
 
-  const response = await api('/sync', {
-    method: 'PUT',
-    headers: { 'If-Match': String(syncStore.serverRevision) },
-    body: JSON.stringify(buildUserState()),
-  })
-  await handleUploadResponse(response)
+  try {
+    const response = await api('/sync', {
+      method: 'PUT',
+      headers: { 'If-Match': String(syncStore.serverRevision) },
+      body: JSON.stringify(buildUserState()),
+    })
+    if (run === epoch && !switchingAccount()) await handleUploadResponse(response, syncStore.pendingCount)
+  } finally {
+    if (uploadingEpoch === run) uploadingEpoch = null
+  }
 }
 
-async function handleUploadResponse(response: ApiResult): Promise<void> {
+function confirmUpload(revision: number, sentCount: number) {
+  retryAttempt = 0
+  if (retryTimer) clearTimeout(retryTimer)
+  retryTimer = null
+  const sync = useSyncStore.getState()
+  sync.setRevision(revision)
+  // 网络响应只能确认本次提交的快照，期间的新修改仍要排队并使用新 revision。
+  const pendingCount = sync.pendingCount - sentCount
+  if (pendingCount <= 0) {
+    sync.noteSuccess()
+    return
+  }
+  useSyncStore.setState({ pendingCount, status: 'pending', lastSyncAt: Date.now(), lastError: null })
+  if (!debounceTimer) scheduleUpload()
+}
+
+async function handleUploadResponse(response: ApiResult, sentCount: number): Promise<void> {
   const sync = useSyncStore.getState()
 
   if (response.status === 200 && response.body) {
-    retryAttempt = 0
-    sync.setRevision(Number(response.body.revision))
-    sync.noteSuccess()
+    confirmUpload(Number(response.body.revision), sentCount)
     return
   }
 
@@ -177,8 +215,10 @@ async function handleUploadResponse(response: ApiResult): Promise<void> {
 
 /** 409 冲突：拉取服务端 → 合并 → 写回本地 → 重试一次 */
 async function resolveConflict(): Promise<void> {
+  const run = epoch
   const sync = useSyncStore.getState()
   const serverResponse = await api('/sync')
+  if (run !== epoch || switchingAccount()) return
   if (serverResponse.status === 401) {
     sync.setPaused('登录已过期，请重新登录')
     return
@@ -188,31 +228,20 @@ async function resolveConflict(): Promise<void> {
     scheduleRetry()
     return
   }
-  if (serverResponse.body.empty) {
-    // 服务端数据被清空：以本地为准重建
-    useSyncStore.getState().setRevision(0)
-    await upload()
-    return
-  }
-
-  const serverState = serverResponse.body.state as unknown as CoreUserState
-  const merged = mergeUserState(
-    buildUserState(),
-    serverState,
-    useSettingStore.getState().search.maxSearchHistoryCount,
-  )
-  applyRemoteState(merged)
-  useSyncStore.getState().setRevision(serverState.revision)
+  const serverState = serverResponse.body.empty ? null : serverResponse.body.state as unknown as CoreUserState
+  if (serverState) applyRemoteState(mergeWithServer(serverState))
+  const revision = serverState?.revision ?? 0
+  sync.setRevision(revision)
+  const sentCount = useSyncStore.getState().pendingCount
 
   const retry = await api('/sync', {
     method: 'PUT',
-    headers: { 'If-Match': String(serverState.revision) },
+    headers: { 'If-Match': String(revision) },
     body: JSON.stringify(buildUserState()),
   })
+  if (run !== epoch || switchingAccount()) return
   if (retry.status === 200 && retry.body) {
-    retryAttempt = 0
-    useSyncStore.getState().setRevision(Number(retry.body.revision))
-    useSyncStore.getState().noteSuccess()
+    confirmUpload(Number(retry.body.revision), sentCount)
     return
   }
   if (retry.status === 401) {
@@ -230,7 +259,8 @@ function scheduleRetry(): void {
   retryTimer = setTimeout(() => {
     retryTimer = null
     if (useSyncStore.getState().enabled && useSyncStore.getState().status !== 'paused') {
-      void upload()
+      if (!subscriptions.length) void startSyncSession()
+      else void upload()
     }
   }, delay)
 }
@@ -239,6 +269,10 @@ function enqueue(): void {
   const sync = useSyncStore.getState()
   if (!sync.enabled || applyingRemote) return
   sync.markPending()
+  scheduleUpload()
+}
+
+function scheduleUpload() {
   if (debounceTimer) clearTimeout(debounceTimer)
   debounceTimer = setTimeout(() => {
     debounceTimer = null
@@ -268,13 +302,17 @@ function clearTimers(): void {
 }
 
 /** 登录成功后开启同步会话：拉取 → 合并 → 上传 → 订阅本地变化 */
-export async function startSyncSession(): Promise<void> {
+export async function startSyncSession(user?: SyncUser): Promise<void> {
   const sync = useSyncStore.getState()
-  if (!sync.configured) return
+  if (!sync.configured || switchingAccount()) return
+  if (user && !selectAccount(user)) return
+  const run = ++epoch
+  useSyncStore.setState({ user: currentUser() })
   clearTimers()
   useSyncStore.getState().setEnabled(true)
 
   const serverResponse = await api('/sync')
+  if (run !== epoch || switchingAccount()) return
   if (serverResponse.status === 401) {
     useSyncStore.getState().setPaused('登录已过期，请重新登录')
     return
@@ -287,6 +325,7 @@ export async function startSyncSession(): Promise<void> {
 
   subscribeStores()
   attachVisibilityPull()
+  useSyncStore.setState({ access: 'ready' })
 
   if (serverResponse.body.empty) {
     // 服务端为空：上传本地初始状态
@@ -297,20 +336,23 @@ export async function startSyncSession(): Promise<void> {
 
   const serverState = serverResponse.body.state as unknown as CoreUserState
   const localState = buildUserState()
-  if (contentEquals(localState, serverState)) {
+  if (!isMember() && contentEquals(localState, serverState)) {
     // 本地与服务端一致：无需合并回写，直接对齐 revision
     useSyncStore.getState().setRevision(serverState.revision)
     useSyncStore.getState().noteSuccess()
     return
   }
-  const merged = mergeUserState(localState, serverState, useSettingStore.getState().search.maxSearchHistoryCount)
+  const merged = mergeWithServer(serverState)
   applyRemoteState(merged)
   useSyncStore.getState().setRevision(serverState.revision)
-  await upload()
+  if (isMember() && contentEquals(merged, serverState)) useSyncStore.getState().noteSuccess()
+  else await upload()
 }
 
 /** 退出登录：停订阅、清计时器、回到未启用状态（本地数据不动） */
 export function stopSyncSession(): void {
+  epoch++
+  clearAccountSession()
   clearTimers()
   subscriptions.forEach(unsubscribe => unsubscribe())
   subscriptions = []
@@ -341,17 +383,19 @@ function detachVisibilityPull(): void {
 
 /** 拉取服务端并合并：revision 相同直接返回；失败静默（不打扰用户），仅 401 提示重新登录 */
 async function pullRemote(): Promise<void> {
+  const run = epoch
   const response = await api('/sync')
+  if (run !== epoch || switchingAccount()) return
   if (response.status === 401) {
     useSyncStore.getState().setPaused('登录已过期，请重新登录')
     return
   }
   if (response.status !== 200 || !response.body || response.body.empty) return
   const serverRevision = Number(response.body.revision)
-  if (Number.isNaN(serverRevision) || serverRevision === useSyncStore.getState().serverRevision) return
+  if (Number.isNaN(serverRevision) || (!isMember() && serverRevision === useSyncStore.getState().serverRevision)) return
 
   const serverState = response.body.state as unknown as CoreUserState
-  const merged = mergeUserState(buildUserState(), serverState, useSettingStore.getState().search.maxSearchHistoryCount)
+  const merged = mergeWithServer(serverState)
   applyRemoteState(merged)
   useSyncStore.getState().setRevision(serverRevision)
   if (!contentEquals(merged, serverState)) {
@@ -362,20 +406,55 @@ async function pullRemote(): Promise<void> {
   }
 }
 
-/** 应用启动：探测服务端持久化；未配置/不可用保持本地模式 */
-export async function initSync(): Promise<void> {
+/** 同步不可用时仍能使用本地模式，但只有明确确认的本地访客可在离线外壳查看记录。 */
+export async function initSync(): Promise<'local' | 'authenticated' | 'unknown'> {
+  const run = epoch
+  try {
+    return await initialize(run)
+  } finally {
+    if (!switchingAccount() && useSyncStore.getState().access === 'verifying') {
+      useSyncStore.setState({ access: 'locked' })
+    }
+  }
+}
+
+async function initialize(run: number): Promise<'local' | 'authenticated' | 'unknown'> {
   const response = await api('/storage-status')
+  if (run !== epoch || switchingAccount()) return 'unknown'
   const configured =
     response.status === 200 &&
     response.body?.configured === true &&
     response.body?.available === true
   useSyncStore.getState().setBootInfo({ configured })
 
-  if (!configured) return
-  // 已有有效 Session（例如刷新页面）时直接恢复同步
+  if (!configured) {
+    return response.status === 200 && response.body?.configured === false ? 'local' : 'unknown'
+  }
+  // 退出时若网络不可用，不能让旧 Cookie 重新接管本机访客的记录。
+  if (signedOutLocally) return 'local'
   const session = await api('/auth/session')
+  if (run !== epoch || switchingAccount()) return 'unknown'
   if (session.status === 200 && session.body?.authenticated === true) {
-    await startSyncSession()
+    const user = parseSyncUser(session.body.user)
+    if (!user) return 'unknown'
+    await startSyncSession(user)
+    return 'authenticated'
+  }
+  if (needsAccountCheck) return 'unknown'
+  return session.status === 200 && session.body?.authenticated === false ? 'local' : 'unknown'
+}
+
+/** 恢复联网后重试网络中断的上传，保留现有认证过期、冲突和数据超限处理。 */
+export function resumeSyncOnReconnect(): void {
+  const sync = useSyncStore.getState()
+  if (!sync.enabled) return
+  if (sync.status === 'error' && retryTimer) {
+    clearTimers()
+    // 首次拉取失败时还没有建立订阅，先完成合并，不能直接提交本地快照。
+    if (!subscriptions.length) void startSyncSession()
+    else void upload()
+  } else if (sync.status === 'idle' && !sync.pendingCount) {
+    void pullRemote()
   }
 }
 
@@ -384,5 +463,6 @@ export function retrySyncNow(): void {
   const sync = useSyncStore.getState()
   if (!sync.enabled) return
   retryAttempt = 0
-  void upload()
+  if (!subscriptions.length) void startSyncSession()
+  else void upload()
 }

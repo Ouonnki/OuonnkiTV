@@ -2,11 +2,9 @@
 
 ## Purpose
 
-为 Docker 自托管部署提供可选的服务端持久化：管理员登录后，收藏、观看历史/播放进度与搜索历史同步到服务端 `/data` 数据卷，跨浏览器与跨设备可用；未配置或服务端不可用时，现有本地模式完整可用。
+为 Docker、Vercel、Cloudflare Pages 和 Netlify 提供可选的跨设备同步。管理员可以创建家庭成员，按用户隔离收藏、观看进度、搜索历史及设置，独立控制成员可用的视频源。未配置服务端存储时保留本地模式。
 
 ## Requirements
-
-
 ### Requirement: 存储状态检测与本地模式
 
 系统 SHALL 提供 `GET /api/storage-status` 接口，返回 `{ mode, configured, available, driver }`，且不返回任何服务端秘密变量。未配置持久化环境变量时 `configured` MUST 为 `false`，客户端 MUST 保持纯本地模式，所有现有行为不变。
@@ -246,3 +244,12 @@ Cloudflare Pages Functions 和 Netlify Functions SHALL 在同源提供 `/api/sto
 #### Scenario: 存储异常
 - **WHEN** Redis 不可用或返回含内部细节的错误
 - **THEN** 状态接口返回 available 为 false，依赖存储的操作返回可重试的存储错误，响应中没有上游错误详情和凭据
+
+### Requirement: 成员会话与分区写入
+
+启用持久化后系统 SHALL 兼容原管理员登录，支持成员以账号密码登录。成员同步 MUST 按签名会话中的用户分区，并检查请求声明的预期用户。
+
+#### Scenario: 切换会话
+
+- **WHEN** 浏览器切换到另一个成员，原会话待传请求晚到
+- **THEN** 原请求被拒绝，目标账号数据不变

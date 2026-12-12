@@ -1,3 +1,4 @@
+import { accountKey, isMember } from '@/shared/lib/household'
 import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
@@ -42,6 +43,8 @@ export const useTmdbMatchCacheStore = create<TmdbMatchCacheStore>()(
         entries: {},
 
         getEntry: (key: string, ttlHours: number) => {
+          // 成员的授权范围可由管理员随时调整，不能复用以前的选源结果。
+          if (isMember()) return null
           const entry = get().entries[key]
           if (!entry) return null
 
@@ -58,6 +61,7 @@ export const useTmdbMatchCacheStore = create<TmdbMatchCacheStore>()(
         },
 
         setEntry: (key: string, payload: TmdbMatchCachePayload) => {
+          if (isMember()) return
           set(state => {
             state.entries[key] = {
               key,
@@ -94,7 +98,7 @@ export const useTmdbMatchCacheStore = create<TmdbMatchCacheStore>()(
         },
       })),
       {
-        name: 'ouonnki-tv-tmdb-match-cache-store',
+        name: accountKey('ouonnki-tv-tmdb-match-cache-store'),
         version: 1,
         partialize: state => ({ entries: state.entries }),
       },

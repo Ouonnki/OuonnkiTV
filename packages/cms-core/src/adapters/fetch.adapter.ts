@@ -22,18 +22,19 @@ async function fetchWithTimeout(
   timeout: number,
   retry: number
 ): Promise<Response> {
+  const originalSignal = options.signal
+  if (originalSignal?.aborted) throw originalSignal.reason
+
   const controller = new AbortController()
+  let timedOut = false
   const timeoutId = setTimeout(() => {
-    controller.abort('request timeout')
+    timedOut = true
+    controller.abort()
   }, timeout)
 
-  // 合并外部signal和超时signal
-  const originalSignal = options.signal
-  if (originalSignal) {
-    originalSignal.addEventListener('abort', () => {
-      controller.abort(originalSignal.reason)
-    })
-  }
+  const cancel = () => controller.abort(originalSignal?.reason)
+  // 收到响应头后调用方仍可取消正文读取，搜索层在读取完成后释放单次请求信号。
+  originalSignal?.addEventListener('abort', cancel, { once: true })
 
   try {
     const response = await fetch(url, {
@@ -44,12 +45,15 @@ async function fetchWithTimeout(
     return response
   } catch (error) {
     clearTimeout(timeoutId)
-
-    if (retry > 0 && (error as Error).name !== 'AbortError') {
+    originalSignal?.removeEventListener('abort', cancel)
+    if (originalSignal?.aborted) throw originalSignal.reason
+    if (retry > 0 && (timedOut || (error as Error).name !== 'AbortError')) {
       console.warn(`请求失败，正在重试 (剩余${retry}次):`, error)
       return fetchWithTimeout(url, options, timeout, retry - 1)
     }
 
+    // 各浏览器的 fetch 对 abort(reason) 的异常类型不同，统一给调用方返回超时。
+    if (timedOut) throw new DOMException('request timeout', 'TimeoutError')
     throw error
   }
 }

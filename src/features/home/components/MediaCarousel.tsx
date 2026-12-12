@@ -19,6 +19,7 @@ import { buildTmdbDetailPath } from '@/shared/lib/routes'
 interface MediaCarouselProps {
   /** 板块标题 */
   title: string
+  hideTitle?: boolean
   /** 媒体数据列表 */
   items: TmdbMediaItem[]
   /** 加载状态 */
@@ -64,7 +65,7 @@ function MediaCarouselSkeleton({ title }: { title: string }) {
  * MediaCarousel - 媒体轮播组件
  * 展示电影或剧集列表，支持轮播浏览，使用竖向海报卡片
  */
-export function MediaCarousel({ title, items, loading = false, linkTo }: MediaCarouselProps) {
+export function MediaCarousel({ title, items, loading = false, linkTo, hideTitle = false }: MediaCarouselProps) {
   const isMobile = useIsMobile()
   const isTablet = !isMobile && typeof window !== 'undefined' && window.innerWidth < 1024
   // 根据屏幕尺寸计算可见卡片数量
@@ -110,7 +111,7 @@ export function MediaCarousel({ title, items, loading = false, linkTo }: MediaCa
   return (
     <div className="group/carousel">
       {/* 标题区域 */}
-      <div className="px-1">
+      {!hideTitle && <div className="px-1">
         {linkTo ? (
           <NavLink className="group/title inline-flex items-center gap-1" to={linkTo}>
             <h2 className="text-primary text-xl font-semibold">{title}</h2>
@@ -119,13 +120,13 @@ export function MediaCarousel({ title, items, loading = false, linkTo }: MediaCa
         ) : (
           <h2 className="text-primary text-xl font-semibold">{title}</h2>
         )}
-      </div>
+      </div>}
       {/* 滚动区域 */}
       <div className="pt-2">
         <Carousel opts={{ watchDrag: canDrag, slidesToScroll }} setApi={setCarouselApi}>
           <CarouselContent>
             {items.map(item => (
-              <CarouselItem key={item.id} className="h-fit basis-1/3 md:basis-1/4 lg:basis-1/6">
+              <CarouselItem key={`${item.mediaType}-${item.id}`} className="h-fit basis-1/3 md:basis-1/4 lg:basis-1/6">
                 <MediaPosterCard
                   to={buildTmdbDetailPath(item.mediaType, item.id)}
                   posterUrl={getPosterUrl(item.posterPath, 'w342')}

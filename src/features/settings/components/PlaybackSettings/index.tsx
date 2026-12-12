@@ -61,6 +61,16 @@ export default function PlaybackSettings() {
               }
             />
             <SettingsItem
+              title="断流时自动换源"
+              description="当前线路重试失败后，最多自动尝试一个确认同集的备用源。可在播放器撤回。"
+              control={
+                <Switch
+                  checked={playback.isAutoSourceSwitchEnabled === true}
+                  onCheckedChange={checked => setPlaybackSettings({ isAutoSourceSwitchEnabled: checked })}
+                />
+              }
+            />
+            <SettingsItem
               title="跳过切片广告"
               description="检测 #EXT-X-DISCONTINUITY 标记并跳过。"
               control={

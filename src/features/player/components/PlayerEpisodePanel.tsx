@@ -126,6 +126,7 @@ export function PlayerEpisodePanel({
           return (
             <Button
               key={`${episode.actualIndex}-${episode.name}`}
+              data-tv-episode={episode.actualIndex}
               variant={active ? 'default' : 'secondary'}
               className="relative justify-start overflow-hidden rounded-md"
               aria-current={active ? 'true' : undefined}

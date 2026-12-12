@@ -16,22 +16,22 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Textarea } from '@/shared/components/ui/textarea'
-import { usePersonalConfig } from '@/shared/hooks/usePersonalConfig'
 import { cn } from '@/shared/lib'
 
 export function URLConfigModal({
   open,
   onOpenChange,
+  onImport,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onImport: (url: string) => Promise<boolean>
 }) {
   const urlSchema = z.object({
-    url: z.string().regex(/^(http|https):\/\/.*\.json$/, '请输入有效的 URL，且以 .json 结尾'),
+    url: z.string().url('请输入有效的 URL').regex(/^https?:\/\//i, '需要 HTTP 或 HTTPS 地址'),
   })
 
   type URLSchema = z.infer<typeof urlSchema>
-  const { importConfigFromURL } = usePersonalConfig()
   const [isLoading, setIsLoading] = useState(false)
   const {
     register,
@@ -45,7 +45,7 @@ export function URLConfigModal({
   const onSubmit = async (data: URLSchema) => {
     setIsLoading(true)
     try {
-      const success = await importConfigFromURL(data.url)
+      const success = await onImport(data.url)
       if (success) {
         onOpenChange(false)
         reset()
@@ -77,7 +77,7 @@ export function URLConfigModal({
             </div>
 
             <div className="text-muted-foreground bg-muted/30 rounded-md border border-dashed px-3 py-2 text-xs">
-              导入将覆盖当前设置和视频源，请确认内容后再执行。
+              仅使用可信来源。读取后可以预览范围和冲突，确认前不会写入。
             </div>
           </div>
 
@@ -101,11 +101,12 @@ export function URLConfigModal({
 export function TextConfigModal({
   open,
   onOpenChange,
+  onImport,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onImport: (text: string) => Promise<boolean>
 }) {
-  const { importConfigFromText } = usePersonalConfig()
   const textSchema = z.object({
     content: z.string().refine(
       val => {
@@ -134,7 +135,7 @@ export function TextConfigModal({
   })
 
   const onSubmit = async (data: TextSchema) => {
-    const success = await importConfigFromText(data.content)
+    const success = await onImport(data.content)
     if (success) {
       onOpenChange(false)
       reset()
@@ -146,7 +147,7 @@ export function TextConfigModal({
       <DialogContent className="h-fit max-h-[85vh] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>从文本导入个人配置</DialogTitle>
-          <DialogDescription>请粘贴完整配置 JSON 内容。</DialogDescription>
+          <DialogDescription>粘贴备份或旧版配置的 JSON 内容，下一步可预览导入范围。</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-col">

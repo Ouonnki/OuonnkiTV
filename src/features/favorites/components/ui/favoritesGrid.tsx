@@ -31,6 +31,8 @@ import { getSourceColorScheme } from '@/shared/lib/source-colors'
 import { getPosterUrl } from '@/shared/lib/tmdb'
 import { buildCmsPlayPath, buildTmdbDetailPath } from '@/shared/lib/routes'
 import { toast } from 'sonner'
+import type { SeriesTarget } from '@/features/history/utils/seriesProgress'
+import { SeriesStatus } from '../SeriesStatus'
 
 /** 观看状态配置 */
 const watchStatusOptions = [
@@ -42,6 +44,7 @@ const watchStatusOptions = [
 interface FavoritesGridProps {
   /** 收藏列表 */
   favorites: FavoriteItem[]
+  watching?: Map<string, SeriesTarget>
   /** 已选中的 ID 集合 */
   selectedIds: Set<string>
   /** 选择状态变化回调 */
@@ -88,6 +91,7 @@ function favoriteToPosterCard(item: FavoriteItem) {
  */
 export function FavoritesGrid({
   favorites,
+  watching,
   selectedIds,
   onSelectionChange,
   onUpdateWatchStatus,
@@ -131,6 +135,7 @@ export function FavoritesGrid({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
         {favorites.map(item => {
           const cardProps = favoriteToPosterCard(item)
+          const target = watching?.get(item.id)
           const isSelected = selectedIds.has(item.id)
 
           return (
@@ -167,6 +172,7 @@ export function FavoritesGrid({
                     <div onClick={selectionMode ? () => toggleItemSelection(item) : undefined}>
                       <MediaPosterCard {...cardProps} />
                     </div>
+                    {target && !selectionMode && <SeriesStatus target={target} />}
                   </div>
 
                   {/* 选中状态的边框高亮 */}

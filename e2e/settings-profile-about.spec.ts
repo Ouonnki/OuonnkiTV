@@ -30,6 +30,9 @@ test('个人配置：导出文本与从文本导入恢复', async ({ page }) => 
   await textDialog.getByLabel('JSON 内容').fill(clipboard)
   await textDialog.getByRole('button', { name: '导入配置', exact: true }).click()
   await expect(textDialog).toBeHidden()
+  const preview = page.getByRole('dialog', { name: '预览导入' })
+  await expect(preview).toContainText('新增 1')
+  await preview.getByRole('button', { name: '确认合并' }).click()
   await expect(page.getByText('配置导入成功')).toBeVisible()
 
   await page.goto('/settings/source')

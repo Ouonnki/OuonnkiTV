@@ -14,7 +14,8 @@ import {
 } from '@/shared/components/ui/sidebar'
 import { NavLink } from 'react-router'
 import { motion } from 'framer-motion'
-import { Home, Search, Clapperboard, Star, History, Settings } from 'lucide-react'
+import { Home, Search, Clapperboard, Star, History, Settings, Tv } from 'lucide-react'
+import { useLiveSettings } from '@/features/live/liveSettings'
 import { OkiLogo } from '@/shared/components/icons'
 import { APP_VERSION } from '@/shared/store/updateStore'
 import { cn } from '@/shared/lib'
@@ -33,6 +34,7 @@ export default function SideBar({
   enableScrollAnimation = false,
 }: SideBarProps) {
   const location = useLocation()
+  const live = useLiveSettings(state => state.enabled)
   const { isMobile, setOpenMobile } = useSidebar()
 
   const handleNavLinkClick = () => {
@@ -60,6 +62,7 @@ export default function SideBar({
         url: '/browse',
         icon: Clapperboard,
       },
+      ...(live ? [{ title: '直播', url: '/live', icon: Tv }] : []),
       {
         title: '收藏夹',
         url: '/favorites',
