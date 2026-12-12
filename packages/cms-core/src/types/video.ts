@@ -77,6 +77,8 @@ export interface ListOptions {
 
 export interface ListResult extends SearchResult {
   categories?: VideoCategory[]
+  /** 去重和过滤前的记录数，供跨页定位使用。 */
+  rawCount?: number
 }
 
 /**

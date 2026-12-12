@@ -17,7 +17,7 @@ import { buildBrowsePath, buildCmsPlayPath } from '@/shared/lib/routes'
 import { useApiStore } from '@/shared/store/apiStore'
 import { BrowsePagination } from '../components/BrowsePagination'
 import { CategoryFilter } from '../components/CategoryFilter'
-import { resolveBrowseSelection } from '../lib/selection'
+import { BROWSE_PAGE_SIZE, resolveBrowseSelection } from '../lib/selection'
 
 const gridClass = 'grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8'
 
@@ -32,7 +32,7 @@ export default function SourceBrowserView() {
   const active = /^\/browse\/*$/i.test(location.pathname)
   const { items, categories, pagination, loading, error, retry } = useCmsVideoList(
     active && source ? source : null,
-    { page, categoryId, includeCategories: true },
+    { page, pageSize: BROWSE_PAGE_SIZE, categoryId, includeCategories: true },
   )
   useDocumentTitle(source ? `${source.name} - 源浏览器` : '源浏览器')
 
@@ -97,7 +97,7 @@ export default function SourceBrowserView() {
 
       {loading ? (
         <div className={gridClass} role="status" aria-label="正在加载影片">
-          {Array.from({ length: 12 }, (_, index) => (
+          {Array.from({ length: BROWSE_PAGE_SIZE }, (_, index) => (
             <div key={index} className="space-y-2">
               <Skeleton className="aspect-2/3 rounded-lg" />
               <Skeleton className="h-4 w-3/4" />

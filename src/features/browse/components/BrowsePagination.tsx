@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
+import { MAX_BROWSE_PAGE } from '../lib/selection'
 
 interface BrowsePaginationProps {
   page: number
@@ -10,7 +11,8 @@ interface BrowsePaginationProps {
 }
 
 export function BrowsePagination({ page, totalPages, empty, onChange }: BrowsePaginationProps) {
-  const hasNext = !empty && (!totalPages || page < totalPages)
+  const maxPage = totalPages || MAX_BROWSE_PAGE
+  const hasNext = !empty && page < maxPage
   if (page === 1 && !hasNext) return null
 
   return (
@@ -40,7 +42,7 @@ export function BrowsePagination({ page, totalPages, empty, onChange }: BrowsePa
           aria-label="页码"
           type="number"
           min={1}
-          max={totalPages || Number.MAX_SAFE_INTEGER}
+          max={maxPage}
           required
           inputMode="numeric"
           enterKeyHint="go"

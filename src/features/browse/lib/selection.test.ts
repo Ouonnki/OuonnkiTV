@@ -29,8 +29,11 @@ describe('源浏览器地址', () => {
     expect(resolveBrowseSelection([disabled], params).source).toBeUndefined()
   })
 
-  it.each(['0', '-1', '3.5', '1e3', '9007199254740992'])('拒绝非法页码 %s', page => {
-    const params = new URLSearchParams({ source: source.id, page })
-    expect(resolveBrowseSelection([source], params).page).toBe(1)
-  })
+  it.each(['0', '-1', '3.5', '1e3', '9007199254740991', '9007199254740992'])(
+    '拒绝非法页码 %s',
+    page => {
+      const params = new URLSearchParams({ source: source.id, page })
+      expect(resolveBrowseSelection([source], params).page).toBe(1)
+    },
+  )
 })

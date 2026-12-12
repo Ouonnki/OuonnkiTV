@@ -16,6 +16,7 @@ import {
 } from '@ouonnki/cms-core'
 import { useSettingStore } from '@/shared/store/settingStore'
 import { normalizeProxyPrefix } from '@/shared/config/api.config'
+import { createListPager } from '@/shared/lib/listPager'
 
 let globalClient: CmsClient | null = null
 let globalNetworkKey: string | null = null
@@ -298,6 +299,7 @@ export function useCmsClient(config?: CmsClientConfig): CmsClient {
 
 interface CmsVideoListOptions {
   page?: number
+  pageSize?: number
   categoryId?: string
   includeCategories?: boolean
   config?: CmsClientConfig
@@ -306,14 +308,17 @@ interface CmsVideoListOptions {
 /** 首页推荐和源浏览器共用列表请求，只有浏览器需要补取分类。 */
 export function useCmsVideoList(
   source: VideoSource | null,
-  { page = 1, categoryId, includeCategories = false, config }: CmsVideoListOptions = {},
+  { page = 1, pageSize, categoryId, includeCategories = false, config }: CmsVideoListOptions = {},
 ) {
   const client = useCmsClient(config)
   const [revision, setRevision] = useState(0)
-  const request = useMemo(
-    () => ({ source, client, page, categoryId, revision }),
-    [source, client, page, categoryId, revision],
-  )
+  const loadPage = useMemo(() => {
+    if (!source?.isEnabled) return null
+    const load = (index: number, signal: AbortSignal) =>
+      client.listVideos(source, index, { categoryId, signal })
+    return pageSize ? createListPager(load, pageSize) : load
+  }, [client, source, categoryId, pageSize])
+  const request = useMemo(() => ({ loadPage, page, revision }), [loadPage, page, revision])
   const [response, setResponse] = useState<{ request: typeof request; data: ListResult }>()
   const [catalog, setCatalog] = useState<{ source: VideoSource; categories: VideoCategory[] }>()
 
@@ -322,12 +327,12 @@ export function useCmsVideoList(
   const categories = catalog?.source === source ? catalog.categories : undefined
 
   useEffect(() => {
-    const { source, client, page, categoryId } = request
-    if (!source?.isEnabled) return
+    const { loadPage, page } = request
+    if (!loadPage) return
     const controller = new AbortController()
     const { signal } = controller
 
-    client.listVideos(source, page, { categoryId, signal }).then(
+    loadPage(page, signal).then(
       data => {
         if (!signal.aborted) setResponse({ request, data })
       },

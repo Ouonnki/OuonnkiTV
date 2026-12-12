@@ -49,6 +49,7 @@ describe('CMS 客户端目录', () => {
     )
     expect(result).toMatchObject({
       success: true,
+      rawCount: 6,
       categories: [{ id: '7', name: '电影' }],
       items: [
         {

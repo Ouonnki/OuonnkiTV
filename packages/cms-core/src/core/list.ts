@@ -118,6 +118,7 @@ export async function listVideos(
     return {
       success: true,
       items: parseItems(data.list, source),
+      rawCount: data.list.length,
       categories: parseCategories(data.class),
       pagination: {
         page: positiveInteger(data.page) || page,
