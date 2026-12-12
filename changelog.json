@@ -2,6 +2,22 @@
   "schema": 1,
   "releases": [
     {
+      "version": "2.4.0",
+      "date": "2026-12-12",
+      "title": "Cloudflare Pages 和 Netlify 服务端持久化",
+      "highlights": [
+        "Cloudflare Pages 和 Netlify 现在支持通过 Upstash Redis 跨设备同步收藏、观看进度、搜索历史、设置、视频源和订阅。未配置时继续使用本地模式。",
+        "配置管理员密码哈希、会话密钥和 Upstash REST 凭据后，即可在「设置 → 个人配置 → 数据同步」登录。两端均支持跨实例登录限流和并发写入冲突检测。"
+      ],
+      "fixes": [
+        "修复 Windows 下管理员密码哈希生成脚本无法启动的问题。",
+        "同步写入缺少有效的 If-Match 版本号时会拒绝请求，存储异常时不再向浏览器返回上游错误详情。"
+      ],
+      "breaking": [
+        "使用 Vercel 的站点请确认 Redis 地址和令牌成对配置。优先读取 UPSTASH_REDIS_REST_URL 和 UPSTASH_REDIS_REST_TOKEN，两者都为空时才读取 KV_REST_API_URL 和 KV_REST_API_TOKEN。混用两组变量的站点需要调整配置。"
+      ]
+    },
+    {
       "version": "2.3.0",
       "date": "2026-12-11",
       "title": "Vercel 服务端持久化",
