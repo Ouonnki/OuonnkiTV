@@ -2,6 +2,9 @@
 @import 'tw-animate-css';
 /* 兼容旧内核的层叠转换须同时处理工具类与未分层的设置页样式。 */
 @import '../../features/settings/settings.css';
+/* Sonner 运行时注入的样式不带 @layer，会被层叠降级后的 preflight 重置覆盖；
+   这里以晚于 Tailwind 各层的 sonner 层引入官方样式，恢复 toast 的内边距与边框。 */
+@import 'sonner/dist/styles.css' layer(sonner);
 @custom-variant dark (&:is(.dark *));
 
 :root {
