@@ -2,10 +2,7 @@ name: CI/CD Pipeline
 
 on:
   push:
-    branches: [main, develop]
     tags: ['v*.*.*']
-  pull_request:
-    branches: [main]
 
 env:
   GITHUB_REGISTRY: ghcr.io
@@ -111,7 +108,6 @@ jobs:
   build-and-push:
     needs: [lint, test-e2e]
     runs-on: ubuntu-latest
-    if: github.event_name == 'push'
     permissions:
       contents: read
       packages: write
@@ -215,10 +211,9 @@ jobs:
             ghcr.io/${{ steps.ghcr-owner.outputs.value }}/${{ env.IMAGE_NAME }}
             ${{ steps.dockerhub-image.outputs.value }}
           tags: |
-            type=ref,event=branch
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest
             type=sha,prefix=sha-
 
       - name: Build and push Docker image
@@ -235,6 +230,22 @@ jobs:
             BUILD_DATE=${{ github.event.head_commit.timestamp }}
             VCS_REF=${{ github.sha }}
             VERSION=${{ steps.meta.outputs.version }}
+
+  deploy-vercel:
+    needs: [lint, test-e2e, build-and-push]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Trigger Vercel production deployment
+        env:
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$VERCEL_DEPLOY_HOOK" ]; then
+            echo "::notice::未配置 VERCEL_DEPLOY_HOOK，跳过 Vercel 部署。"
+            exit 0
+          fi
+          curl --fail --silent --show-error --request POST "$VERCEL_DEPLOY_HOOK"
 
   github-release:
     needs: build-and-push
@@ -293,7 +304,6 @@ jobs:
   security-scan:
     needs: build-and-push
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
       packages: read
@@ -312,6 +322,10 @@ jobs:
           fi
           echo "value=$GHCR_OWNER_CLEAN" >> $GITHUB_OUTPUT
 
+      - name: Resolve release image tag
+        id: release-tag
+        run: echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
       - name: Log in to GHCR for Trivy scan
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
@@ -322,7 +336,7 @@ jobs:
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: 'ghcr.io/${{ steps.ghcr-owner.outputs.value }}/${{ env.IMAGE_NAME }}:latest'
+          image-ref: 'ghcr.io/${{ steps.ghcr-owner.outputs.value }}/${{ env.IMAGE_NAME }}:${{ steps.release-tag.outputs.value }}'
           format: 'sarif'
           output: 'trivy-results.sarif'
           version: 'v0.70.0'

@@ -212,6 +212,8 @@ Docker 运行时配置优先于镜像中可能存在的构建时配置；其他�
 6. 点击 "Deploy" 开始部署
 
 > 修改环境变量后请重新部署。需要跨设备同步时，按下方说明配置持久化。
+>
+> 本仓库默认只在发版 tag（`v*.*.*`）时触发 Vercel 生产部署（`vercel.json` 中 `git.deploymentEnabled: false`）。Fork 或自行导入后若希望跟随推送自动部署，删除该配置或设为 `true`。
 
 ## Serverless 持久化配置
 
@@ -310,10 +312,12 @@ pnpm preview     # 预览，访问 http://localhost:4173
 
 ### Vercel 更新
 
-Vercel 部署的项目会自动跟踪 GitHub 仓库变化：
+Vercel 的 Git 自动部署默认关闭，生产环境只随发版更新：
 
-1. **自动更新**：每次推送到主分支时自动重新部署
+1. **发版更新**：推送 `v*.*.*` tag 后，GitHub Actions 调用 Vercel Deploy Hook 重新部署生产分支
 2. **手动更新**：进入 Vercel 项目控制台 → Deployments → 点击 "Redeploy"
+
+发版前在 GitHub 仓库 Settings → Secrets and variables → Actions 中添加 `VERCEL_DEPLOY_HOOK`：打开 Vercel 项目 Settings → Git → Deploy Hooks，新建指向生产分支（通常是 `main`）的 Hook，复制生成的 URL。未配置该 secret 时发版流程会跳过 Vercel 部署并输出提示。
 
 ### Docker 更新
 

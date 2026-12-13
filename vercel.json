@@ -2,6 +2,9 @@
   "version": 2,
   "installCommand": "pnpm install",
   "framework": "vite",
+  "git": {
+    "deploymentEnabled": false
+  },
   "rewrites": [
     {
       "source": "/proxy",
