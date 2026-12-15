@@ -47,6 +47,6 @@ if (import.meta.env.PROD && !startOfflineShell()) {
     </main>,
   )
 } else {
-  createRoot(root).render(import.meta.env.DEVELOPMENT ? <StrictMode>{app}</StrictMode> : app)
+  createRoot(root).render(import.meta.env.DEV ? <StrictMode>{app}</StrictMode> : app)
   if (!import.meta.env.PROD) void initSync()
 }

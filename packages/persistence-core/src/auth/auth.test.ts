@@ -96,10 +96,10 @@ describe('session', () => {
 
   it('rejects malformed tokens', async () => {
     const pwd = await passwordFingerprint('h')
-    expect(verifySession(SECRET, pwd, null)).resolves.toEqual({ valid: false, reason: 'malformed' })
-    expect(verifySession(SECRET, pwd, 'no-dot')).resolves.toEqual({ valid: false, reason: 'malformed' })
-    expect(verifySession(SECRET, pwd, 'a.b.c')).resolves.toEqual({ valid: false, reason: 'malformed' })
-    expect(verifySession(SECRET, pwd, 'e30=.e30=.extra')).resolves.toEqual({ valid: false, reason: 'malformed' })
+    await expect(verifySession(SECRET, pwd, null)).resolves.toEqual({ valid: false, reason: 'malformed' })
+    await expect(verifySession(SECRET, pwd, 'no-dot')).resolves.toEqual({ valid: false, reason: 'malformed' })
+    await expect(verifySession(SECRET, pwd, 'a.b.c')).resolves.toEqual({ valid: false, reason: 'malformed' })
+    await expect(verifySession(SECRET, pwd, 'e30=.e30=.extra')).resolves.toEqual({ valid: false, reason: 'malformed' })
   })
 })
 

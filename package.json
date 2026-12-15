@@ -6,7 +6,7 @@
   "type": "module",
   "packageManager": "pnpm@10.15.1",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.19.0"
   },
   "scripts": {
     "prebuild": "pnpm --filter @ouonnki/cms-core --filter @ouonnki/persistence-core build",

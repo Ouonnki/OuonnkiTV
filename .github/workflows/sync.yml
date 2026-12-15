@@ -35,13 +35,13 @@ jobs:
         run: |
           git checkout main
           git fetch upstream main
-          UPSTREAM_HASH=$(git rev-parse upstream/main)
-          BASE=$(git merge-base main upstream/main)
-          if [ "$(git rev-parse main)" != "$UPSTREAM_HASH" ] && [ "$BASE" != "$UPSTREAM_HASH" ]; then
+          # main 是 upstream/main 的祖先（相等或落后）时才安全，否则说明 fork 有独立提交
+          if git merge-base --is-ancestor main upstream/main; then
+            echo "main 无独立提交（等于或落后 upstream/main），执行强制对齐";
+            echo "skip=false" >> $GITHUB_OUTPUT
+          else
             echo "fork 的 main 相比 upstream/main 有额外提交，将跳过强制覆盖 (创建 custom/* 分支保存你的修改)";
             echo "skip=true" >> $GITHUB_OUTPUT
-          else
-            echo "skip=false" >> $GITHUB_OUTPUT
           fi
 
       - name: 强制对齐 upstream/main

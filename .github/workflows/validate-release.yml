@@ -25,8 +25,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '20'
+          node-version: '22'
           check-latest: true
 
       - name: Validate version consistency
-        run: node scripts/validate-release.mjs "${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}"
+        run: node scripts/validate-release.mjs "${{ github.event_name == 'push' && github.ref_name || inputs.version }}"
