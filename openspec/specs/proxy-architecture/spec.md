@@ -10,6 +10,8 @@
 
 代理核心逻辑 SHALL 集中在 `shared/proxy-core.js`（纯 JS，Serverless 运行时直接解析，不依赖 TS 转译），由以下入口复用：Vercel（`api/proxy.ts`）、Cloudflare（`functions/proxy.ts`）、Netlify（`netlify/functions/proxy.ts`）、本地开发（Vite 中间件 `src/middleware/`）、Docker（`proxy-server.js` + nginx `/proxy` 反代 localhost:3001）。新环境 MUST 复用该核心，不得另写代理实现。
 
+已知偏差（待修复）：Cloudflare 入口 `functions/proxy.ts` 当前未导入 proxy-core，而是内联了一份 TS 化副本（Workers 环境读取 `env` 绑定而非 `process.env`）。该偏差不改变本规范的统一要求；收敛方式为让 proxy-core 支持注入 env 取值，再由 Cloudflare 入口改回薄入口，禁止长期保留双份实现。
+
 #### Scenario: 新增部署环境
 
 - **WHEN** 新增部署目标需要代理

@@ -227,7 +227,7 @@ Vercel 部署 SHALL 以 Serverless Function 提供 `/api/storage-status`、`/api
 
 ### Requirement: Cloudflare Pages 与 Netlify 持久化
 
-Cloudflare Pages Functions 和 Netlify Functions SHALL 在同源提供 `/api/storage-status`、`/api/auth/login`、`/api/auth/session`、`/api/auth/logout` 和 `/api/sync`。两平台 MUST 使用 Upstash Redis 原子更新状态和跨实例登录限流，沿用现有认证与同步协议。响应 MUST 禁止缓存，原有 `/proxy` 和静态资源路由 MUST 保持可用。
+Cloudflare Pages Functions 和 Netlify Functions SHALL 在同源提供 `/api/storage-status`、`/api/auth/login`、`/api/auth/session`、`/api/auth/logout`、`/api/auth/members` 和 `/api/sync`。两平台 MUST 使用 Upstash Redis 原子更新状态和跨实例登录限流，沿用现有认证与同步协议。响应 MUST 禁止缓存，原有 `/proxy` 和静态资源路由 MUST 保持可用。
 
 #### Scenario: 配置不完整
 - **WHEN** 任一平台缺少管理员哈希、会话密钥、Redis REST 地址或令牌

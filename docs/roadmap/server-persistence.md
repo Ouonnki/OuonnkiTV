@@ -1,8 +1,8 @@
 # 服务端持久化路线图
 
-> 状态：Draft  
-> 最后更新：2026-12-12<br>
-> 当前阶段：Cloudflare Pages 和 Netlify 复用 Vercel 的 Upstash 存储<br>
+> 状态：已交付（Phase 1–4 均已上线并归档）  
+> 最后更新：2026-12-15<br>
+> 当前阶段：Vercel、Netlify、Cloudflare Pages 复用 Upstash 存储；Docker 用 `/data` 卷 JSON 文件原子写<br>
 > 首发平台：Docker  
 > 文档用途：记录已确认决策、阶段计划、接口契约、验收标准和待决事项。实施过程中持续更新，不作为已交付功能说明。
 
@@ -449,64 +449,64 @@ UPSTASH_REDIS_REST_TOKEN=...
 
 ### M1：契约与核心骨架
 
-- [ ] 确认 UserState 字段和大小限制。
-- [ ] 创建 `persistence-core` 包。
-- [ ] 定义 Storage Adapter。
-- [ ] 定义 API 错误码。
-- [ ] 增加 Schema 和迁移测试。
+- [x] 确认 UserState 字段和大小限制。
+- [x] 创建 `persistence-core` 包。
+- [x] 定义 Storage Adapter。
+- [x] 定义 API 错误码。
+- [ ] 增加 Schema 和迁移测试。（Schema 校验与拒绝测试已有；跨版本迁移代码未实现，仓库仅 schemaVersion 1，旧版本直接返回 UNSUPPORTED_SCHEMA_VERSION）
 
 ### M2：Vercel 认证
 
-- [ ] 定义密码 Hash 生成方式。
-- [ ] 实现登录接口。
-- [ ] 实现退出接口。
-- [ ] 实现 Session 校验接口。
-- [ ] 增加登录限流。
-- [ ] 更新 Auth Store。
+- [x] 定义密码 Hash 生成方式。（`scripts/generate-admin-hash.mjs`）
+- [x] 实现登录接口。
+- [x] 实现退出接口。
+- [x] 实现 Session 校验接口。
+- [x] 增加登录限流。
+- [x] 更新 Auth Store。
 
 ### M3：Upstash 持久化
 
-- [ ] 实现 Upstash Adapter。
-- [ ] 实现原子 revision 更新。
-- [ ] 实现存储健康检查。
-- [ ] 实现 `GET /api/sync`。
-- [ ] 实现 `PUT /api/sync`。
-- [ ] 实现 `DELETE /api/sync`。
+- [x] 实现 Upstash Adapter。
+- [x] 实现原子 revision 更新。（Lua EVAL 原子 CAS）
+- [x] 实现存储健康检查。
+- [x] 实现 `GET /api/sync`。
+- [x] 实现 `PUT /api/sync`。
+- [x] 实现 `DELETE /api/sync`。
 
 ### M4：客户端 Local-first 同步
 
-- [ ] 建立同步队列。
-- [ ] 实现防抖上传。
-- [ ] 实现指数退避。
-- [ ] 实现启动拉取。
-- [ ] 实现自动合并。
-- [ ] 实现冲突提示。
-- [ ] 实现待同步和最后同步状态。
+- [x] 建立同步队列。
+- [x] 实现防抖上传。
+- [x] 实现指数退避。
+- [x] 实现启动拉取。
+- [x] 实现自动合并。
+- [x] 实现冲突提示。
+- [x] 实现待同步和最后同步状态。
 
 ### M5：完整备份与设置页
 
-- [ ] 导出收藏。
-- [ ] 导出观看历史和播放进度。
-- [ ] 导出搜索历史。
-- [ ] 支持合并导入和覆盖导入。
-- [ ] 增加存储状态面板。
-- [ ] 增加完整备份提示。
+- [x] 导出收藏。
+- [x] 导出观看历史和播放进度。
+- [x] 导出搜索历史。
+- [x] 支持合并导入和覆盖导入。
+- [x] 增加存储状态面板。
+- [x] 增加完整备份提示。
 
 ### M6：交付与验证
 
-- [ ] 更新 Vercel 部署文档。
-- [ ] 更新环境变量文档。
-- [ ] 增加关键集成测试。
-- [ ] CI 在 PR 中运行 `pnpm test` 和 `pnpm build`。
-- [ ] 验证未配置 Upstash 的部署。
-- [ ] 验证已连接 Upstash 的部署。
-- [ ] 检查客户端构建产物不含秘密变量。
+- [x] 更新 Vercel 部署文档。
+- [x] 更新环境变量文档。
+- [x] 增加关键集成测试。（`scripts/persistence-platforms.test.ts`、`e2e/settings-data-sync.spec.ts`）
+- [ ] CI 在 PR 中运行 `pnpm test` 和 `pnpm build`。（当前四个 workflow 均无 pull_request 触发）
+- [x] 验证未配置 Upstash 的部署。（e2e 与 Docker 层面验证；未做线上无 Upstash 的独立部署冒烟）
+- [x] 验证已连接 Upstash 的部署。（Vercel 线上冒烟，见归档 change 任务 9.2/9.3）
+- [x] 检查客户端构建产物不含秘密变量。
 
 ## 16. 平台接入进度
 
 ### Phase 2：Netlify
 
-- `netlify/functions/persistence.ts` 声明五条同源 API 路由，从函数环境读取配置，通过 `context.ip` 获取限流来源。
+- `netlify/functions/persistence.ts` 声明六条同源 API 路由（storage-status、auth/login、auth/logout、auth/session、auth/members、sync），从函数环境读取配置，通过 `context.ip` 获取限流来源。
 - 与 Pages 共用 `packages/persistence-core/src/platform/web.ts`。平台入口回归测试位于 `scripts/persistence-platforms.test.ts`。
 
 ### Phase 3：Cloudflare Pages

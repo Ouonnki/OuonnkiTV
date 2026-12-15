@@ -1,7 +1,7 @@
 # 更新与版本公告模块重设计
 
-> 状态：Accepted（Phase A/B 已实施）
-> 最后更新：2026-12-09
+> 状态：Accepted（Phase A/B/C 已实施；Phase C 的服务端 manifest 缓存仍推迟）
+> 最后更新：2026-12-15
 > 前置约束：无需兼容现有实现，`ouonnki-tv-version-store` 本地数据与硬编码 `VERSION_UPDATES` 数组全部废弃。
 
 ## 1. 背景与现状问题
@@ -48,7 +48,7 @@ changelog.json (仓库根, schema 版本化) ──JSON import──> releaseNot
 ### 4.1 版本真值源（Phase A）
 
 - `vite.config.ts`：`define: { __APP_VERSION__: JSON.stringify(pkg.version) }`。
-- `src/types/global.d.ts` 补 `declare const __APP_VERSION__: string`。
+- `src/types/global.d.ts` 补 `declare const __APP_VERSION__: string`。（实施调整：声明实际放在 `src/shared/store/updateStore.ts`）
 - 删除 store 内 `LATEST_VERSION` 与 `currentVersion` 概念，运行版本一律读 `__APP_VERSION__`。
 
 ### 4.2 changelog 数据文件（Phase A）
@@ -144,7 +144,7 @@ function shouldShowReleaseNotes(running: string, lastSeen: string | null): boole
 ## 6. 分阶段实施
 
 - **Phase A：真值源统一 + 数据外置 + 首访不弹**（纯前端，无新环境变量）
-  改动：`changelog.json`（新）、`vite.config.ts`、`versionStore.ts` 重写、`MainLayout.tsx`、`UpdateModal.tsx` 精简、global.d.ts、单测 ×4。
+  改动：`changelog.json`（新）、`vite.config.ts`、`versionStore.ts` 重写（实施时更名 `updateStore.ts`）、`MainLayout.tsx`、`UpdateModal.tsx` 精简、`__APP_VERSION__` 声明并入 `updateStore.ts`、单测 ×4。
 - **Phase B：上游检测横幅**
   改动：`runtimeEnv.ts`（PUBLIC_ENV_KEYS）、新 `useUpdateCheck` hook + `UpdateBanner`、e2e ×1、部署文档补 `OKI_UPDATE_MANIFEST_URL` 说明（同步更新 deployment.md / configuration.md）。
 - **Phase C：发版防护与网络回退**

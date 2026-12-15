@@ -10,9 +10,9 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="License"/></a>
-  <img src="https://img.shields.io/badge/node-%3E%3D20-brightgreen" alt="Node.js >=20"/>
-  <img src="https://img.shields.io/badge/pnpm-%3E%3D9.15.4-blue" alt="pnpm >=9.15.4"/>
-  <img src="https://img.shields.io/badge/vite-%5E6.3.5-yellowgreen" alt="Vite"/>
+  <img src="https://img.shields.io/badge/node-%3E%3D22.19-brightgreen" alt="Node.js >=22.19"/>
+  <img src="https://img.shields.io/badge/pnpm-%3E%3D10-blue" alt="pnpm >=10"/>
+  <img src="https://img.shields.io/badge/vite-%5E6.4.6-yellowgreen" alt="Vite"/>
   <a href="https://github.com/Ouonnki/OuonnkiTV/stargazers"><img src="https://img.shields.io/github/stars/Ouonnki/OuonnkiTV?style=social" alt="GitHub stars"/></a>
 </p>
 

@@ -20,7 +20,7 @@
 #### Scenario: 批量导入混合有效性
 
 - **WHEN** 导入 3 个源，其中 1 个 URL 非法、1 个与既有源重复
-- **THEN** imported=1、skipped=2，errors 记录跳过原因
+- **THEN** imported=1、skipped=2，errors 仅记录无效源的跳过原因，重复源只计入 skipped
 
 ### Requirement: 单源校验规则
 

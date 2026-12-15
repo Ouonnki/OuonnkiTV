@@ -66,6 +66,11 @@
 - **WHEN** tag v2.2.0 而 changelog.json 最新条目为 2.1.0
 - **THEN** 校验脚本 exit 1，列出不一致项
 
+#### Scenario: 手动触发留空版本
+
+- **WHEN** 通过 workflow_dispatch 手动触发且 version 输入留空
+- **THEN** 仅校验 package.json 与 changelog.json 一致，不比较 tag 版本
+
 ### Requirement: 横幅遵循设计语言
 
 更新横幅 SHALL 按 design-language 规范渲染为内容列内与内容卡同缘的 Surface 卡片。

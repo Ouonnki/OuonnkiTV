@@ -20,7 +20,7 @@
 | React Hook Form + Zod | 7 / 4 | 表单验证 |
 | tmdb-ts | 2 | TMDB API 客户端 |
 | hls.js | 1 | HLS 流媒体支持 |
-| Vitest | 2 | 单元测试 |
+| Vitest | 4 | 单元测试 |
 
 **代理架构：**
 
@@ -32,7 +32,7 @@
 | Netlify | Serverless Function (`netlify/functions/proxy.ts`) |
 | Docker | Nginx + Node.js Express (`proxy-server.js`) |
 
-所有代理共享核心逻辑 `shared/proxy-core.js`。
+所有代理共享核心逻辑 `shared/proxy-core.js`（Cloudflare 入口 `functions/proxy.ts` 当前为内联副本，偏差与收敛计划见 `openspec/specs/proxy-architecture/spec.md`）。
 
 ---
 
@@ -43,24 +43,29 @@
 ```text
 OuonnkiTV/
 ├─ api/                        # Vercel Serverless Functions
-│  └─ proxy.ts
+│  ├─ proxy.ts
+│  └─ persistence.ts           # 服务端持久化入口（storage-status/auth/sync）
 ├─ functions/                  # Cloudflare Workers Functions
-│  └─ proxy.ts
+│  ├─ proxy.ts
+│  └─ api/[[path]].ts          # 持久化 catch-all 路由
 ├─ netlify/functions/          # Netlify Serverless Functions
-│  └─ proxy.ts
+│  ├─ proxy.ts
+│  └─ persistence.ts           # 服务端持久化入口
 ├─ shared/                     # 跨平台代理核心逻辑
 │  └─ proxy-core.js
 ├─ packages/
-│  └─ cms-core/                # @ouonnki/cms-core 内容管理核心包
-│     ├─ src/
-│     │  ├─ core/              # 搜索、聚合、解析、并发控制
-│     │  ├─ adapters/          # 网络适配器（fetch、proxy）
-│     │  ├─ m3u8/              # M3U8 流处理
-│     │  ├─ source/            # 视频源管理（导入、验证、存储）
-│     │  ├─ events/            # 事件系统
-│     │  ├─ types/             # 类型定义
-│     │  └─ utils/             # 工具函数
-│     └─ tsup.config.ts
+│  ├─ cms-core/                # @ouonnki/cms-core 内容管理核心包
+│  │  ├─ src/
+│  │  │  ├─ core/              # 搜索、聚合、解析、并发控制
+│  │  │  ├─ adapters/          # 网络适配器（fetch、proxy）
+│  │  │  ├─ m3u8/              # M3U8 流处理
+│  │  │  ├─ source/            # 视频源管理（导入、验证、存储）
+│  │  │  ├─ events/            # 事件系统
+│  │  │  ├─ types/             # 类型定义
+│  │  │  └─ utils/             # 工具函数
+│  │  └─ tsup.config.ts
+│  └─ persistence-core/        # @ouonnki/persistence-core 平台无关持久化核心
+│     └─ src/                  # auth/domain/http/platform/services/storage
 ├─ src/
 │  ├─ app/                     # 应用入口
 │  │  ├─ main.tsx              # 入口文件
@@ -69,24 +74,31 @@ OuonnkiTV/
 │  │  └─ styles/               # 全局样式
 │  ├─ features/                # 功能模块（Feature-Sliced Design）
 │  │  ├─ auth/                 # 认证守卫
+│  │  ├─ browse/               # TMDB 浏览与片单
 │  │  ├─ favorites/            # 收藏管理
 │  │  ├─ history/              # 观看历史
 │  │  ├─ home/                 # 首页
+│  │  ├─ live/                 # IPTV 直播
 │  │  ├─ media/                # 媒体详情
 │  │  ├─ player/               # 视频播放
 │  │  ├─ search/               # 搜索功能
 │  │  └─ settings/             # 设置管理
 │  ├─ shared/                  # 共享资源
+│  │  ├─ assets/               # 静态资产
+│  │  ├─ backup/               # 个人数据导出
 │  │  ├─ components/           # 通用组件
 │  │  │  ├─ ui/                # shadcn/ui 基础组件
 │  │  │  ├─ icons/             # 图标组件
 │  │  │  ├─ theme/             # 主题组件
 │  │  │  └─ common/            # 业务通用组件
 │  │  ├─ config/               # 应用配置
+│  │  ├─ constants/            # 常量（国家、榜单等）
 │  │  ├─ hooks/                # 通用 Hooks
 │  │  ├─ lib/                  # 工具库（缓存、代理、路由等）
 │  │  ├─ store/                # Zustand Store
+│  │  ├─ sync/                 # Local-first 云同步客户端
 │  │  └─ types/                # 全局类型定义
+│  ├─ offline/                 # PWA 离线启动（sw.js、shell.html）
 │  └─ middleware/               # Vite 开发代理
 │     └─ proxy.dev.ts
 ├─ public/                     # 静态资源
@@ -237,8 +249,8 @@ pnpm --filter @ouonnki/cms-core build
 
 ```bash
 # 环境要求
-# Node.js >= 20.0.0
-# pnpm >= 9.15.4
+# Node.js >= 22.19.0（jsdom 传递依赖 undici 要求，CI 与 Docker 镜像均用 Node 22）
+# pnpm >= 10（corepack 按 packageManager 字段安装 pnpm@10.15.1）
 
 # 安装依赖
 pnpm install

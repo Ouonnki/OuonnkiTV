@@ -54,8 +54,8 @@ Docker 镜像在容器启动时读取该变量；Vercel、Cloudflare Pages、Net
 
 如果部署时未配置环境变量，可以在运行时手动配置：
 
-1. 进入 **设置** → **系统设置** → **系统行为**
-2. 在「TMDB API Token」输入框中粘贴 Token
+1. 进入 **设置** → **系统设置** → **TMDB 智能服务**
+2. 在「TMDB API Token」输入框中粘贴 Token（仅在未配置环境变量 Token 时显示）
 3. 开启「TMDB 智能模式」开关
 
 此方式无需重新构建，Token 保存在浏览器本地存储中。

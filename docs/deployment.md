@@ -116,7 +116,7 @@ Docker 部署支持服务端持久化：收藏、观看历史、搜索历史、�
 提供 Docker Hub 和 GitHub Container Registry 两个镜像源：
 
 ```bash
-# Docker Hub（推荐国内用户，替换为当前官方发布账号）
+# Docker Hub（推荐国内用户）
 docker pull archiewang0307/ouonnkitv:latest
 docker run -d --name ouonnkitv -p 3000:80 \
   -e 'OKI_INITIAL_VIDEO_SOURCES=[{"name":"示例源","url":"https://api.example.com","isEnabled":true}]' \
@@ -134,11 +134,14 @@ docker run -d --name ouonnkitv -p 3000:80 \
 
 **可用镜像标签：**
 
-| 标签           | 说明                      |
-| -------------- | ------------------------- |
-| `latest`       | main 分支最新构建         |
-| `main`         | main 分支每次推送自动生成 |
-| `main-abc1234` | 带 7 位提交哈希的精确标签 |
+| 标签             | 说明                            |
+| ---------------- | ------------------------------- |
+| `X.Y.Z`（如 2.6.0） | 对应版本 tag 的构建          |
+| `X.Y`（如 2.6）   | 同一小版本的最新 patch 构建   |
+| `latest`         | 最新版本 tag 的构建             |
+| `sha-abc1234`    | 带 7 位提交哈希的精确标签       |
+
+镜像仅在推送 `v*.*.*` 版本 tag 时构建（见 `.github/workflows/ci-cd.yml`），不随 main 分支推送生成标签。
 
 预构建镜像支持全部 `OKI_*` 环境变量。可用 `-e`、`--env-file` 或 Compose 的 `environment` 传入；修改后必须删除并重建容器，不能只执行 `docker restart`。
 
@@ -280,8 +283,8 @@ Vercel、Cloudflare Pages、Netlify 均可选用 Upstash Redis。未配置时保
 
 **环境要求：**
 
-- Node.js >= 20.0.0
-- pnpm >= 9.15.4
+- Node.js >= 22.19.0
+- pnpm >= 10
 
 **启动步骤：**
 
@@ -324,8 +327,7 @@ Vercel 的 Git 自动部署默认关闭，生产环境只随发版更新：
 **Docker Compose 方式：**
 
 ```bash
-docker-compose pull
-docker-compose up -d
+docker-compose up -d --build
 ```
 
 **预构建镜像方式：**

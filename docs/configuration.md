@@ -1,6 +1,6 @@
 # 配置管理
 
-OuonnkiTV 支持通过环境变量预定义应用的默认配置。当用户点击 **设置** → **关于项目** → **配置操作** → **恢复默认配置** 时，应用将重置为这些预定义的默认值。
+OuonnkiTV 支持通过环境变量预定义应用的默认配置。当用户点击 **设置** → **个人配置** → **恢复默认** → **恢复默认配置** 时，应用将重置为这些预定义的默认值。
 
 ---
 
@@ -86,7 +86,7 @@ OKI_INITIAL_CONFIG='{"settings":{...},"videoSources":"https://example.com/source
 
 ### 操作指南
 
-1. **导出模版**：在应用中配置好理想状态，点击 **导出个人配置** → **导出为文本**
+1. **导出模版**：在应用中配置好理想状态，点击 **设置** → **个人配置** → **导出配置** → **复制文本**
 2. **设置变量**：将复制的 JSON 内容赋值给 `OKI_INITIAL_CONFIG` 环境变量
 3. **应用配置**：根据部署方式使变量生效
    - **Docker Compose**：`docker-compose up -d --force-recreate`
@@ -111,7 +111,7 @@ OKI_UPDATE_MANIFEST_URL=https://raw.githubusercontent.com/Ouonnki/OuonnkiTV/main
 
 - manifest 格式与仓库根的 `changelog.json` 一致，仅需 `releases[0].version` 字段即可工作
 - 目标地址需允许跨域访问（`raw.githubusercontent.com` 满足）
-- **Fork 部署建议置空**，或指向自己 fork 的 changelog.json，避免收到上游的更新提示
+- **Fork 部署**：建议置空该变量（Docker Compose 用 `-` 语法，显式置空可透传关闭检测），或指向自己 fork 的 changelog.json，避免收到上游的更新提示
 - 检测失败（超时 5 秒、网络错误、格式错误）静默处理，不影响任何本地功能
 
 ---
@@ -151,8 +151,8 @@ OKI_TMDB_IMAGE_BASE_URL=https://image.tmdb.org/t/p/
 
 如果未配置环境变量 Token，可以在运行时手动配置：
 
-1. 进入 **设置** → **系统设置** → **系统行为**
-2. 在「TMDB API Token」输入框中输入你的 Token
+1. 进入 **设置** → **系统设置** → **TMDB 智能服务**
+2. 在「TMDB API Token」输入框中输入你的 Token（仅在未配置环境变量 Token 时显示）
 3. （可选）在「TMDB API Base URL / TMDB 图片 Base URL」中填写自定义地址
 4. 开启「TMDB 智能模式」开关
 
