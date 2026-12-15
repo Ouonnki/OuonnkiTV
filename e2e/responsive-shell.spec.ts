@@ -1,4 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+
+import { expectNoDocumentOverflow } from './helpers'
 
 // 主壳层四个核心页面（CMS 模式、无数据时的确定性空状态）
 const CORE_PAGES = [
@@ -15,17 +17,6 @@ const SIDEBAR_ITEMS = [
   { name: '收藏夹', path: '/favorites', urlPattern: /\/favorites$/ },
   { name: '观看记录', path: '/history', urlPattern: /\/history$/ },
 ] as const
-
-async function expectNoDocumentOverflow(page: Page) {
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      ),
-    )
-    .toBe(0)
-}
 
 test('核心页面在各端渲染空状态且无横向溢出', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
