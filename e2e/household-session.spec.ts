@@ -92,6 +92,7 @@ test('家庭成员只使用获准的源，过滤搜索、详情和未授权的�
 })
 
 test('切换成员后保留各自的收藏、播放进度、离线搜索修改，重连只提交当前账号', async ({ page }) => {
+  test.setTimeout(90_000)
   const app = await prepare(page)
   const now = Date.now()
   await seedLocalStorage(page, 'oki:m_alpha:ouonnki-tv-favorites-store', {

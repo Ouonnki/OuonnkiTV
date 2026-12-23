@@ -156,7 +156,7 @@ export default function SearchHubView() {
         </motion.div>
 
         {/* 兼容模式下搜索历史徽标 */}
-        <AnimatePresence mode="popLayout">
+        <AnimatePresence>
           {!tmdbEnabled && !query && searchHistory.length > 0 && (
             <motion.div
               layout
