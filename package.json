@@ -1,7 +1,7 @@
 {
   "name": "ouonnkitv",
   "private": true,
-  "version": "2.6.0",
+  "version": "2.6.1",
   "homepage": "https://watch.ouonnki.com",
   "type": "module",
   "packageManager": "pnpm@10.15.1",
