@@ -84,6 +84,18 @@ it('备用源缺少当前集时保留原线路，不继续尝试第三个源', a
   expect(switchTo).not.toHaveBeenCalled()
 })
 
+it('失败后手动切集或恢复播放会移除旧错误', async () => {
+  load(0)
+  await fail()
+  expect(controls.phase).toBe('failed')
+  load(0, { ...original, index: 0 })
+  expect(controls.phase).toBeUndefined()
+  await fail()
+  expect(controls.phase).toBe('failed')
+  act(() => { video.dispatchEvent(new Event('playing')) })
+  expect(controls.phase).toBeUndefined()
+})
+
 it('用户切集时取消迟到的同集探测', async () => {
   let deliver!: (response: typeof detail) => void
   getDetail.mockImplementationOnce(() => new Promise(resolve => { deliver = resolve }))

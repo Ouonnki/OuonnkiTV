@@ -180,7 +180,8 @@ export function ImportSourceModal({
                 取消
               </Button>
               <Button type="submit" disabled={loading || !value.trim()}>
-                {loading && <Loader2 className="size-4 animate-spin" />}预览导入
+                {loading && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />}
+                预览导入
               </Button>
             </DialogFooter>
           </form>

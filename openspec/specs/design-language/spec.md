@@ -28,12 +28,17 @@
 
 ### Requirement: 禁止全出血直角元素
 
-界面 SHALL NOT 出现贴视口边、直角、无出血距的全出血元素；页面出血距为 8px（`px-2 pt-2` / `p-2 md:pl-1` / `gap-2`），卡片之间一律 8px。
+界面 SHALL NOT 出现贴视口边、直角、无出血距的全出血元素；页面出血距为 8px（`px-2 pt-2` / `p-2 md:pl-1` / `gap-2`），布局级卡片之间 8px；海报/缩略图网格等媒体卡片网格间距为 12px（`gap-3`）。
 
 #### Scenario: 新增提示条或工具条
 
 - **WHEN** 新增横幅、提示条等条状元素
 - **THEN** 作为圆角卡片放入内容列，与内容卡同左右缘，遵守 8px 间距节奏
+
+#### Scenario: 海报或缩略图网格间距
+
+- **WHEN** 新增海报、剧照等媒体卡片网格
+- **THEN** 网格间距用 12px（`gap-3`），与收藏、历史、搜索结果的既有网格一致；8px 节奏只约束布局级卡片与页面出血距
 
 ### Requirement: 导航栏下方左侧横带禁止全宽元素
 
@@ -48,10 +53,23 @@
 
 界面颜色 SHALL 使用主题 token（`main.css` 亮/暗双套 oklch 变量），禁止硬编码色值。层级：卡片底 `bg-sidebar`、页面背景 `bg-background`、主文字 `text-foreground`、次要文字 `text-muted-foreground`、链接/强调 `text-primary`、描边 `border-border`。文字强调用 token + `font-medium`，不用彩色字制造层级。
 
+业务色 token 同样只从 `main.css` 选取，完整清单见下方场景。
+
+#### Scenario: 新增或选用业务色 token
+
+- **WHEN** 需要历史分组徽标、来源徽标、观看状态、播放强调、评分/进度、浅底弱化文字、柔化底色/描边、渐变淡出或危险柔底
+- **THEN** 从既有 token 选取：`--badge-today/yesterday/earlier-{bg,fg}`、`--badge-source-{bg,fg}`、`--status-not-watched/watching/pending/completed`、`--accent-play(-foreground/-glow)`、`--rating`、`--progress-bar`、`--muted-foreground-strong`、`--background-soft`、`--border-soft`、`--background-fade-strong/soft`、`--destructive-soft`
+- **ELSE** 新增 token 时同时提供 `.dark` 值与 `@supports not (color: oklch(1 0 0))` 回退；半透明柔底用 `color-mix` 预混变量（Tailwind v4 下 token 的 `/NN` 透明度修饰符失效）
+
 #### Scenario: 新增文本元素
 
 - **WHEN** 新增文字或需要强调层级
 - **THEN** 从上述 token 选取，不写十六进制/oklch 字面量
+
+#### Scenario: 媒体遮罩上的文字与控件
+
+- **WHEN** 元素叠加在海报、视频或播放器画面上（背景由媒体内容决定）
+- **THEN** 允许使用固定的黑/白高对比色（如 `bg-black/68`、`text-white`、`border-white/70`）及深色媒体覆层状态色（如 `DetailHeroSection` 的无图深灰渐变、半透明深绿/红评级胶囊），不强制套主题 token——主题 token 无法保证在任意画面上达到对比度
 
 ### Requirement: 圆角与动效层级
 

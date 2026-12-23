@@ -15,6 +15,10 @@ const DEFAULT_RESULT: HealthResult = {
 /** 进度回调 */
 export type OnProgressCallback = (completed: number, total: number) => void
 
+/** Chromium 下 abort('timeout') 的 rejection 值是字符串 'timeout'，不是 AbortError */
+const isTimeoutError = (error: unknown) =>
+  String(error) === 'timeout' || (error instanceof Error && error.name === 'AbortError')
+
 /**
  * 视频源测速 — 按网络设置决定是否走代理，记录响应时间。
  * 不使用重试，测速需要反映真实首次响应时间。
@@ -49,7 +53,7 @@ async function checkVideoSource(source: VideoSource): Promise<HealthResult> {
     clearTimeout(timer)
     const latency = Math.round(performance.now() - startTime)
 
-    if ((error as Error).name === 'AbortError' || String(error) === 'timeout') {
+    if (isTimeoutError(error)) {
       return { status: 'timeout', latency, errorMessage: '请求超时', checkedAt: Date.now() }
     }
     return {
@@ -98,7 +102,7 @@ async function checkSubscriptionUrl(subscription: VideoSourceSubscription): Prom
   } catch (error) {
     clearTimeout(timer)
     const latency = Math.round(performance.now() - startTime)
-    if ((error as Error).name === 'AbortError') {
+    if (isTimeoutError(error)) {
       return { status: 'timeout', latency, errorMessage: '请求超时', checkedAt: Date.now() }
     }
     return {
@@ -133,6 +137,10 @@ async function checkSubscriptionUrlGet(
     }
   } catch (error) {
     clearTimeout(timer)
+    const latency = Math.round(performance.now() - startTime)
+    if (isTimeoutError(error)) {
+      return { status: 'timeout', latency, errorMessage: '请求超时', checkedAt: Date.now() }
+    }
     return {
       status: 'error',
       latency: null,

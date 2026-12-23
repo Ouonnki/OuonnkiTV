@@ -12,22 +12,22 @@ const STATUS_CONFIG = [
   {
     key: 'all',
     label: '全部',
-    dotClass: 'bg-zinc-400',
+    dotClass: 'bg-muted-foreground',
   },
   {
     key: FavoriteWatchStatus.NOT_WATCHED,
     label: '未观看',
-    dotClass: 'bg-sky-500',
+    dotClass: 'bg-status-not-watched',
   },
   {
     key: FavoriteWatchStatus.WATCHING,
     label: '正在看',
-    dotClass: 'bg-amber-500',
+    dotClass: 'bg-status-watching',
   },
   {
     key: FavoriteWatchStatus.COMPLETED,
     label: '已看完',
-    dotClass: 'bg-emerald-500',
+    dotClass: 'bg-status-completed',
   },
 ] as const
 
@@ -54,10 +54,10 @@ export function StatusTabs({ currentStatus, onStatusChange, stats }: StatusTabsP
           {count > 0 ? (
             <span
               className={cn(
-                'flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-medium',
+                'flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-xs leading-none font-medium',
                 isActive
                   ? 'bg-foreground text-background'
-                  : 'bg-muted-foreground/20 text-muted-foreground',
+                  : 'bg-border text-foreground dark:bg-accent',
               )}
             >
               {count}
@@ -76,8 +76,8 @@ export function StatusTabs({ currentStatus, onStatusChange, stats }: StatusTabsP
       onChange={onStatusChange}
       layoutId="favorites-status-tab-underline"
       listClassName="border-b border-transparent"
-      leftEdgeClassName="from-sidebar via-sidebar/72 to-transparent"
-      rightEdgeClassName="from-sidebar via-sidebar/72 to-transparent"
+      leftEdgeClassName="from-sidebar via-sidebar to-transparent"
+      rightEdgeClassName="from-sidebar via-sidebar to-transparent"
     />
   )
 }

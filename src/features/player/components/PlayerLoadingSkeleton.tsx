@@ -2,16 +2,29 @@ import { Skeleton } from '@/shared/components/ui/skeleton'
 
 interface PlayerLoadingSkeletonProps {
   mode?: 'tmdb' | 'cms'
+  /** 匹配/加载进度文案，叠加在 hero 骨架右上角 */
+  progressText?: string
 }
 
-export function PlayerLoadingSkeleton({ mode = 'tmdb' }: PlayerLoadingSkeletonProps) {
+export function PlayerLoadingSkeleton({ mode = 'tmdb', progressText }: PlayerLoadingSkeletonProps) {
   const isTmdbMode = mode === 'tmdb'
 
   return (
-    <div className="space-y-4 md:space-y-5">
+    <div className="space-y-2">
       {isTmdbMode && (
         <section className="relative overflow-hidden rounded-lg border border-border/60 bg-card/45">
-          <div className="absolute inset-0 bg-gradient-to-br from-zinc-500/10 via-transparent to-zinc-500/5" />
+          <div className="absolute inset-0 bg-gradient-to-br from-black/10 via-transparent to-black/5 dark:from-white/10 dark:to-white/5" />
+
+          {progressText && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="absolute top-3 right-3 z-20 flex max-w-[min(86vw,320px)] items-center gap-2 rounded-md border border-white/35 bg-black/68 px-3 py-2 text-xs text-white shadow-lg backdrop-blur-sm"
+            >
+              <span className="inline-flex size-3.5 shrink-0 animate-spin rounded-full border border-white/70 border-t-transparent motion-reduce:animate-none" />
+              <span className="truncate">{progressText}</span>
+            </div>
+          )}
 
           <div className="relative z-10 flex min-h-[235px] flex-col justify-end p-3.5 pt-14 sm:min-h-[280px] sm:p-4 sm:pt-16 md:min-h-[340px] md:p-6 md:pt-16 lg:min-h-[400px] lg:p-7 lg:pt-20">
             <Skeleton className="absolute top-2.5 left-2.5 h-8 w-20 rounded-full sm:top-3 sm:left-3 sm:h-9 sm:w-24" />
@@ -42,7 +55,7 @@ export function PlayerLoadingSkeleton({ mode = 'tmdb' }: PlayerLoadingSkeletonPr
         </section>
       )}
 
-      <section className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <section className="grid items-start gap-2 xl:grid-cols-[minmax(0,1fr)_360px]">
         <section className="overflow-hidden rounded-lg border border-border/60 bg-card">
           <Skeleton className="aspect-video min-h-[180px] w-full sm:h-[clamp(240px,56vw,74vh)] sm:min-h-[220px] sm:aspect-auto" />
         </section>

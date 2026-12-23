@@ -105,6 +105,56 @@ test('TMDB 模式：智能搜索返回结果', async ({ page }) => {
   await expect(page.getByRole('link', { name: /E2E 搜索结果/ }).first()).toBeVisible()
 })
 
+test('遥控器在详情分区内横移，无源时引导管理视频源而非反复匹配', async ({ page }) => {
+  await mockTmdbApi(page)
+  await enableTmdb(page)
+  await page.goto('/media/movie/1')
+  const overview = page.getByRole('tab', { name: '概览' })
+  await expect(overview).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.locator('html')).toHaveAttribute('data-tv-active', '')
+  await overview.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('tab', { name: '播放列表' })).toBeFocused()
+  await expect(page.getByRole('link', { name: '管理视频源' })).toHaveAttribute('href', '/settings/source')
+  await expect(page.getByRole('button', { name: '重新匹配' })).toHaveCount(0)
+  await page.keyboard.press('ArrowLeft')
+  await expect(overview).toBeFocused()
+})
+
+test('播放页详情鉴权失败后停止加载并提供设置入口', async ({ page }) => {
+  await mockTmdbApi(page)
+  await enableTmdb(page)
+  await page.route('**api.themoviedb.org/**', route => route.fulfill({
+    status: 401,
+    headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+    json: { status_code: 7, status_message: 'Invalid API key' },
+  }))
+  await page.goto('/play/movie/1')
+  await expect(page.getByText('请检查 TMDB 设置')).toBeVisible({ timeout: 15000 })
+  await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0)
+  await page.getByRole('link', { name: '前往系统设置' }).click()
+  await expect(page).toHaveURL(/settings\/system/)
+})
+
+test('首页键盘切换轮播后，焦点留在新影片的操作上', async ({ page }) => {
+  await mockTmdbApi(page)
+  await enableTmdb(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route('**/trending/**', route => route.fulfill({
+    headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+    json: tmdbList([tmdbItem(101, '第一部'), tmdbItem(102, '第二部'), tmdbItem(103, '第三部')]),
+  }))
+  await page.goto('/')
+  const active = page.locator('[data-slot="carousel"]').first().locator('[data-slot="carousel-item"]:not([inert])')
+  await expect(active.getByText('第一部', { exact: true }).filter({ visible: true })).toBeVisible()
+  const play = active.getByText('立即播放', { exact: true }).filter({ visible: true })
+  await play.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(active.getByText('第二部', { exact: true }).filter({ visible: true })).toBeVisible()
+  await expect(play).toBeFocused()
+})
+
 test('TMDB 模式：详情页收藏 → 收藏页可见', async ({ page }) => {
   await mockTmdbApi(page)
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
@@ -121,4 +171,22 @@ test('TMDB 模式：详情页收藏 → 收藏页可见', async ({ page }) => {
   await page.goto('/favorites')
   await expect(page.getByRole('link', { name: /E2E 详情影片/ }).first()).toBeVisible()
   await expect(page.getByRole('button', { name: /全部/ })).toContainText('1')
+})
+
+test('首页榜单请求失败时可重试，成功但没有内容时引导搜索', async ({ page }) => {
+  await mockTmdbApi(page)
+  await enableTmdb(page)
+  let offline = true
+  await page.route('**api.themoviedb.org/**', route => route.fulfill({
+    headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+    status: offline ? 503 : 200,
+    json: offline ? { status_code: 9, status_message: 'Service offline' } : tmdbList([]),
+  }))
+  await page.goto('/')
+  await expect(page.getByText('内容加载失败', { exact: true })).toBeVisible()
+  offline = false
+  await page.getByRole('button', { name: '重试', exact: true }).click()
+  await expect(page.getByText('暂无推荐影片', { exact: true })).toBeVisible()
+  await expect(page.getByText('内容加载失败', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '搜索影片' })).toHaveAttribute('href', '/search')
 })

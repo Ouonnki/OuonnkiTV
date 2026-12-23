@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { Clapperboard, ListVideo, RefreshCw } from 'lucide-react'
+import { Clapperboard, CloudOff, ListVideo, RefreshCw } from 'lucide-react'
+import { ContentState } from '@/shared/components/common/ContentState'
+import { VideoSourceEmpty } from '@/shared/components/common/VideoSourceEmpty'
 import { MediaPosterCard } from '@/shared/components/common'
 import { Button } from '@/shared/components/ui/button'
 import {
@@ -42,18 +44,7 @@ export default function SourceBrowserView() {
   }, [source?.id, categoryId, page])
 
   if (!active) return null
-  if (!source) {
-    return (
-      <div className="flex flex-col items-center gap-4 px-4 py-20 text-center">
-        <ListVideo className="text-muted-foreground size-10" />
-        <h1 className="text-lg font-semibold">暂无可用视频源</h1>
-        <p className="text-muted-foreground text-sm">添加或启用视频源后，就能在这里浏览影片。</p>
-        <Button asChild variant="outline">
-          <Link to="/settings/source">管理视频源</Link>
-        </Button>
-      </div>
-    )
-  }
+  if (!source) return <VideoSourceEmpty />
 
   const totalPages = pagination?.totalPages ?? 0
   const totalResults = pagination?.totalResults ?? 0
@@ -66,7 +57,7 @@ export default function SourceBrowserView() {
   if (location.pathname + location.search !== path) return <Navigate to={path} replace />
 
   return (
-    <div ref={container} className="space-y-5 px-1 py-2 sm:px-4 sm:py-3">
+    <div ref={container} className="space-y-5 py-2 sm:py-3">
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="shrink-0 text-lg font-semibold sm:text-xl">源浏览器</h1>
@@ -115,12 +106,11 @@ export default function SourceBrowserView() {
           ))}
         </div>
       ) : error ? (
-        <div className="flex flex-col items-center gap-4 py-16" role="alert">
-          <p className="text-muted-foreground text-sm">加载失败，请重试或切换视频源</p>
+        <ContentState icon={CloudOff} title="影片加载失败" description="请重试或切换视频源。" error>
           <Button variant="outline" onClick={retry}>
-            <RefreshCw /> 重试
+            <RefreshCw aria-hidden /> 重试
           </Button>
-        </div>
+        </ContentState>
       ) : (
         <>
           {items.length > 0 ? (
@@ -137,13 +127,9 @@ export default function SourceBrowserView() {
               ))}
             </div>
           ) : (
-            <div
-              role="status"
-              className="text-muted-foreground flex flex-col items-center gap-3 py-16"
-            >
-              <Clapperboard className="size-10" />
-              <p className="text-sm">{page > 1 ? '本页暂无影片' : '暂无影片'}</p>
-            </div>
+            <ContentState icon={Clapperboard} title={page > 1 ? '本页暂无影片' : '暂无影片'}>
+              {categoryId && <Button asChild variant="outline"><Link to={buildBrowsePath(source.id)}>查看全部影片</Link></Button>}
+            </ContentState>
           )}
           <BrowsePagination
             page={page}

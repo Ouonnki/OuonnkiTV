@@ -48,8 +48,8 @@ export default function SubscriptionSourceDetail({ source }: { source: VideoSour
       </div>
 
       <div className="mt-4 space-y-4">
-        <div className="bg-muted/30 space-y-3 rounded-lg p-4">
-          <div className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400">
+        <div className="space-y-3 rounded-lg bg-[var(--settings-muted-soft)] p-4">
+          <div className="text-muted-foreground flex items-center gap-2 text-sm">
             <Lock className="size-4" />
             <span>订阅源由远程 URL 管理，不可手动编辑或删除。</span>
           </div>

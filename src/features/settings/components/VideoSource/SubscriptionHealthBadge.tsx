@@ -6,13 +6,22 @@ interface SubscriptionHealthBadgeProps {
   subscriptionId: string
 }
 
+// /NN 与 color-mix 任意值类在本构建链均失效，半透明边/底改由 settings.css 预混变量提供
+const DESTRUCTIVE_BADGE =
+  'border-[var(--settings-destructive-border)] bg-[var(--settings-destructive-soft)] text-destructive'
+
+// 超时是暂态网络问题，用暖色 warning 与「不可达/异常」区分
+const WARNING_BADGE =
+  'border-[var(--settings-warning-border)] bg-[var(--settings-warning-soft)] text-[var(--settings-warning)]'
+
 const STATUS_COLORS: Record<HealthStatus, string> = {
   idle: '',
   testing: '',
-  online: 'border-emerald-500/30 text-emerald-600 dark:text-emerald-400',
-  offline: 'border-red-500/30 text-red-600 dark:text-red-400',
-  timeout: 'border-amber-500/30 text-amber-600 dark:text-amber-400',
-  error: 'border-red-500/30 text-red-600 dark:text-red-400',
+  online:
+    'border-[var(--settings-success-border)] bg-[var(--settings-success-soft)] text-[var(--settings-success)]',
+  offline: DESTRUCTIVE_BADGE,
+  timeout: WARNING_BADGE,
+  error: DESTRUCTIVE_BADGE,
 }
 
 const STATUS_LABELS: Record<HealthStatus, string> = {
@@ -24,16 +33,16 @@ const STATUS_LABELS: Record<HealthStatus, string> = {
   error: '异常',
 }
 
-export default function SubscriptionHealthBadge({
-  subscriptionId,
-}: SubscriptionHealthBadgeProps) {
+export default function SubscriptionHealthBadge({ subscriptionId }: SubscriptionHealthBadgeProps) {
   const healthKey = `subscription:${subscriptionId}`
   const result = useHealthStore(state => state.results[healthKey])
 
   if (!result || result.status === 'idle') return null
 
   if (result.status === 'testing') {
-    return <Loader2 className="text-muted-foreground size-3 shrink-0 animate-spin" />
+    return (
+      <Loader2 className="text-muted-foreground size-3 shrink-0 animate-spin motion-reduce:animate-none" />
+    )
   }
 
   return (

@@ -53,7 +53,7 @@ export function useTmdbPlayback({
   const shouldEnableTmdbPlayback = enabled && validTmdbId && Boolean(mediaType)
   const tmdbType = mediaType || 'movie'
 
-  const { detail, loading, error } = useTmdbDetail<TmdbMovieDetail | TmdbTvDetail>(
+  const { detail, loading, error, refetch } = useTmdbDetail<TmdbMovieDetail | TmdbTvDetail>(
     shouldEnableTmdbPlayback ? tmdbId : undefined,
     tmdbType,
   )
@@ -154,6 +154,7 @@ export function useTmdbPlayback({
     tmdbRichDetail: richDetail,
     tmdbLoading: loading,
     tmdbError: error,
+    retryDetail: refetch,
     playlist,
     recommendations,
     seasonOptions,

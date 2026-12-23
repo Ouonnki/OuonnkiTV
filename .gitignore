@@ -50,3 +50,8 @@ test-results/
 .netlify/
 .dev.vars*
 .env*
+
+# 设计审查截图（体积大，本地留证不入库）
+docs/assets/design-review-*/
+# 一次性审查报告（已过时，本地留证不入库）
+docs/design-review-fix-report-*.md

@@ -48,6 +48,25 @@ const item: TmdbMediaItem = {
   originCountry: [],
 }
 
+describe('featured carousel accessibility', () => {
+  it('leaves only the active slide interactive and renders a pause control', () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(FeaturedCarousel, { items: [item, { ...item, id: 2, title: '测试影片 2' }] }),
+      ),
+    )
+    const container = document.createElement('div')
+    container.innerHTML = html
+    const slides = container.querySelectorAll('[data-slot="carousel-item"]')
+    expect(slides).toHaveLength(2)
+    expect(slides[0].hasAttribute('inert')).toBe(false)
+    expect(slides[1].hasAttribute('inert')).toBe(true)
+    expect(container.querySelector('button[aria-label="暂停轮播"]')).not.toBeNull()
+  })
+})
+
 describe('featured continue-watching labels', () => {
   it('only replaces the label at the breakpoint where its progress is visible', () => {
     const html = renderToStaticMarkup(

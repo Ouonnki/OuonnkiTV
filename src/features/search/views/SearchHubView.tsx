@@ -66,7 +66,7 @@ export default function SearchHubView() {
   }, [location.pathname, location.search, modeParam, defaultMode, navigate])
 
   // Trending Hook（仅 TMDB 模式可用时调用）
-  const { trending } = useTmdbNowPlaying()
+  const { trending, loading: tmdbLoading } = useTmdbNowPlaying(tmdbEnabled && mode === 'direct' && !query)
 
   // 动态更新页面标题
   useDocumentTitle(query ? `${query} - 搜索` : '搜索中心')
@@ -113,7 +113,7 @@ export default function SearchHubView() {
 
   return (
     <div
-      className={`flex flex-col gap-6 p-4 pb-8 transition-all duration-300 ${isDirectCentered ? 'min-h-[60vh] justify-center' : ''}`}
+      className={`flex flex-col gap-4 p-2 pb-8 motion-reduce:transition-none md:gap-6 md:p-4 md:pb-8 ${isDirectCentered ? 'min-h-[60vh] justify-center' : ''}`}
     >
       {/* 搜索区域 */}
       <motion.div
@@ -180,7 +180,7 @@ export default function SearchHubView() {
                 {searchHistory.map(item => (
                   <div
                     key={item.id}
-                    className="bg-secondary hover:bg-secondary/80 text-secondary-foreground group inline-flex items-center gap-1 rounded-full pr-1 pl-3 text-sm transition-colors"
+                    className="bg-secondary hover:bg-border dark:hover:bg-accent text-secondary-foreground group inline-flex items-center gap-1 rounded-full pr-1 pl-3 text-sm transition-colors"
                   >
                     <button type="button" className="focus-visible:ring-ring h-11 max-w-[10rem] truncate rounded-sm text-left outline-none focus-visible:ring-2 md:h-8" onClick={() => handleSearch(item.content)}>
                       {item.content}
@@ -201,7 +201,7 @@ export default function SearchHubView() {
             <SearchTrending
               trending={trending}
               onSearch={handleSearch}
-              isLoading={trending.length === 0}
+              isLoading={tmdbLoading.trending}
             />
           )}
         </AnimatePresence>

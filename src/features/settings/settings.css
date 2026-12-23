@@ -47,7 +47,19 @@
   --settings-nav-foreground: var(--foreground);
   --settings-nav-selected: var(--accent);
   --settings-success: #336149;
+  --settings-warning: #8a5a1c;
   --settings-quiet: oklch(0.556 0 0);
+  /* color-mix 任意值类在本构建链会被压成不透明，半透明底/边统一由手写 CSS 提供 */
+  --settings-destructive-soft: color-mix(in srgb, var(--destructive) 10%, transparent);
+  --settings-destructive-softer: color-mix(in srgb, var(--destructive) 8%, transparent);
+  --settings-destructive-border: color-mix(in srgb, var(--destructive) 30%, transparent);
+  --settings-success-soft: color-mix(in srgb, var(--settings-success) 10%, transparent);
+  --settings-success-border: color-mix(in srgb, var(--settings-success) 30%, transparent);
+  /* warning 柔底/描边用 rgb slash 字面量（旧内核也支持），不依赖 color-mix */
+  --settings-warning-soft: rgb(138 90 28 / 10%);
+  --settings-warning-border: rgb(138 90 28 / 30%);
+  --settings-muted-soft: color-mix(in srgb, var(--muted) 30%, transparent);
+  --settings-card-hover: color-mix(in srgb, var(--card) 45%, transparent);
   color-scheme: light;
 }
 
@@ -79,6 +91,9 @@
   --settings-nav-foreground: oklch(0.985 0 0);
   --settings-nav-selected: oklch(0.269 0 0);
   --settings-success: #94bb98;
+  --settings-warning: #e8b979;
+  --settings-warning-soft: rgb(232 185 121 / 10%);
+  --settings-warning-border: rgb(232 185 121 / 30%);
   --settings-quiet: #948b7d;
   color-scheme: dark;
 }
@@ -141,10 +156,12 @@
   background: var(--card);
 }
 
-.settings-canvas .settings-category {
-  transition:
-    background-color 120ms ease-out,
-    color 120ms ease-out;
+@media (prefers-reduced-motion: no-preference) {
+  .settings-canvas .settings-category {
+    transition:
+      background-color 120ms ease-out,
+      color 120ms ease-out;
+  }
 }
 
 .settings-canvas :is([data-slot='input'], [data-slot='select-trigger']) {

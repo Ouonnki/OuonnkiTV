@@ -47,8 +47,11 @@ async function fetchWithTimeout(
     clearTimeout(timeoutId)
     originalSignal?.removeEventListener('abort', cancel)
     if (originalSignal?.aborted) throw originalSignal.reason
-    if (retry > 0 && (timedOut || (error as Error).name !== 'AbortError')) {
-      console.warn(`请求失败，正在重试 (剩余${retry}次):`, error)
+    // 调用方主动取消（路由切换等）直接放行，不重试、不打日志。
+    if (!timedOut && (error as Error).name === 'AbortError') throw error
+    if (retry > 0) {
+      if (timedOut) console.warn(`请求超时，正在重试 (剩余${retry}次)`)
+      else console.warn(`请求失败，正在重试 (剩余${retry}次):`, error)
       return fetchWithTimeout(url, options, timeout, retry - 1)
     }
 

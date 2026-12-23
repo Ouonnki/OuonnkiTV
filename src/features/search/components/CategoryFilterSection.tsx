@@ -12,6 +12,7 @@ import {
   FilterSkeleton,
   ExpandToggle,
 } from './category-filter'
+import { EXCLUDED_COUNTRY_CODES } from '../constants'
 
 interface CategoryFilterSectionProps {
   /** 电影分类列表 */
@@ -52,25 +53,31 @@ export function CategoryFilterSection({
   // 控制更多筛选的展开/收起状态
   const [isExpanded, setIsExpanded] = useState(false)
 
+  // 过滤 TMDB 返回的无人居住领地与已撤销地区代码
+  const visibleCountries = countries.filter(
+    country => !EXCLUDED_COUNTRY_CODES.includes(country.iso_3166_1),
+  )
+
   // 如果正在加载，显示骨架屏
   if (isLoading) {
     return <FilterSkeleton />
   }
 
   return (
-    <div className={cn('space-y-3', className)}>
+    <div className={cn('space-y-2 md:space-y-3', className)}>
       {/* 基础筛选：媒体类型（始终显示） */}
       <MediaTypeFilter
         filterOptions={filterOptions}
         onFilterChange={onFilterChange}
       />
 
-      {/* 地区筛选 */}
-      <CountryFilter
-        countries={countries}
-        filterOptions={filterOptions}
-        onFilterChange={onFilterChange}
-      />
+      {visibleCountries.length > 0 && (
+        <CountryFilter
+          countries={visibleCountries}
+          filterOptions={filterOptions}
+          onFilterChange={onFilterChange}
+        />
+      )}
 
       {/* 展开后显示的更多筛选 */}
       <AnimatePresence>
@@ -80,15 +87,16 @@ export function CategoryFilterSection({
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2 }}
-            className="space-y-3 overflow-hidden"
+            className="space-y-2 overflow-hidden md:space-y-3"
           >
-            {/* 分类筛选 */}
-            <GenreFilter
-              movieGenres={movieGenres}
-              tvGenres={tvGenres}
-              filterOptions={filterOptions}
-              onFilterChange={onFilterChange}
-            />
+            {(movieGenres.length > 0 || tvGenres.length > 0) && (
+              <GenreFilter
+                movieGenres={movieGenres}
+                tvGenres={tvGenres}
+                filterOptions={filterOptions}
+                onFilterChange={onFilterChange}
+              />
+            )}
 
             {/* 年份筛选 */}
             <YearFilter

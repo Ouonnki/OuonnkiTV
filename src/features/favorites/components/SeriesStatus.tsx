@@ -14,7 +14,7 @@ export function SeriesStatus({ target }: { target: SeriesTarget }) {
       {target.watched && <p>已看至第 {target.watched} 集</p>}
       {needsSource ? (
         <NavLink
-          className="text-primary hover:underline"
+          className="text-primary inline-flex min-h-6 items-center rounded-sm py-1.5 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           to={
             target.tmdbId
               ? buildTmdbDetailPath('tv', target.tmdbId)

@@ -158,7 +158,8 @@ export function FavoritesGrid({
                       onClick={e => {
                         e.stopPropagation()
                       }}
-                      className="pointer-events-auto absolute top-2 left-2 z-10 size-8 rounded-md shadow-sm md:size-7"
+                      aria-label={[`${isSelected ? '取消选择' : '选择'} ${cardProps.title}`, cardProps.topRightLabel, cardProps.year].filter(Boolean).join(' · ')}
+                      className="pointer-events-auto absolute top-2 left-2 z-10 size-8 rounded-md border-muted-foreground bg-background dark:bg-background shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring md:size-7"
                     />
                   )}
 
@@ -169,8 +170,21 @@ export function FavoritesGrid({
                       selectionMode && '[&_a]:pointer-events-none',
                     )}
                   >
-                    <div onClick={selectionMode ? () => toggleItemSelection(item) : undefined}>
-                      <MediaPosterCard {...cardProps} />
+                    <div
+                      onClick={selectionMode ? () => toggleItemSelection(item) : undefined}
+                      onKeyDown={
+                        selectionMode
+                          ? event => {
+                              // 多选模式下链接的键盘激活改为切换选中，避免误跳详情页
+                              if (event.key === 'Enter' || event.key === ' ') {
+                                event.preventDefault()
+                                toggleItemSelection(item)
+                              }
+                            }
+                          : undefined
+                      }
+                    >
+                      <MediaPosterCard {...cardProps} selectionMode={selectionMode} />
                     </div>
                     {target && !selectionMode && <SeriesStatus target={target} />}
                   </div>
@@ -237,7 +251,7 @@ export function FavoritesGrid({
       >
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
-            <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
+            <AlertDialogMedia className="text-destructive">
               <Trash2 />
             </AlertDialogMedia>
             <AlertDialogTitle>确认删除</AlertDialogTitle>

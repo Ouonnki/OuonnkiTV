@@ -22,19 +22,14 @@ interface YearFilterProps {
 
 /**
  * 年份筛选组件
- * 移动端显示前5个年份 + 更多按钮，桌面端显示10个年份
+ * 移动端显示最近年份，其余年份保留在抽屉中
  */
 export function YearFilter({ years, filterOptions, onFilterChange }: YearFilterProps) {
   const [isYearDrawerOpen, setIsYearDrawerOpen] = useState(false)
 
-  // 移动端显示的年份（前5个）
-  const mobileYears = years.length > 0 ? years.slice(0, 5) : Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i)
-
-  // 桌面端显示的年份（前10个或全部）
-  const desktopYears = years.length > 0 ? years : Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i)
-
-  // 抽屉中显示的所有年份
-  const drawerYears = years.length > 0 ? years : Array.from({ length: 20 }, (_, i) => new Date().getFullYear() - i)
+  const drawerYears = years.length ? years : Array.from({ length: 20 }, (_, i) => new Date().getFullYear() - i)
+  const mobileYears = drawerYears.slice(0, 2)
+  const desktopYears = years.length ? years : drawerYears.slice(0, 10)
 
   // 计算更多按钮是否应显示选中状态
   const isMoreSelected =
@@ -42,31 +37,27 @@ export function YearFilter({ years, filterOptions, onFilterChange }: YearFilterP
 
   return (
     <>
-      {/* 移动端：前5个年份 + 更多按钮 */}
       <div className="md:hidden">
-        <div className="flex gap-3">
-          <span className="text-muted-foreground w-12 shrink-0 pt-1.5 text-sm font-medium">
-            年份
-          </span>
-          <div className="flex flex-1 flex-wrap gap-2">
+        <WrapFilterRow label="年份">
+          <FilterChip
+            label="全部"
+            isSelected={!filterOptions.releaseYear}
+            onClick={() => onFilterChange({ releaseYear: undefined })}
+          />
+          {mobileYears.map(year => (
             <FilterChip
-              label="全部"
-              isSelected={!filterOptions.releaseYear}
-              onClick={() => onFilterChange({ releaseYear: undefined })}
+              key={year}
+              label={String(year)}
+              isSelected={filterOptions.releaseYear === year}
+              onClick={() => onFilterChange({ releaseYear: year })}
             />
-            {mobileYears.map(year => (
-              <FilterChip
-                key={year}
-                label={String(year)}
-                isSelected={filterOptions.releaseYear === year}
-                onClick={() => onFilterChange({ releaseYear: year })}
-              />
-            ))}
+          ))}
+          {drawerYears.length > mobileYears.length && (
             <Drawer open={isYearDrawerOpen} onOpenChange={setIsYearDrawerOpen}>
               <DrawerTrigger asChild>
                 <div>
                   <MoreButton
-                    count={Math.max(0, (years.length > 5 ? years.length - 5 : 0) || 15)}
+                    count={drawerYears.length - mobileYears.length}
                     isSelected={isMoreSelected}
                   />
                 </div>
@@ -100,8 +91,8 @@ export function YearFilter({ years, filterOptions, onFilterChange }: YearFilterP
                 </div>
               </DrawerContent>
             </Drawer>
-          </div>
-        </div>
+          )}
+        </WrapFilterRow>
       </div>
 
       {/* 桌面端：前10个年份 */}
@@ -138,14 +129,14 @@ function MoreButton({ count, isSelected }: MoreButtonProps) {
   return (
     <button
       type="button"
-      className={`flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-sm font-medium transition-all ${
+      className={`flex shrink-0 items-center gap-1 rounded-full border px-2 py-1.5 text-sm font-medium outline-none transition-all motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring ${
         isSelected
           ? 'border-primary bg-primary text-primary-foreground'
-          : 'border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-primary'
+          : 'border-border bg-background text-muted-foreground hover:border-primary hover:text-primary'
       }`}
     >
       <span>更多</span>
-      <span className="text-xs opacity-70">({count})</span>
+      <span className="max-sm:sr-only text-xs">({count})</span>
       <ChevronRight className="size-3" />
     </button>
   )

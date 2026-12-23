@@ -73,8 +73,9 @@ export default function BackToTopButton({
 
   return (
     <div
+      data-back-to-top=""
       className={cn(
-        'pointer-events-none absolute right-4 bottom-6 z-40 md:right-6 md:bottom-8',
+        'pointer-events-none absolute right-4 bottom-6 z-20 md:right-6 md:bottom-8',
         className,
       )}
     >

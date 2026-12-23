@@ -31,12 +31,13 @@ export function SearchModeToggle({ mode, onChange, className }: SearchModeToggle
         <button
           key={value}
           type="button"
+          aria-pressed={mode === value}
           onClick={() => onChange(value)}
           className={cn(
-            'relative z-10 flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors',
+            'relative z-10 flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium outline-none transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring',
             mode === value
               ? 'text-primary'
-              : 'text-muted-foreground hover:text-primary/80',
+              : 'text-[var(--muted-foreground-strong)] hover:text-foreground',
           )}
         >
           <Icon className="size-4" />

@@ -17,7 +17,8 @@ import { ScrollArea } from '@/shared/components/ui/scroll-area'
 import { buildTmdbPlayPath } from '@/shared/lib/routes'
 import type { TmdbMediaType } from '@/shared/types/tmdb'
 import type { PlaylistMatchItem, SeasonSourceMatches, SourceBestMatch } from './playlistMatcher'
-import type { PlaylistMatchesProgress } from './usePlaylistMatches'
+import { NO_SOURCE_ERROR, type PlaylistMatchesProgress } from './usePlaylistMatches'
+import { VideoSourceEmpty } from '@/shared/components/common/VideoSourceEmpty'
 import { DetailStatePanel } from './DetailStatePanel'
 
 interface DetailPlaylistTabProps {
@@ -135,7 +136,7 @@ function ProgressPill({
   completedAt: number | null
 }) {
   const containerClass =
-    'inline-flex items-center gap-2 rounded-full border border-border/45 bg-background/70 px-3 py-1.5 text-xs text-foreground/85 backdrop-blur-sm'
+    'inline-flex items-center gap-2 rounded-full border border-border-soft bg-background-soft px-3 py-1.5 text-xs text-foreground backdrop-blur-sm'
 
   if (loading) {
     const currentSearch =
@@ -183,7 +184,7 @@ function ProgressPill({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
-      className={containerClass.replace('text-foreground/85', 'text-green-600')}
+      className="inline-flex items-center gap-2 rounded-full border border-border-soft bg-background-soft px-3 py-1.5 text-xs text-badge-today-fg backdrop-blur-sm dark:text-status-completed"
     >
       <Check className="size-4" />
       <span>匹配完成{durationText}</span>
@@ -217,7 +218,7 @@ function MatchRow({
   return (
     <div className={rowClass}>
       <div className="flex min-w-0 w-full gap-3 sm:w-auto sm:flex-1">
-        <div className={density === 'compact' ? 'border-border/40 bg-muted/30 size-12 shrink-0 overflow-hidden rounded-md border' : 'border-border/40 bg-muted/30 size-14 shrink-0 overflow-hidden rounded-md border'}>
+        <div className={density === 'compact' ? 'border-border-soft bg-muted size-12 shrink-0 overflow-hidden rounded-md border' : 'border-border-soft bg-muted size-14 shrink-0 overflow-hidden rounded-md border'}>
           {cover ? (
             <img src={cover} alt={title} className="h-full w-full object-cover" loading="lazy" />
           ) : (
@@ -248,14 +249,14 @@ function MatchRow({
           分数 {entry.score}
         </Badge>
         {playLink ? (
-          <Button asChild size="xs" className="h-7 shrink-0 rounded-full px-3">
+          <Button asChild size="xs" className="h-11 shrink-0 rounded-full px-3 md:h-9">
             <Link to={playLink}>
               <Play className="size-3.5" />
               立即播放
             </Link>
           </Button>
         ) : (
-          <Button size="xs" variant="outline" className="h-7 shrink-0 rounded-full px-3" disabled>
+          <Button size="xs" variant="outline" className="h-11 shrink-0 rounded-full px-3 md:h-9" disabled>
             不可播
           </Button>
         )}
@@ -281,7 +282,7 @@ function SourceMatchBlock({
   const useScrollArea = totalMatches > 6
 
   return (
-    <article className="space-y-3 rounded-lg border border-border/45 p-3 md:p-4">
+    <article className="space-y-3 rounded-lg border border-border-soft p-3 md:p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -294,7 +295,7 @@ function SourceMatchBlock({
 
         <Dialog>
           <DialogTrigger asChild>
-            <Button variant="ghost" size="xs" className="h-7 gap-1 rounded-full px-3" disabled={totalMatches === 0}>
+            <Button variant="ghost" size="xs" className="h-9 gap-1 rounded-full px-3" disabled={totalMatches === 0}>
               <List className="size-3.5" />
               全部（{totalMatches}）
             </Button>
@@ -312,7 +313,7 @@ function SourceMatchBlock({
             </DialogHeader>
 
             {isSingle && best ? (
-              <div className="rounded-lg border border-border/45 p-3">
+              <div className="rounded-lg border border-border-soft p-3">
                 <MatchRow
                   tmdbType={tmdbType}
                   tmdbId={tmdbId}
@@ -326,7 +327,7 @@ function SourceMatchBlock({
                   {best && (
                     <section className="space-y-2">
                       <p className="text-muted-foreground text-xs">最佳匹配</p>
-                      <div className="rounded-lg border border-border/45 p-3">
+                      <div className="rounded-lg border border-border-soft p-3">
                         <MatchRow
                           tmdbType={tmdbType}
                           tmdbId={tmdbId}
@@ -340,7 +341,7 @@ function SourceMatchBlock({
                   {sourceMatch.alternatives.length > 0 && (
                     <section className="space-y-2">
                       <p className="text-muted-foreground text-xs">其他匹配项</p>
-                      <ul className="divide-border/35 border-border/35 divide-y rounded-lg border">
+                      <ul className="divide-border-soft border-border-soft divide-y rounded-lg border">
                         {sourceMatch.alternatives.map(entry => (
                           <li key={`${sourceMatch.sourceCode}-${entry.item.vod_id}-alt-all`} className="p-3">
                             <MatchRow
@@ -362,7 +363,7 @@ function SourceMatchBlock({
                 {best && (
                   <section className="space-y-2">
                     <p className="text-muted-foreground text-xs">最佳匹配</p>
-                    <div className="rounded-lg border border-border/45 p-3">
+                    <div className="rounded-lg border border-border-soft p-3">
                       <MatchRow
                         tmdbType={tmdbType}
                         tmdbId={tmdbId}
@@ -376,7 +377,7 @@ function SourceMatchBlock({
                 {sourceMatch.alternatives.length > 0 && (
                   <section className="space-y-2">
                     <p className="text-muted-foreground text-xs">其他匹配项</p>
-                    <ul className="divide-border/35 border-border/35 divide-y rounded-lg border">
+                    <ul className="divide-border-soft border-border-soft divide-y rounded-lg border">
                       {sourceMatch.alternatives.map(entry => (
                         <li key={`${sourceMatch.sourceCode}-${entry.item.vod_id}-alt-all`} className="p-3">
                           <MatchRow
@@ -398,7 +399,7 @@ function SourceMatchBlock({
       </div>
 
       {best ? (
-        <div className="rounded-lg border border-border/45 p-3">
+        <div className="rounded-lg border border-border-soft p-3">
           <MatchRow
             tmdbType={tmdbType}
             tmdbId={tmdbId}
@@ -407,7 +408,7 @@ function SourceMatchBlock({
           />
         </div>
       ) : (
-        <div className="rounded-lg border border-dashed border-border/55 p-3">
+        <div className="rounded-lg border border-dashed border-border-soft p-3">
           <p className="text-muted-foreground text-sm">该源暂未筛选到可播放条目</p>
         </div>
       )}
@@ -436,14 +437,15 @@ function TvSeasonBlock({
       <button
         type="button"
         onClick={onToggle}
-        className="flex w-full items-center justify-between gap-3 rounded-lg border border-border/45 px-3 py-2 text-left"
+        aria-expanded={expanded}
+        className="flex w-full items-center justify-between gap-3 rounded-lg border border-border-soft px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <div className="flex min-w-0 items-center gap-2">
           <ChevronDown
             className={
               expanded
-                ? 'text-muted-foreground size-4 rotate-180 transition-transform'
-                : 'text-muted-foreground size-4 transition-transform'
+                ? 'text-muted-foreground size-4 rotate-180 transition-transform motion-reduce:transition-none'
+                : 'text-muted-foreground size-4 transition-transform motion-reduce:transition-none'
             }
           />
           <p className="line-clamp-1 text-sm font-semibold">
@@ -509,22 +511,25 @@ export function DetailPlaylistTab({
     return () => window.clearTimeout(timer)
   }, [completedAt])
 
-  const showPillInActionSlot = loading || showComplete
+  if (error === NO_SOURCE_ERROR) return <VideoSourceEmpty compact />
+
+  const showPillInActionSlot = loading || (showComplete && !error)
   const shouldShowNoMatchState =
     !error &&
     searched &&
     !loading &&
     (tmdbType === 'movie' ? movieMatchedSources.length === 0 : !hasTvMatchedSources)
+  // 错误/空态面板自身带「重新匹配」主操作，标题行按钮隐藏避免重复
+  const hideHeaderRetry = Boolean(error) || shouldShowNoMatchState
 
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h2 className="text-lg font-semibold">匹配结果</h2>
-          <p className="text-muted-foreground text-xs">
-            基于剧名在已启用的视频源中检索，并按标题相似度/年份/季信息计算最佳匹配。结果会增量显示。
-            {searchedKeyword ? ` 当前关键词：“${searchedKeyword}”。` : ''}
-          </p>
+          {searchedKeyword && (
+            <p className="text-muted-foreground text-xs wrap-anywhere">当前关键词：“{searchedKeyword}”</p>
+          )}
         </div>
 
         <div className="flex flex-col items-end gap-2">
@@ -547,7 +552,7 @@ export function DetailPlaylistTab({
                   completedAt={completedAt}
                 />
               </motion.div>
-            ) : (
+            ) : hideHeaderRetry ? null : (
               <motion.div
                 key="playlist-retry-button"
                 initial={{ opacity: 0, y: 6 }}
@@ -582,8 +587,7 @@ export function DetailPlaylistTab({
         <DetailStatePanel
           mode="error"
           compact
-          tag="匹配失败"
-          title="找不到匹配结果"
+          title="播放源匹配失败"
           description={error}
           primaryAction={{
             label: '重新匹配',
@@ -651,8 +655,7 @@ export function DetailPlaylistTab({
         <DetailStatePanel
           mode="empty"
           compact
-          tag="暂无可用播放项"
-          title="找不到匹配结果"
+          title="暂无可用播放项"
           description="当前已启用视频源中没有可播放条目。你可以重新匹配，或调整视频源后再试。"
           primaryAction={{
             label: '重新匹配',

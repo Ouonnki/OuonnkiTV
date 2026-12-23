@@ -23,6 +23,7 @@ export function BrowsePagination({ page, totalPages, empty, onChange }: BrowsePa
       <Button
         aria-label="上一页"
         variant="outline"
+        className="max-sm:min-h-11 max-sm:min-w-11"
         disabled={page === 1}
         onClick={() => onChange(page - 1)}
       >
@@ -48,16 +49,17 @@ export function BrowsePagination({ page, totalPages, empty, onChange }: BrowsePa
           enterKeyHint="go"
           defaultValue={page}
           onFocus={event => event.currentTarget.select()}
-          className="text-foreground w-16 [appearance:textfield] px-1 text-center [&::-webkit-inner-spin-button]:appearance-none"
+          className="text-foreground w-16 max-sm:min-h-11 [appearance:textfield] px-1 text-center [&::-webkit-inner-spin-button]:appearance-none"
         />
         {totalPages > 0 && <span>/ {totalPages}</span>}
-        <Button type="submit" variant="ghost" size="sm">
+        <Button type="submit" variant="ghost" size="sm" className="max-sm:min-h-11">
           跳转
         </Button>
       </form>
       <Button
         aria-label="下一页"
         variant="outline"
+        className="max-sm:min-h-11 max-sm:min-w-11"
         disabled={!hasNext}
         onClick={() => onChange(page + 1)}
       >

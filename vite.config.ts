@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import cascadeLayers from '@csstools/postcss-cascade-layers'
@@ -6,6 +6,23 @@ import path from 'node:path'
 import pkg from './package.json' with { type: 'json' }
 import { proxyMiddleware } from './src/middleware/proxy.dev'
 import { offlineShell } from './scripts/offline-shell'
+
+// 开发环境屏蔽 Vercel 分析组件：其 debug 脚本来自外网，被拦截时会在控制台刷连接错误
+const stubVercelAnalyticsInDev = (): Plugin => ({
+  name: 'stub-vercel-analytics-in-dev',
+  apply: 'serve',
+  enforce: 'pre',
+  resolveId(id) {
+    if (id === '@vercel/analytics/react' || id === '@vercel/speed-insights/react') {
+      return `\0virtual:${id}`
+    }
+  },
+  load(id) {
+    if (id.startsWith('\0virtual:@vercel/')) {
+      return 'export const Analytics = () => null\nexport const SpeedInsights = () => null'
+    }
+  },
+})
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -23,7 +40,7 @@ export default defineConfig({
       '@': path.resolve(process.cwd(), 'src'),
     },
   },
-  plugins: [react(), tailwindcss(), proxyMiddleware(), offlineShell()],
+  plugins: [stubVercelAnalyticsInDev(), react(), tailwindcss(), proxyMiddleware(), offlineShell()],
   build: {
     // 优化构建性能
     rollupOptions: {

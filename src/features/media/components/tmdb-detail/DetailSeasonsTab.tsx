@@ -18,8 +18,8 @@ export function DetailSeasonsTab({ tmdbType, seasons }: DetailSeasonsTabProps) {
       {seasons.length > 0 ? (
         <div className="grid gap-3 md:grid-cols-2">
           {seasons.map(season => (
-            <article key={season.id} className="border-border/40 flex gap-3 rounded-lg border p-3">
-              <div className="border-border/35 aspect-[2/3] w-20 shrink-0 overflow-hidden rounded-lg border bg-zinc-200/40 dark:bg-zinc-800/40">
+            <article key={season.id} className="border-border-soft flex gap-3 rounded-lg border p-3">
+              <div className="border-border-soft bg-muted aspect-[2/3] w-20 shrink-0 overflow-hidden rounded-lg border">
                 {season.poster_path ? (
                   <img
                     src={getPosterUrl(season.poster_path, 'w185')}

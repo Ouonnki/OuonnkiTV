@@ -105,7 +105,7 @@ export function PlayerInfoAndRecommendations({
                 )}
                 {rating && rating > 0 ? (
                   <Badge variant="outline" className="h-6 rounded-full px-2 text-[11px]">
-                    <Star className="size-3.5 text-amber-400" />
+                    <Star className="size-3.5 text-rating" />
                     {rating.toFixed(1)}
                   </Badge>
                 ) : null}
@@ -146,7 +146,7 @@ export function PlayerInfoAndRecommendations({
                 )}
                 {rating && rating > 0 ? (
                   <Badge variant="outline" className="px-2.5 text-xs">
-                    <Star className="size-3.5 text-amber-400" />
+                    <Star className="size-3.5 text-rating" />
                     {rating.toFixed(1)}
                   </Badge>
                 ) : null}

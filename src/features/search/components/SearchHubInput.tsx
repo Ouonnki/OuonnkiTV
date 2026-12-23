@@ -1,21 +1,16 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
-import { Search, X, History } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import { Input } from '@/shared/components/ui/input'
 import { Button } from '@/shared/components/ui/button'
 import { Popover, PopoverContent, PopoverAnchor } from '@/shared/components/ui/popover'
 import { ScrollArea } from '@/shared/components/ui/scroll-area'
-import { useSearchHistory, useSearchSuggestions } from '@/shared/hooks'
-import { SearchHistoryDeleteButton } from '@/shared/components/common/SearchHistoryDeleteButton'
 import { SearchSuggestions } from '@/shared/components/common/SearchSuggestions'
+import { useSearchDropdown } from '@/shared/hooks/useSearchDropdown'
 
 interface SearchHubInputProps {
-  /** Initial query from URL */
   initialQuery: string
-  /** Callback when search is triggered */
   onSearch: (query: string) => void
-  /** Callback when clear button is clicked */
   onClear?: () => void
-  /** 禁用搜索历史下拉（由外部渲染历史） */
+  /** 直连模式的历史记录在输入框下方单独展示。 */
   hideHistoryDropdown?: boolean
   className?: string
 }
@@ -24,183 +19,63 @@ export function SearchHubInput({
   initialQuery,
   onSearch,
   onClear,
-  hideHistoryDropdown = false,
+  hideHistoryDropdown,
   className,
 }: SearchHubInputProps) {
-  const [inputValue, setInputValue] = useState(initialQuery)
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false)
-
-  const inputRef = useRef<HTMLInputElement>(null)
-  const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const { searchHistory, removeSearchHistoryItem } = useSearchHistory()
-  const {
-    suggestions,
-    isLoading: suggestionsLoading,
-    fetchSuggestions,
-    clearSuggestions,
-  } = useSearchSuggestions(searchHistory)
-
-  // Sync with initialQuery prop (e.g. when URL changes)
-  useEffect(() => {
-    setInputValue(initialQuery)
-    clearSuggestions()
-  }, [initialQuery, clearSuggestions])
-
-  // Cleanup timeouts
-  useEffect(() => {
-    return () => {
-      if (blurTimeoutRef.current) {
-        clearTimeout(blurTimeoutRef.current)
-      }
-    }
-  }, [])
-
-  // Derived state for dropdown
-  const hasContent = inputValue.trim().length > 0
-  const hasHistory = searchHistory.length > 0
-  const hasSuggestions = suggestions.length > 0
-  const shouldShowDropdown =
-    isDropdownOpen && (hasContent ? hasSuggestions || suggestionsLoading : hasHistory && !hideHistoryDropdown)
-
-  const handleInteractiveItemKeyDown = (
-    event: React.KeyboardEvent<HTMLDivElement>,
-    action: () => void,
-  ) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return
-    event.preventDefault()
-    action()
-  }
-
-  const handleSearch = useCallback(
-    (searchQuery: string) => {
-      if (!searchQuery.trim()) return
-
-      setInputValue(searchQuery)
-      setIsDropdownOpen(false)
-      clearSuggestions()
-      onSearch(searchQuery)
-    },
-    [clearSuggestions, onSearch],
-  )
-
-  const handleInputChange = (value: string) => {
-    setInputValue(value)
-    setIsDropdownOpen(true)
-    if (value.trim()) {
-      fetchSuggestions(value)
-    } else {
-      clearSuggestions()
-    }
-  }
-
-  const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (event.nativeEvent.isComposing) return
-    if (event.key === 'Enter') {
-      handleSearch(inputValue)
-    }
-    if (event.key === 'Escape') {
-      clearSuggestions()
-      setIsDropdownOpen(false)
-      inputRef.current?.blur()
-    }
-  }
-
-  const handleFocus = () => {
-    if (blurTimeoutRef.current) {
-      clearTimeout(blurTimeoutRef.current)
-    }
-    setIsDropdownOpen(true)
-  }
-
-  const handleBlur = () => {
-    blurTimeoutRef.current = setTimeout(() => {
-      clearSuggestions()
-      setIsDropdownOpen(false)
-    }, 200)
-  }
-
-  const handleClear = () => {
-    setInputValue('')
-    clearSuggestions()
-    onClear?.()
-    inputRef.current?.focus()
-  }
+  const dropdown = useSearchDropdown(initialQuery, onSearch, hideHistoryDropdown)
+  const { value } = dropdown.inputProps
 
   return (
     <div
+      ref={dropdown.comboRef}
       className={`w-full max-w-3xl ${className ?? ''}`}
-      data-suggestions-open={shouldShowDropdown || undefined}
+      data-suggestions-open={dropdown.expanded || undefined}
+      onBlur={dropdown.onBlur}
     >
-      <Popover open={shouldShowDropdown}>
+      <Popover open={dropdown.expanded}>
         <PopoverAnchor asChild>
-          <div className="relative flex w-full">
-            <Search
-              className="text-muted-foreground absolute top-1/2 left-3 -translate-y-1/2"
-              size={18}
-            />
+          <div className="search-field relative flex w-full rounded-full">
+            <Search aria-hidden className="text-muted-foreground absolute top-1/2 left-3 -translate-y-1/2" size={18} />
             <Input
-              ref={inputRef}
+              ref={dropdown.inputRef}
+              {...dropdown.inputProps}
+              aria-label="搜索电影或剧集"
               placeholder="搜索电影、剧集..."
-              className="h-11 rounded-full rounded-r-none pr-8 pl-10 text-base focus-visible:ring-1"
-              value={inputValue}
-              onChange={e => handleInputChange(e.target.value)}
-              onKeyDown={handleKeyDown}
-              onFocus={handleFocus}
-              onBlur={handleBlur}
+              className="h-11 rounded-full rounded-r-none pr-12 pl-10 text-base focus-visible:ring-2"
             />
-            {inputValue.length > 0 && (
+            {value.length > 0 && (
               <button
                 type="button"
-                onClick={handleClear}
-                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-24 -translate-y-1/2 transition-colors"
+                aria-label="清除搜索词"
+                onClick={() => {
+                  dropdown.clear()
+                  onClear?.()
+                }}
+                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-1/2 right-20 flex size-11 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-2"
               >
                 <X size={16} />
               </button>
             )}
             <Button
-              disabled={inputValue.length === 0}
-              className="dark:bg-accent dark:hover:bg-accent/80 h-11 w-20 rounded-full rounded-l-none bg-gray-200 hover:bg-gray-300"
-              onClick={() => handleSearch(inputValue)}
+              disabled={!value.trim()}
+              aria-label="搜索"
+              className="h-11 w-20 rounded-full rounded-l-none bg-border hover:bg-accent"
+              onClick={() => dropdown.submit(value)}
             >
               <Search className="text-primary" size={20} />
             </Button>
           </div>
         </PopoverAnchor>
         <PopoverContent
+          ref={dropdown.popoverRef}
           className="w-[var(--radix-popover-trigger-width)] p-0"
           align="start"
           sideOffset={8}
-          onOpenAutoFocus={e => e.preventDefault()}
+          onOpenAutoFocus={event => event.preventDefault()}
         >
-          <div className="p-1">
-            <ScrollArea className="max-h-80 px-3">
-              {!hasContent ? (
-                // History
-                <div>
-                  <div className="text-muted-foreground px-3 py-2 text-xs font-medium">
-                    最近搜索
-                  </div>
-                  {searchHistory.map(item => (
-                    <div
-                      key={item.id}
-                      className="hover:bg-accent group flex cursor-pointer items-center rounded-lg px-3 py-2 transition-colors"
-                      onClick={() => handleSearch(item.content)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={e => handleInteractiveItemKeyDown(e, () => handleSearch(item.content))}
-                    >
-                      <History className="text-muted-foreground mr-3 size-4 shrink-0" />
-                      <span className="flex-1 truncate">{item.content}</span>
-                      <SearchHistoryDeleteButton content={item.content} onDelete={() => removeSearchHistoryItem(item.id)} />
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <SearchSuggestions items={suggestions} loading={suggestionsLoading} onSelect={handleSearch} />
-              )}
-            </ScrollArea>
-          </div>
+          <ScrollArea className="max-h-[min(20rem,var(--radix-popover-content-available-height))] px-3 py-1">
+            <SearchSuggestions {...dropdown.listProps} />
+          </ScrollArea>
         </PopoverContent>
       </Popover>
     </div>

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { MoreHorizontal, Play, Info } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { MoreHorizontal, Pause, Play, Info } from 'lucide-react'
 import Autoplay from 'embla-carousel-autoplay'
 import { NavLink, useNavigate } from 'react-router'
 
@@ -64,9 +64,29 @@ export function FeaturedCarousel({
   const navigate = useNavigate()
   const [api, setApi] = useState<CarouselApi>()
   const [activeIndex, setActiveIndex] = useState(0)
+  const pendingFocus = useRef<HTMLElement | null>(null)
   const isMobile = useIsMobile()
   const isTablet = useIsTablet()
   const viewingHistory = useViewingHistoryStore(state => state.viewingHistory)
+  // 用户暂停与系统减弱动效偏好共同决定是否启用自动轮播
+  const [isPlaying, setIsPlaying] = useState(true)
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
+
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const updatePreference = () => setPrefersReducedMotion(query.matches)
+
+    updatePreference()
+    // 旧内核 WebView 只支持 addListener
+    if (typeof query.addEventListener !== 'function') {
+      query.addListener(updatePreference)
+      return () => query.removeListener(updatePreference)
+    }
+    query.addEventListener('change', updatePreference)
+    return () => query.removeEventListener('change', updatePreference)
+  }, [])
+
+  const autoplayEnabled = !prefersReducedMotion && isPlaying
 
   const latestTmdbHistoryMap = useMemo(() => {
     const latestHistoryMap = new Map<string, ViewingHistoryItem>()
@@ -110,7 +130,20 @@ export function FeaturedCarousel({
     if (!api) return
 
     const onSelect = () => {
-      setActiveIndex(api.selectedScrollSnap())
+      const index = api.selectedScrollSnap()
+      const previous = api.slideNodes()[api.previousScrollSnap()]
+      // 切换前记住操作位置，等 React 解除新页的 inert 再转移焦点。
+      if (previous?.contains(document.activeElement)) {
+        const actions = (slide: HTMLElement) =>
+          Array.from(slide.querySelectorAll<HTMLElement>('[data-slot="button"]'))
+            .filter(button => button.getClientRects().length)
+        const before = actions(previous)
+        const after = actions(api.slideNodes()[index])
+        const position = before.findIndex(button => button === document.activeElement)
+        // 桌面的「查看详情」始终在末尾；有进度时最前面会多一个「继续观看」。
+        pendingFocus.current = after.at(position - before.length) ?? after[0]
+      }
+      setActiveIndex(index)
     }
 
     // 初始化时设置
@@ -121,6 +154,11 @@ export function FeaturedCarousel({
       api.off('select', onSelect)
     }
   }, [api])
+
+  useLayoutEffect(() => {
+    pendingFocus.current?.focus({ preventScroll: true })
+    pendingFocus.current = null
+  }, [activeIndex])
 
   // 骨架屏
   if (loading) {
@@ -167,6 +205,8 @@ export function FeaturedCarousel({
         }}
         plugins={[
           Autoplay({
+            // Embla 核心按 active 过滤插件：暂停或减弱动效时不初始化，也就没有鼠标移出/失焦自动恢复的路径
+            active: autoplayEnabled,
             delay: autoplayDelay,
             stopOnInteraction: false,
             stopOnMouseEnter: true,
@@ -210,25 +250,33 @@ export function FeaturedCarousel({
             const playNowLabel = continueWatchingPath ? '从头播放' : '立即播放'
 
             return (
-              <CarouselItem key={`${item.mediaType}-${item.id}`} className="h-fit rounded-lg">
+              <CarouselItem
+                key={`${item.mediaType}-${item.id}`}
+                // 非活动 slide 的按钮不可见，inert 同时移出焦点顺序与无障碍树
+                inert={!isActive}
+                className="h-fit rounded-lg"
+              >
                 <AspectRatio
                   ratio={getAspectRatio()}
-                  className="bg-muted overflow-hidden rounded-lg"
+                  className="overflow-hidden rounded-lg bg-gradient-to-br from-zinc-800 to-zinc-950"
                 >
-                  {/* 背景图片 */}
-                  <img
-                    className="h-full w-full rounded-lg object-cover object-center md:object-top-right"
-                    src={getBackdropUrl(item.backdropPath)}
-                    alt={item.title}
-                  />
+                  {item.backdropPath && (
+                    <img
+                      key={item.backdropPath}
+                      className="h-full w-full rounded-lg object-cover object-center md:object-top-right"
+                      src={getBackdropUrl(item.backdropPath)}
+                      alt=""
+                      onError={event => { event.currentTarget.hidden = true }}
+                    />
+                  )}
 
                   {/* 遮罩层 - 移动端/平板从下到上渐变 */}
                   <div
-                    className={`absolute inset-0 flex min-h-0 flex-col justify-end rounded-lg bg-gradient-to-t from-black/90 via-black/50 via-60% to-transparent px-6 pt-4 pb-6 transition-opacity duration-500 ease-out md:px-8 md:pb-8 lg:hidden ${isActive ? 'opacity-100' : 'opacity-0'} `}
+                    className={`absolute inset-0 flex min-h-0 flex-col justify-end rounded-lg bg-gradient-to-t from-black/90 via-black/50 via-60% to-transparent px-6 pt-4 pb-6 transition-opacity duration-500 ease-out motion-reduce:transition-none md:px-8 md:pb-8 lg:hidden ${isActive ? 'opacity-100' : 'opacity-0'} `}
                   >
                     {/* Logo图片或标题文字 - 移动端/平板 */}
                     <div
-                      className={`mb-3 flex shrink-0 items-end transition-all delay-100 duration-500 ease-out md:mb-4 ${isActive ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'} `}
+                      className={`mb-3 flex shrink-0 items-end transition-all delay-100 duration-500 ease-out motion-reduce:transition-none md:mb-4 ${isActive ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'} `}
                     >
                       {item.logoPath ? (
                         <img
@@ -237,26 +285,26 @@ export function FeaturedCarousel({
                           className="max-h-12 max-w-[180px] object-contain md:max-h-16 md:max-w-[240px]"
                         />
                       ) : (
-                        <h2 className="text-xl font-bold text-white md:text-2xl">{item.title}</h2>
+                        <h2 className="line-clamp-2 text-xl font-bold wrap-anywhere text-white md:text-2xl">{item.title}</h2>
                       )}
                     </div>
 
                     {/* 介绍 - 移动端/平板，使用min-h-0允许收缩 */}
                     <p
-                      className={`mb-2 line-clamp-2 min-h-0 shrink text-xs text-white/80 transition-all delay-150 duration-500 ease-out md:mb-4 md:line-clamp-3 md:max-w-md md:text-sm ${isActive ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'} `}
+                      className={`mb-2 line-clamp-2 min-h-0 shrink text-xs text-white/80 transition-all delay-150 duration-500 ease-out motion-reduce:transition-none md:mb-4 md:line-clamp-3 md:max-w-md md:text-sm ${isActive ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'} `}
                     >
                       {item.overview}
                     </p>
 
                     {/* 按钮组 - 移动端/平板 */}
                     <div
-                      className={`shrink-0 transition-all delay-200 duration-500 ease-out ${isActive ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'} `}
+                      className={`shrink-0 transition-all delay-200 duration-500 ease-out motion-reduce:transition-none ${isActive ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'} `}
                     >
                       {isMobile ? (
                         <div className="flex items-center gap-2">
                           <Button
                             size="sm"
-                            className="h-7 min-w-0 flex-1 gap-1 rounded-full bg-[#E50914] px-2.5 text-xs font-semibold text-white hover:bg-[#ca0812]"
+                            className="bg-accent-play text-accent-play-foreground hover:bg-[color-mix(in_oklab,var(--accent-play)_85%,black)] h-11 min-w-0 flex-1 gap-1.5 rounded-full px-3 text-sm font-semibold"
                             onClick={() => navigate(continueWatchingPath || playPath)}
                           >
                             <Play className="size-3.5 fill-current" />
@@ -269,7 +317,7 @@ export function FeaturedCarousel({
                                 <Button
                                   size="sm"
                                   variant="secondary"
-                                  className="h-7 shrink-0 gap-1 rounded-full bg-white/30 px-2.5 text-xs font-semibold text-white hover:bg-white/40"
+                                  className="h-11 shrink-0 gap-1.5 rounded-full bg-white/20 px-3 text-sm font-medium text-white hover:bg-white/30"
                                 >
                                   <MoreHorizontal className="size-3.5" />
                                   更多
@@ -290,7 +338,7 @@ export function FeaturedCarousel({
                             <Button
                               size="sm"
                               variant="secondary"
-                              className="h-7 shrink-0 gap-1 rounded-full bg-white/30 px-2.5 text-xs font-semibold text-white hover:bg-white/40"
+                              className="h-11 shrink-0 gap-1.5 rounded-full bg-white/20 px-3 text-sm font-medium text-white hover:bg-white/30"
                               onClick={() => navigate(detailPath)}
                             >
                               <Info className="size-3.5" />
@@ -304,10 +352,10 @@ export function FeaturedCarousel({
                             <Button
                               asChild
                               size="sm"
-                              className="group relative h-8 rounded-full gap-1.5 bg-[#E50914] px-3 font-semibold text-white hover:bg-[#ca0812] md:h-9 md:gap-2 md:px-4 md:text-sm"
+                              className="group bg-accent-play text-accent-play-foreground hover:bg-[color-mix(in_oklab,var(--accent-play)_85%,black)] relative h-8 rounded-full gap-1.5 px-3 font-semibold md:h-9 md:gap-2 md:px-4 md:text-sm"
                             >
                               <NavLink to={continueWatchingPath} className="relative inline-flex">
-                                <span className="inline-flex items-center gap-1.5 transition-opacity duration-200 md:group-hover:opacity-0 md:gap-2">
+                                <span className="inline-flex items-center gap-1.5 transition-opacity duration-200 motion-reduce:transition-none md:group-hover:opacity-0 md:gap-2">
                                   <Play className="size-3.5 fill-current md:size-4" />
                                   继续观看
                                   {continueWatchingLabel ? (
@@ -315,7 +363,7 @@ export function FeaturedCarousel({
                                   ) : null}
                                 </span>
                                 {continueWatchingProgressLabel ? (
-                                  <span className="pointer-events-none absolute inset-0 hidden items-center justify-center text-[11px] font-semibold opacity-0 transition-opacity duration-200 group-hover:opacity-100 md:flex">
+                                  <span className="pointer-events-none absolute inset-0 hidden items-center justify-center text-[11px] font-semibold opacity-0 transition-opacity duration-200 motion-reduce:transition-none group-hover:opacity-100 md:flex">
                                     {continueWatchingProgressLabel}
                                   </span>
                                 ) : null}
@@ -352,11 +400,11 @@ export function FeaturedCarousel({
 
                   {/* 遮罩层 - 桌面端Netflix风格从左到右渐变 */}
                   <div
-                    className={`absolute inset-0 hidden flex-col justify-end rounded-lg bg-gradient-to-r from-black/90 via-black/50 via-40% to-transparent px-16 pt-25 pb-16 transition-opacity duration-500 ease-out lg:flex ${isActive ? 'opacity-100' : 'opacity-0'} `}
+                    className={`absolute inset-0 hidden flex-col justify-end rounded-lg bg-gradient-to-r from-black/90 via-black/50 via-40% to-transparent px-16 pt-25 pb-16 transition-opacity duration-500 ease-out motion-reduce:transition-none lg:flex ${isActive ? 'opacity-100' : 'opacity-0'} `}
                   >
                     {/* Logo图片或标题文字 */}
                     <div
-                      className={`mb-8 flex h-35 items-end transition-all delay-100 duration-500 ease-out ${isActive ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'} `}
+                      className={`mb-8 flex h-35 items-end transition-all delay-100 duration-500 ease-out motion-reduce:transition-none ${isActive ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'} `}
                     >
                       {item.logoPath ? (
                         <img
@@ -365,7 +413,7 @@ export function FeaturedCarousel({
                           className="max-h-35 max-w-md object-contain xl:max-h-40 xl:max-w-lg"
                         />
                       ) : (
-                        <h2 className="text-2xl font-bold text-white md:text-4xl lg:text-5xl">
+                        <h2 className="line-clamp-2 max-w-3xl text-2xl font-bold wrap-anywhere text-white md:text-4xl lg:text-5xl">
                           {item.title}
                         </h2>
                       )}
@@ -373,29 +421,29 @@ export function FeaturedCarousel({
 
                     {/* 介绍 */}
                     <p
-                      className={`mb-5 line-clamp-3 max-w-xl text-[0.7rem] text-white/80 transition-all delay-150 duration-500 ease-out md:max-w-2xl md:text-base ${isActive ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'} `}
+                      className={`mb-5 line-clamp-3 max-w-xl text-[0.7rem] text-white/80 transition-all delay-150 duration-500 ease-out motion-reduce:transition-none md:max-w-2xl md:text-base ${isActive ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'} `}
                     >
                       {item.overview}
                     </p>
 
                     {/* 按钮组 */}
                     <div
-                      className={`flex gap-3 transition-all delay-200 duration-500 ease-out ${isActive ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'} `}
+                      className={`flex gap-3 transition-all delay-200 duration-500 ease-out motion-reduce:transition-none ${isActive ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'} `}
                     >
                       {continueWatchingPath ? (
                         <Button
                           asChild
                           size="lg"
-                          className="group relative rounded-full gap-2 bg-[#E50914] font-semibold text-white hover:bg-[#ca0812]"
+                          className="group bg-accent-play text-accent-play-foreground hover:bg-[color-mix(in_oklab,var(--accent-play)_85%,black)] relative rounded-full gap-2 font-semibold"
                         >
                           <NavLink to={continueWatchingPath} className="relative inline-flex">
-                            <span className="inline-flex items-center gap-2 transition-opacity duration-200 xl:group-hover:opacity-0">
+                            <span className="inline-flex items-center gap-2 transition-opacity duration-200 motion-reduce:transition-none xl:group-hover:opacity-0">
                               <Play className="size-5 fill-current" />
                               继续观看
                               {continueWatchingLabel ? <span>· {continueWatchingLabel}</span> : null}
                             </span>
                             {continueWatchingProgressLabel ? (
-                              <span className="pointer-events-none absolute inset-0 hidden items-center justify-center text-xs font-semibold opacity-0 transition-opacity duration-200 group-hover:opacity-100 xl:flex">
+                              <span className="pointer-events-none absolute inset-0 hidden items-center justify-center text-xs font-semibold opacity-0 transition-opacity duration-200 motion-reduce:transition-none group-hover:opacity-100 xl:flex">
                                 {continueWatchingProgressLabel}
                               </span>
                             ) : null}
@@ -430,6 +478,23 @@ export function FeaturedCarousel({
             )
           })}
         </CarouselContent>
+        {/* 显式暂停控制，满足自动轮播的可暂停要求；减弱动效时轮播本身不启动，无需按钮 */}
+        {!prefersReducedMotion && items.length > 1 && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon"
+            aria-label={isPlaying ? '暂停轮播' : '继续轮播'}
+            className="absolute top-2 right-2 z-10 size-11 rounded-full bg-transparent text-white before:absolute before:inset-1.5 before:rounded-full before:bg-black/55 hover:bg-transparent hover:before:bg-black/75 motion-reduce:transition-none [&_svg]:relative"
+            onClick={() => setIsPlaying(value => !value)}
+          >
+            {isPlaying ? (
+              <Pause className="size-4 fill-current" />
+            ) : (
+              <Play className="size-4 fill-current" />
+            )}
+          </Button>
+        )}
       </Carousel>
     </div>
   )

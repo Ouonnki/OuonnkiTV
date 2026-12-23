@@ -122,7 +122,7 @@ export function ContinueWatching() {
       <div className="px-1">
         <NavLink className="group/title inline-flex items-center gap-1" to="/continue-watching">
           <h2 className="text-primary text-xl font-semibold">继续观看</h2>
-          <ChevronRight className="text-primary/50 group-hover/title:text-primary size-5 transition-transform duration-200 group-hover/title:translate-x-1" />
+          <ChevronRight className="text-muted-foreground group-hover/title:text-primary size-5 transition-transform duration-200 group-hover/title:translate-x-1 motion-reduce:transition-none" />
         </NavLink>
       </div>
       {/* 滚动区域 */}
@@ -153,7 +153,8 @@ export function ContinueWatching() {
             <Button
               variant="outline"
               size="icon"
-              className="absolute top-1/2 -left-5 size-10 -translate-y-1/2 rounded-full md:size-12 dark:bg-zinc-800"
+              aria-label="向左滚动 · 继续观看"
+              className="absolute top-1/2 -left-5 size-10 -translate-y-1/2 rounded-full md:size-12 dark:bg-secondary"
               onClick={() => carouselApi?.scrollPrev()}
             >
               <ChevronLeft className="size-4 translate-x-1.5 md:size-6 md:translate-x-0.5" />
@@ -163,7 +164,8 @@ export function ContinueWatching() {
             <Button
               variant="outline"
               size="icon"
-              className="absolute top-1/2 -right-5 size-10 -translate-y-1/2 rounded-full md:size-12 dark:bg-zinc-800"
+              aria-label="向右滚动 · 继续观看"
+              className="absolute top-1/2 -right-5 size-10 -translate-y-1/2 rounded-full md:size-12 dark:bg-secondary"
               onClick={() => carouselApi?.scrollNext()}
             >
               <ChevronRight className="size-4 -translate-x-1.5 md:size-6 md:-translate-x-0.5" />

@@ -41,7 +41,10 @@ export default function PersonalConfig() {
 
   if (isMember()) {
     return (
-      <SettingsPageShell title="个人配置" description="当前使用家庭成员账号，授权来源由管理员维护。">
+      <SettingsPageShell
+        title="个人配置"
+        description="当前使用家庭成员账号，授权来源由管理员维护。"
+      >
         <DataSyncSection />
       </SettingsPageShell>
     )
@@ -132,7 +135,7 @@ export default function PersonalConfig() {
             <Button
               variant="outline"
               size="sm"
-              className="border-destructive/35 text-destructive hover:bg-destructive/10 hover:text-destructive dark:border-destructive/35 dark:hover:bg-destructive/10"
+              className="text-destructive hover:text-destructive border-[var(--settings-destructive-border)] hover:bg-[var(--settings-destructive-soft)]"
               onClick={() => setConfirmRestoreOpen(true)}
             >
               恢复默认配置

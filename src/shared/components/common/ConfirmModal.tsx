@@ -53,7 +53,7 @@ export const ConfirmModal = ({
     >
       <AlertDialogHeader>
         {isDestructive && (
-          <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20">
+          <AlertDialogMedia className="bg-[var(--destructive-soft)] text-destructive">
             <Trash2 />
           </AlertDialogMedia>
         )}

@@ -20,7 +20,7 @@ export function MediaTypeFilter({
 }: MediaTypeFilterProps) {
   return (
     <div className={cn('flex gap-3', className)}>
-      <span className="text-muted-foreground w-12 shrink-0 pt-1.5 text-sm font-medium">
+      <span className="text-muted-foreground w-8 shrink-0 pt-1.5 md:w-12 text-sm font-medium">
         类型
       </span>
       <div className="flex flex-1 flex-wrap gap-2">
@@ -54,12 +54,13 @@ export function FilterChip({ label, isSelected, onClick }: FilterChipProps) {
   return (
     <button
       type="button"
+      aria-pressed={isSelected}
       onClick={onClick}
       className={cn(
-        'shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium transition-all',
+        'shrink-0 rounded-full border px-2 py-1.5 md:px-3 text-sm font-medium outline-none transition-all motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring',
         isSelected
           ? 'border-primary bg-primary text-primary-foreground'
-          : 'border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-primary',
+          : 'border-border bg-background text-muted-foreground hover:border-primary hover:text-primary',
       )}
     >
       {label}

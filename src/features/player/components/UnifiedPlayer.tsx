@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { createPortal } from 'react-dom'
 import Artplayer from 'artplayer'
@@ -11,6 +11,8 @@ import { ChevronDown, X } from 'lucide-react'
 import { type DetailResult } from '@ouonnki/cms-core'
 import { createM3u8Processor, createHlsLoaderClass } from '@ouonnki/cms-core/m3u8'
 import { Button } from '@/shared/components/ui/button'
+import { VideoSourceEmpty } from '@/shared/components/common/VideoSourceEmpty'
+import { NO_SOURCE_ERROR, TmdbDetailFailure } from '@/features/media/components'
 import {
   Collapsible,
   CollapsibleContent,
@@ -552,7 +554,7 @@ export default function UnifiedPlayer() {
         throw new Error(response.error || '获取视频详情失败')
       } catch (fetchError) {
         if (!canCommit()) return
-        console.error('获取视频详情失败:', fetchError)
+        console.warn('获取视频详情失败:', fetchError)
         setLoadedDetail(null)
         setError(fetchError instanceof Error ? fetchError.message : '获取视频详情失败')
       } finally {
@@ -675,6 +677,50 @@ export default function UnifiedPlayer() {
 
   const playerRef = useRef<Artplayer | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  // 键盘用户无法操作 Artplayer 控件（均为 div），在容器上转发常用快捷键。
+  const handlePlayerKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
+    const art = playerRef.current
+    if (
+      !art ||
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.shiftKey
+    ) {
+      return
+    }
+
+    // 播放器内若有输入控件聚焦，不劫持按键。
+    if (
+      event.target instanceof HTMLElement &&
+      event.target.closest('input, textarea, select, [contenteditable="true"]')
+    ) {
+      return
+    }
+
+    // 点击过播放器后 Artplayer 自带热键生效（空格、方向键），交给它处理避免重复。
+    const artHotkeyActive = art.isFocus
+    const consume = () => {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+
+    switch (event.key) {
+      case 'Enter':
+        consume()
+        if (!event.repeat) art.toggle()
+        return
+      case ' ':
+        if (artHotkeyActive) return
+        consume()
+        if (!event.repeat) art.toggle()
+        return
+      default:
+        return
+    }
+  }, [])
   const handleVolumeGestureChange = useCallback((volume: number) => {
     if (gestureVolumeTimerRef.current) {
       window.clearTimeout(gestureVolumeTimerRef.current)
@@ -866,6 +912,7 @@ export default function UnifiedPlayer() {
       syncMobileControlBar()
 
       if (art.video) {
+        // 单一键盘停靠点是外层 #player 容器（TV 导航也以它为锚点）；video 不再单独可 Tab。
         art.video.style.objectFit = 'contain'
         art.video.style.objectPosition = 'center center'
         art.video.style.background = '#000'
@@ -1423,6 +1470,14 @@ export default function UnifiedPlayer() {
     return sourceText ? `持续匹配中 ${progressText} · ${sourceText}` : `持续匹配中 ${progressText}`
   }, [tmdbPlayback.playlist.progress])
 
+  const loadingProgressText = isTmdbRoute
+    ? tmdbPlayback.playlist.loading
+      ? matchingNoticeText
+      : tmdbPlayback.tmdbLoading
+        ? '正在加载影视详情...'
+        : undefined
+    : undefined
+
   const shouldShowOverlayNotices =
     shouldShowMatchingNotice || shouldShowBetterSourceNotice || transientNotices.length > 0
 
@@ -1498,11 +1553,9 @@ export default function UnifiedPlayer() {
       : isNoMatch
         ? '找不到匹配播放源'
         : '视频暂时无法播放'
-    const tag = isRouteInvalid ? '路由校验失败' : isNoMatch ? '匹配结果为空' : '播放链路异常'
-    const primaryAction = {
-      label: '返回上一页',
-      onClick: () => navigate(-1),
-    }
+    const primaryAction = (window.history.state?.idx ?? 0) > 0
+      ? { label: '返回上一页', onClick: () => navigate(-1) }
+      : { label: '返回首页', to: '/' }
 
     const secondaryAction = isNoMatch
       ? detailLink
@@ -1534,7 +1587,6 @@ export default function UnifiedPlayer() {
       <PlayerErrorState
         title={title}
         description={message}
-        tag={tag}
         primaryAction={primaryAction}
         secondaryAction={secondaryAction}
       />
@@ -1546,7 +1598,6 @@ export default function UnifiedPlayer() {
       <PlayerErrorState
         title="TMDB 模式未启用"
         description="当前未开启 TMDB 智能模式，无法使用 TMDB 播放功能。请在设置中开启或返回首页。"
-        tag="模式不可用"
         primaryAction={{
           label: '返回首页',
           onClick: () => navigate('/'),
@@ -1561,10 +1612,16 @@ export default function UnifiedPlayer() {
   }
 
   if (shouldShowLoading || (!detail && !primaryError && resolvedSourceCode && resolvedVodId)) {
-    return <PlayerLoadingSkeleton mode={loadingMode} />
+    return <PlayerLoadingSkeleton mode={loadingMode} progressText={loadingProgressText} />
   }
 
   if (primaryError) {
+    if (tmdbPlayback.tmdbError && !routeError) {
+      return <TmdbDetailFailure error={tmdbPlayback.tmdbError} retry={tmdbPlayback.retryDetail} />
+    }
+    if (isTmdbRoute && !resolvedSourceCode && tmdbPlayback.playlist.error === NO_SOURCE_ERROR) {
+      return <VideoSourceEmpty />
+    }
     return renderErrorState(primaryError)
   }
 
@@ -1586,8 +1643,12 @@ export default function UnifiedPlayer() {
     )
   }
 
+  const showRecovery = !sourceSwitch.checking && (
+    recovery.phase === 'failed' || recovery.phase === 'unavailable' || recovery.phase === 'checking'
+  )
+
   return (
-    <div className="space-y-4 md:space-y-5">
+    <div className="space-y-2">
       {sourceSwitch.choice && (
         <SourceEpisodeDialog
           detail={sourceSwitch.choice.detail}
@@ -1611,23 +1672,24 @@ export default function UnifiedPlayer() {
         />
       )}
 
-      <section className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <section className="grid items-start gap-2 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-3">
-          {error && (
-            <div className="rounded-lg border border-red-400/35 bg-red-500/10 px-3 py-2 text-sm text-red-500">
-              {error}
-            </div>
-          )}
-
-          <section className="relative overflow-hidden rounded-lg border border-border/60 bg-black/95 shadow-lg">
+          <section data-recovery={showRecovery || undefined} className="group relative overflow-hidden rounded-lg border border-border/60 bg-black/95 shadow-lg data-[recovery=true]:[&_.art-loading]:hidden! data-[recovery=true]:[&_.art-bottom]:hidden!">
             <div
               id="player"
               data-tv-player=""
               tabIndex={0}
               role="region"
-              aria-label="播放或暂停"
+              aria-label="视频播放器"
+              aria-keyshortcuts="Enter Space"
+              onKeyDown={handlePlayerKeyDown}
               ref={containerRef}
-              className="aspect-video min-h-[180px] w-full bg-black sm:h-[clamp(240px,56vw,74vh)] sm:min-h-[220px] sm:aspect-auto [&_.art-video-player]:!h-full [&_.art-video-player]:!w-full [&_.artplayer-app]:!h-full [&_.artplayer-app]:!w-full [&_video]:!h-full [&_video]:!w-full"
+              className="aspect-video min-h-[180px] w-full bg-black outline-none sm:h-[clamp(240px,56vw,74vh)] sm:min-h-[220px] sm:aspect-auto [&_.art-video-player]:!h-full [&_.art-video-player]:!w-full [&_.artplayer-app]:!h-full [&_.artplayer-app]:!w-full [&_video]:!h-full [&_video]:!w-full"
+            />
+            {/* 焦点环由覆盖层绘制：Artplayer 子层会盖住容器自身的 inset ring */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-[70] rounded-lg ring-2 ring-inset ring-ring opacity-0 group-has-[#player:focus-visible]:opacity-100"
             />
             {seekPreviewOverlay &&
               (playerOverlayContainer
@@ -1635,7 +1697,7 @@ export default function UnifiedPlayer() {
                 : seekPreviewOverlay)}
             {volumeOverlay &&
               (playerOverlayContainer ? createPortal(volumeOverlay, playerOverlayContainer) : volumeOverlay)}
-            {shouldShowOverlayNotices && (
+            {!showRecovery && shouldShowOverlayNotices && (
               <div className="pointer-events-none absolute top-3 right-3 z-30 flex max-w-[min(92vw,420px)] flex-col items-end gap-2">
                 {shouldShowMatchingNotice && (
                   <div className="pointer-events-auto w-[min(86vw,320px)] overflow-hidden rounded-md border border-amber-300/35 bg-black/68 shadow-lg backdrop-blur-sm">
@@ -1666,7 +1728,7 @@ export default function UnifiedPlayer() {
                         </Button>
                         <button
                           type="button"
-                          className="text-white/70 transition-colors hover:text-white"
+                          className="-my-2 inline-flex min-h-11 min-w-6 items-center justify-center rounded-full p-1.5 text-white/70 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none sm:my-0 sm:min-h-6"
                           aria-label="关闭更优匹配提示"
                           onClick={dismissBetterSourceNotice}
                         >
@@ -1705,6 +1767,34 @@ export default function UnifiedPlayer() {
                 ))}
               </div>
             )}
+            {showRecovery && (
+              <div className="absolute inset-0 z-[130] overflow-y-auto bg-black text-white">
+                <div className="mx-auto flex h-full max-h-72 min-h-fit max-w-md flex-col items-center justify-center gap-3 px-4 py-3 text-center">
+                  <div role="status" className="space-y-1">
+                    <p className="text-sm font-semibold sm:text-base">
+                      {recovery.phase === 'checking' ? '正在确认备用源的剧集'
+                        : recovery.phase === 'unavailable' ? '未能确认同集，请手动换源' : '当前线路加载失败'}
+                    </p>
+                    {recovery.help && <p className="text-xs leading-5 text-white/80 sm:text-sm">{recovery.help}</p>}
+                  </div>
+                  <div className="flex flex-wrap justify-center gap-2 max-sm:[&>button]:min-h-11">
+                    {recovery.phase === 'checking' ? (
+                      <Button size="sm" variant="secondary" onClick={recovery.cancel}>取消</Button>
+                    ) : (
+                      <>
+                        <Button size="sm" className="bg-white text-black hover:bg-white/90 focus-visible:ring-white" onClick={recovery.retry}>重试当前线路</Button>
+                        {recovery.switchSource && (
+                          <Button size="sm" variant="secondary" onClick={recovery.switchSource}>换源续播</Button>
+                        )}
+                        {recovery.undo && (
+                          <Button size="sm" variant="secondary" onClick={recovery.undo}>撤回换源</Button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
             {sourceSwitch.checking && (
               <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50 backdrop-blur-[2px]">
                 <div className="flex items-center gap-2 rounded-full bg-black/55 px-3 py-1.5 text-sm text-white">
@@ -1732,28 +1822,14 @@ export default function UnifiedPlayer() {
               episodeIndex={selectedEpisode}
               autoNext={playback.isAutoPlayEnabled}
             />
-            {recovery.phase && (
+            {recovery.phase && !showRecovery && !sourceSwitch.checking && (
               <div role="status" className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-muted-foreground">{{
-                  retrying: '播放中断，正在重试当前线路',
-                  failed: '当前线路加载失败',
-                  checking: '正在确认备用源的剧集',
-                  switched: '已切换到同集备用源',
-                  unavailable: '未能确认同集，请手动换源',
-                  restored: '已回到原线路',
-                }[recovery.phase]}</span>
-                {recovery.help && <span>{recovery.help}</span>}
-                {recovery.switchSource && (
-                  <Button size="sm" onClick={recovery.switchSource}>换源续播</Button>
-                )}
+                <span className="text-muted-foreground">
+                  {recovery.phase === 'retrying' ? '播放中断，正在重试当前线路'
+                    : recovery.phase === 'switched' ? '已切换到同集备用源' : '已回到原线路'}
+                </span>
                 {recovery.undo && (
                   <Button size="sm" variant="outline" onClick={recovery.undo}>撤回换源</Button>
-                )}
-                {(recovery.phase === 'failed' || recovery.phase === 'unavailable') && (
-                  <Button size="sm" variant="outline" onClick={recovery.retry}>重试当前线路</Button>
-                )}
-                {recovery.phase === 'checking' && (
-                  <Button size="sm" variant="ghost" onClick={recovery.cancel}>取消</Button>
                 )}
               </div>
             )}
@@ -1796,7 +1872,7 @@ export default function UnifiedPlayer() {
                     type="button"
                     aria-label="展开或收起换源面板"
                     data-tv-panel="sources"
-                    className="flex min-w-0 w-full items-center justify-between gap-2 px-3 py-3 text-sm font-semibold md:px-4"
+                    className="flex min-w-0 w-full items-center justify-between gap-2 px-3 py-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none md:px-4"
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="truncate">换源</span>
@@ -1848,7 +1924,7 @@ export default function UnifiedPlayer() {
                   <button
                     type="button"
                     aria-label="展开或收起选季面板"
-                    className="flex min-w-0 w-full items-center justify-between gap-2 px-3 py-3 text-sm font-semibold md:px-4"
+                    className="flex min-w-0 w-full items-center justify-between gap-2 px-3 py-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none md:px-4"
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="truncate">选季</span>
@@ -1900,7 +1976,7 @@ export default function UnifiedPlayer() {
                       type="button"
                       aria-label="展开或收起选集面板"
                       data-tv-panel="episodes"
-                      className="flex min-w-0 w-full items-center justify-between gap-2 px-3 py-3 text-sm font-semibold md:px-4"
+                      className="flex min-w-0 w-full items-center justify-between gap-2 px-3 py-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none md:px-4"
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className="shrink-0">选集</span>

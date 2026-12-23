@@ -105,6 +105,28 @@ test('收藏页：编辑模式批量删除', async ({ page }) => {
   await expect(card(page, '批量删除丙')).toBeVisible()
 })
 
+test('编辑同名收藏时仍可识别来源和年份，回顶按钮不遮挡删除', async ({ page }) => {
+  const now = Date.now()
+  const items = Array.from({ length: 24 }, (_, index) => {
+    const item = cmsFavorite(String(index), '同名影片', 'not_watched', now - index)
+    item.media.sourceName = `片库${index}`
+    return item
+  })
+  await seedFavorites(page, items)
+  await page.goto('/favorites')
+  await page.getByRole('button', { name: '编辑', exact: true }).click()
+  await expect(page.getByText('片库0', { exact: true })).toBeVisible()
+  await expect(page.getByText('2026', { exact: true }).first()).toBeVisible()
+  await page.getByRole('checkbox', { name: /同名影片 · 片库0 · 2026/ }).click()
+  await page.locator('[data-main-scroll-area] [data-slot="scroll-area-viewport"]').first()
+    .evaluate(el => { el.scrollTop = el.scrollHeight })
+  const remove = page.getByRole('button', { name: '删除选中的 1 项' })
+  await expect(remove).toBeInViewport()
+  await expect(page.getByRole('button', { name: '回到顶部' })).toHaveCount(0)
+  await remove.click()
+  await expect(page.getByRole('alertdialog')).toBeVisible()
+})
+
 test('收藏页：排序控件按名称排序', async ({ page }) => {
   const now = Date.now()
   await seedFavorites(page, [

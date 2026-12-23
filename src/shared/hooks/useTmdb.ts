@@ -10,6 +10,20 @@ interface RecommendationSource {
   mediaType: TmdbMediaType
 }
 
+/** TMDB client 以普通 JSON 对象 reject（含 status_code/status_message），先序列化成可读文本 */
+export function formatTmdbError(err: unknown): string {
+  if (err instanceof Error) return err.message || 'Fetch detail failed'
+  if (typeof err === 'object' && err !== null) {
+    const { status_code, status_message } = err as { status_code?: number; status_message?: string }
+    // TMDB 用 34 表示 not found，转成 HTTP 语义让调用方统一匹配
+    const code = status_code === 34 ? 404 : status_code
+    const message = [code, status_message].filter(Boolean).join(' ')
+    if (message) return message
+  }
+  if (typeof err === 'string' && err.trim()) return err
+  return 'Fetch detail failed'
+}
+
 const EMPTY_RECOMMENDATION_SOURCES: RecommendationSource[] = []
 
 const buildRecommendationSourceKey = (source: RecommendationSource) => `${source.mediaType}:${source.id}`
@@ -97,7 +111,7 @@ export function useTmdbDiscover() {
 /**
  * 热映/热门 Hook
  */
-export function useTmdbNowPlaying() {
+export function useTmdbNowPlaying(enabled = true) {
   const movies = useTmdbStore(s => s.nowPlayingMovies)
   const tv = useTmdbStore(s => s.popularTv)
   const trending = useTmdbStore(s => s.trending)
@@ -107,10 +121,9 @@ export function useTmdbNowPlaying() {
   const fetchTrending = useTmdbStore(s => s.fetchTrending)
 
   useEffect(() => {
-    // 惰性加载，如果有数据暂不刷新，或者可以添加 forceRefresh 参数
-    if (movies.length === 0) fetchNowPlaying()
-    if (trending.length === 0) fetchTrending()
-  }, [fetchNowPlaying, fetchTrending, movies.length, trending.length])
+    // 热映列表由首页的 useTmdbMovieLists 加载，直连搜索不应额外请求 TMDB。
+    if (enabled && trending.length === 0) fetchTrending()
+  }, [enabled, fetchTrending, trending.length])
 
   return {
     movies,
@@ -315,7 +328,7 @@ export function useTmdbDetail<T extends TmdbMovieDetail | TmdbTvDetail>(
   language = useSettingStore.getState().system.tmdbLanguage,
 ) {
   const [detail, setDetail] = useState<T | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(Boolean(id))
   const [error, setError] = useState<string | null>(null)
 
   const fetchDetail = useCallback(async () => {
@@ -323,9 +336,8 @@ export function useTmdbDetail<T extends TmdbMovieDetail | TmdbTvDetail>(
 
     setLoading(true)
     setError(null)
-    const client = getTmdbClient()
-
     try {
+      const client = getTmdbClient()
       let data: unknown
       const movieAppendToResponse: AppendToResponseMovieKey[] = [
         'credits',
@@ -369,7 +381,8 @@ export function useTmdbDetail<T extends TmdbMovieDetail | TmdbTvDetail>(
 
       setDetail(fullDetail as T)
     } catch (err: unknown) {
-      setError((err as Error).message || 'Fetch detail failed')
+      setDetail(null)
+      setError(formatTmdbError(err))
     } finally {
       setLoading(false)
     }
@@ -392,10 +405,8 @@ export function useTmdbGenres() {
   const fetchGenres = useTmdbStore(s => s.fetchGenresAndCountries)
 
   useEffect(() => {
-    if (movieGenres.length === 0) {
-      fetchGenres()
-    }
-  }, [fetchGenres, movieGenres.length])
+    void fetchGenres()
+  }, [fetchGenres])
 
   const getGenreName = useCallback(
     (id: number) => {

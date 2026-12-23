@@ -46,13 +46,8 @@ import type { VideoApi } from '@/shared/types'
 import type { VideoSource } from '@ouonnki/cms-core'
 
 export default function VideoSource() {
-  const {
-    selectAllAPIs,
-    deselectAllAPIs,
-    videoAPIs,
-    getSelectedAPIs,
-    reorderVideoAPIs,
-  } = useApiStore()
+  const { selectAllAPIs, deselectAllAPIs, videoAPIs, getSelectedAPIs, reorderVideoAPIs } =
+    useApiStore()
 
   const { results } = useHealthStore()
   const hasResults = Object.keys(results).length > 0
@@ -305,7 +300,7 @@ export default function VideoSource() {
                 disabled={isTesting}
               >
                 {isTesting ? (
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
                 ) : (
                   <Activity className="size-3.5" />
                 )}
@@ -337,7 +332,10 @@ export default function VideoSource() {
       >
         {videoAPIs.length === 0 ? (
           <div className="bg-card border-border flex flex-col items-center rounded-lg border px-4 py-5 text-center">
-            <Database aria-hidden="true" className="text-muted-foreground/50 mb-3 size-8" />
+            <Database
+              aria-hidden="true"
+              className="mb-3 size-8 text-muted-foreground"
+            />
             <p className="text-sm font-medium">还没有视频源</p>
             <p className="text-muted-foreground mt-2 max-w-sm text-xs leading-5">
               添加一个视频源开始搜索，也可以在下方订阅远程源列表。

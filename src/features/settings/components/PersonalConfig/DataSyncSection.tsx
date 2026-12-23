@@ -74,10 +74,20 @@ export function DataSyncSection() {
       <SettingsSection
         title="数据同步"
         icon={<CloudUpload />}
-        action={<Badge variant="secondary">● 已连接</Badge>}
+        action={
+          <Badge variant="secondary">
+            <span aria-hidden="true">●</span> 已连接
+          </Badge>
+        }
       >
-        <SettingsItem title="当前账号" description={user?.role === 'member' ? user.username : '管理员'} />
-        <SettingsItem title="最后同步时间" description="收藏、观看历史、搜索历史、设置、视频源与订阅的最近一次成功上传。">
+        <SettingsItem
+          title="当前账号"
+          description={user?.role === 'member' ? user.username : '管理员'}
+        />
+        <SettingsItem
+          title="最后同步时间"
+          description="收藏、观看历史、搜索历史、设置、视频源与订阅的最近一次成功上传。"
+        >
           <span className="text-muted-foreground text-sm">{formatRelativeTime(lastSyncAt)}</span>
         </SettingsItem>
         <SettingsItem title="待同步" description="本地已修改、尚未上传到服务端的变更数。">
@@ -95,7 +105,10 @@ export function DataSyncSection() {
           </div>
         </SettingsItem>
         {(lastError || isConflict) && (
-          <SettingsItem title="最近错误" description={lastError ?? '检测到多设备修改冲突，请重试同步以合并最新数据。'}>
+          <SettingsItem
+            title="最近错误"
+            description={lastError ?? '检测到多设备修改冲突，请重试同步以合并最新数据。'}
+          >
             {isConflict && (
               <Button size="sm" onClick={retrySyncNow}>
                 <RefreshCw aria-hidden="true" className="size-4" />
@@ -104,8 +117,16 @@ export function DataSyncSection() {
             )}
           </SettingsItem>
         )}
-        <SettingsItem title="退出登录" description="退出后进入本机访客空间。重新登录原账号可继续同步尚未上传的记录。">
-          <Button size="sm" variant="outline" className="text-destructive" onClick={() => void syncLogout()}>
+        <SettingsItem
+          title="退出登录"
+          description="退出后进入本机访客空间。重新登录原账号可继续同步尚未上传的记录。"
+        >
+          <Button
+            size="sm"
+            variant="outline"
+            className="text-destructive"
+            onClick={() => void syncLogout()}
+          >
             <LogOut aria-hidden="true" className="size-4" />
             退出登录
           </Button>
@@ -119,7 +140,11 @@ export function DataSyncSection() {
     <SettingsSection
       title="数据同步"
       icon={<CloudUpload />}
-      action={<Badge variant="secondary">● 服务可用</Badge>}
+      action={
+        <Badge variant="secondary">
+          <span aria-hidden="true">●</span> 服务可用
+        </Badge>
+      }
     >
       <SettingsItem
         title="登录以同步数据"
@@ -148,8 +173,18 @@ export function DataSyncSection() {
               className="h-9 flex-1 basis-full sm:basis-auto"
               aria-label={username.trim() ? '账号密码' : '管理员密码'}
             />
-            <Button size="sm" onClick={() => void handleLogin()} disabled={isLoggingIn} className="shrink-0">
-              {isLoggingIn ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : null}
+            <Button
+              size="sm"
+              onClick={() => void handleLogin()}
+              disabled={isLoggingIn}
+              className="shrink-0"
+            >
+              {isLoggingIn ? (
+                <Loader2
+                  aria-hidden="true"
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                />
+              ) : null}
               登录
             </Button>
           </div>

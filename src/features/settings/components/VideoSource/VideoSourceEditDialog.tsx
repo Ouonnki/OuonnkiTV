@@ -165,7 +165,8 @@ export default function VideoSourceEditDialog({
                   {...register('name')}
                   placeholder="例如：视频源1"
                   className={cn(
-                    errors.name && 'border-destructive focus-visible:ring-destructive/30',
+                    errors.name &&
+                      'border-destructive focus-visible:ring-destructive',
                   )}
                 />
                 {errors.name && <p className="text-destructive text-sm">{errors.name.message}</p>}
@@ -180,7 +181,8 @@ export default function VideoSourceEditDialog({
                   {...register('url')}
                   placeholder="https://example.com/api"
                   className={cn(
-                    errors.url && 'border-destructive focus-visible:ring-destructive/30',
+                    errors.url &&
+                      'border-destructive focus-visible:ring-destructive',
                   )}
                 />
                 {errors.url && <p className="text-destructive text-sm">{errors.url.message}</p>}
@@ -212,7 +214,8 @@ export default function VideoSourceEditDialog({
                     {...register('timeout')}
                     placeholder="3000"
                     className={cn(
-                      errors.timeout && 'border-destructive focus-visible:ring-destructive/30',
+                      errors.timeout &&
+                        'border-destructive focus-visible:ring-destructive',
                     )}
                   />
                   {errors.timeout && (
@@ -227,7 +230,8 @@ export default function VideoSourceEditDialog({
                     {...register('retry')}
                     placeholder="3"
                     className={cn(
-                      errors.retry && 'border-destructive focus-visible:ring-destructive/30',
+                      errors.retry &&
+                        'border-destructive focus-visible:ring-destructive',
                     )}
                   />
                   {errors.retry && (
@@ -253,7 +257,7 @@ export default function VideoSourceEditDialog({
                 <CollapsibleTrigger asChild>
                   <button
                     type="button"
-                    className="text-muted-foreground hover:text-foreground flex w-full items-center gap-1 text-xs transition-colors"
+                    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex min-h-6 w-full items-center gap-1 rounded text-xs transition-colors outline-none focus-visible:ring-2 motion-reduce:transition-none"
                   >
                     <ChevronsUpDown className="size-3.5" />
                     高级选项
@@ -270,7 +274,8 @@ export default function VideoSourceEditDialog({
                         disabled={isRandomId}
                         className={cn(
                           'flex-1',
-                          errors.id && 'border-destructive focus-visible:ring-destructive/30',
+                          errors.id &&
+                            'border-destructive focus-visible:ring-destructive',
                         )}
                       />
                       <div className="flex shrink-0 items-center gap-1.5">
@@ -297,7 +302,8 @@ export default function VideoSourceEditDialog({
                       {...register('searchPath')}
                       placeholder="/api.php/provide/vod/?ac=videolist&wd="
                       className={cn(
-                        errors.searchPath && 'border-destructive focus-visible:ring-destructive/30',
+                        errors.searchPath &&
+                          'border-destructive focus-visible:ring-destructive',
                       )}
                     />
                     {errors.searchPath && (
@@ -312,7 +318,8 @@ export default function VideoSourceEditDialog({
                       {...register('detailPath')}
                       placeholder="/api.php/provide/vod/?ac=detail&ids="
                       className={cn(
-                        errors.detailPath && 'border-destructive focus-visible:ring-destructive/30',
+                        errors.detailPath &&
+                          'border-destructive focus-visible:ring-destructive',
                       )}
                     />
                     {errors.detailPath && (
@@ -329,7 +336,7 @@ export default function VideoSourceEditDialog({
               <Button
                 variant="ghost"
                 type="button"
-                className="mr-auto text-red-600 hover:text-red-500"
+                className="text-destructive mr-auto hover:opacity-80"
                 onClick={() => setConfirmDeleteOpen(true)}
               >
                 删除

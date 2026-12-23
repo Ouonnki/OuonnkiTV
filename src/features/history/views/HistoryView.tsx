@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
 import { toast } from 'sonner'
 import { SelectionToolbar } from '@/shared/components/common/SelectionToolbar'
+import { useDocumentTitle } from '@/shared/hooks'
 import { usePortalToSidebarInset } from '@/shared/hooks/usePortalToSidebarInset'
 import { useViewingHistoryStore } from '@/shared/store'
 import { useTmdbEnabled } from '@/shared/hooks/useTmdbMode'
@@ -16,6 +18,10 @@ export default function HistoryView() {
   const { viewingHistory, removeViewingHistoryItem, clearViewingHistory } = useViewingHistoryStore()
   const tmdbEnabled = useTmdbEnabled()
   const { SidebarInsetPortal } = usePortalToSidebarInset()
+  const location = useLocation()
+  // /continue-watching 是 /history 的别名路由，仅切换页面标题
+  const pageTitle = location.pathname === '/continue-watching' ? '继续观看' : '观看历史'
+  useDocumentTitle(pageTitle)
 
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set())
@@ -133,6 +139,7 @@ export default function HistoryView() {
         hasHistory={hasHistory}
         selectionMode={selectionMode}
         onToggleSelectionMode={toggleSelectionMode}
+        title={pageTitle}
       />
 
       <HistoryTimeline

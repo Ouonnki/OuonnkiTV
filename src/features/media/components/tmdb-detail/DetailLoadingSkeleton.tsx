@@ -2,9 +2,9 @@ import { Skeleton } from '@/shared/components/ui/skeleton'
 
 export function DetailLoadingSkeleton() {
   return (
-    <div className="space-y-0 [&_[data-slot=skeleton]]:bg-zinc-200 [&_[data-slot=skeleton]]:ring-1 [&_[data-slot=skeleton]]:ring-zinc-300/70 dark:[&_[data-slot=skeleton]]:bg-zinc-700/45 dark:[&_[data-slot=skeleton]]:ring-zinc-600/40">
-      <section className="relative overflow-hidden rounded-lg">
-        <Skeleton className="h-[420px] w-full sm:h-[460px] md:h-[620px]" />
+    <div role="status" aria-label="正在加载影视详情" className="space-y-0 motion-reduce:[&_[data-slot=skeleton]]:animate-none">
+      <section className="bg-muted relative overflow-hidden rounded-lg [&_[data-slot=skeleton]]:bg-border dark:[&_[data-slot=skeleton]]:bg-accent">
+        <div className="h-[420px] w-full sm:h-[460px] md:h-[620px]" />
         <div className="absolute inset-0 flex min-h-[420px] flex-col justify-end gap-5 p-4 sm:min-h-[460px] sm:p-5 md:min-h-[620px] md:gap-6 md:p-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col gap-4 md:max-w-2xl">
             <div className="space-y-3">
@@ -34,8 +34,8 @@ export function DetailLoadingSkeleton() {
               <Skeleton className="hidden h-4 w-[68%] md:block md:w-[68%]" />
             </div>
             <div className="flex gap-3">
-              <Skeleton className="h-9 w-28 rounded-md" />
-              <Skeleton className="h-9 w-28 rounded-md" />
+              <Skeleton className="h-11 w-28 rounded-full md:h-9" />
+              <Skeleton className="h-11 w-28 rounded-full md:h-9" />
             </div>
           </div>
 

@@ -24,7 +24,7 @@ interface GenreFilterProps {
 
 /**
  * 分类筛选组件（多选）
- * 移动端显示前8个分类 + 更多按钮，桌面端显示所有分类
+ * 移动端显示常用分类 + 更多按钮，桌面端显示所有分类
  */
 export function GenreFilter({
   movieGenres,
@@ -56,20 +56,18 @@ export function GenreFilter({
   // 判断是否没有选择任何分类
   const noGenreSelected = !filterOptions.genreIds || filterOptions.genreIds.length === 0
 
-  // 计算当前选中的其他分类数量
-  const selectedOtherGenresCount = (filterOptions.genreIds || []).filter(
-    id =>
-      !movieGenres.slice(0, 6).some(g => g.id === id) &&
-      !tvGenres.slice(0, 6).some(g => g.id === id),
-  ).length
+  const mobileGenres = allGenres.slice(0, 2)
+  const hasOtherSelection = filterOptions.genreIds?.some(
+    id => !mobileGenres.some(genre => genre.id === id),
+  )
 
   return (
     <>
-      {/* 移动端：前8个分类 + 更多按钮 */}
+      {/* 移动端：常用分类 + 更多按钮 */}
       <div className="md:hidden">
         <WrapFilterRow label="分类">
           <FilterChip label="全部" isSelected={noGenreSelected} onClick={handleClearGenres} />
-          {allGenres.slice(0, 8).map(genre => (
+          {mobileGenres.map(genre => (
             <FilterChip
               key={genre.id}
               label={genre.name}
@@ -77,13 +75,13 @@ export function GenreFilter({
               onClick={() => handleGenreToggle(genre.id)}
             />
           ))}
-          {allGenres.length > 8 && (
+          {allGenres.length > mobileGenres.length && (
             <Drawer open={isGenreDrawerOpen} onOpenChange={setIsGenreDrawerOpen}>
               <DrawerTrigger asChild>
                 <div>
                   <MoreButton
-                    count={allGenres.length - 8}
-                    isSelected={selectedOtherGenresCount > 0}
+                    count={allGenres.length - mobileGenres.length}
+                    isSelected={hasOtherSelection}
                   />
                 </div>
               </DrawerTrigger>
@@ -147,14 +145,14 @@ function MoreButton({ count, isSelected }: MoreButtonProps) {
   return (
     <button
       type="button"
-      className={`flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-sm font-medium transition-all ${
+      className={`flex shrink-0 items-center gap-1 rounded-full border px-2 py-1.5 text-sm font-medium outline-none transition-all motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring ${
         isSelected
           ? 'border-primary bg-primary text-primary-foreground'
-          : 'border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-primary'
+          : 'border-border bg-background text-muted-foreground hover:border-primary hover:text-primary'
       }`}
     >
       <span>更多</span>
-      <span className="text-xs opacity-70">({count})</span>
+      <span className="max-sm:sr-only text-xs">({count})</span>
       <ChevronRight className="size-3" />
     </button>
   )

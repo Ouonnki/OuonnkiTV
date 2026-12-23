@@ -9,9 +9,10 @@ import { useFavorites } from '../hooks/useFavorites'
 import { usePortalToSidebarInset } from '@/shared/hooks/usePortalToSidebarInset'
 import { useTmdbEnabled } from '@/shared/hooks/useTmdbMode'
 import { FavoriteWatchStatus } from '../types/favorites'
-import { NoResultIcon } from '@/shared/components/icons'
+import { Link } from 'react-router'
+import { ContentState } from '@/shared/components/common/ContentState'
 import { useSeriesUpdates, useWatching } from '@/features/history/hooks/useSeriesUpdates'
-import { RefreshCw } from 'lucide-react'
+import { Heart, RefreshCw } from 'lucide-react'
 import {
   DEFAULT_FAVORITE_SORT_VALUE,
   FAVORITE_SORT_OPTIONS,
@@ -139,7 +140,7 @@ export default function FavoritesView() {
   return (
     <div className={`min-h-full ${selectionMode ? 'pb-44 md:pb-24' : ''}`}>
       {/* 页面头部 */}
-      <header className="border-border bg-sidebar/80 sticky top-0 z-20 border-b backdrop-blur-md">
+      <header className="border-border bg-sidebar sticky top-0 z-20 border-b backdrop-blur-md">
         <div className="px-4 py-1.5 md:py-2">
           <div className="flex flex-wrap items-center gap-1.5 md:gap-2">
             <div className="min-w-0 flex-1">
@@ -174,28 +175,35 @@ export default function FavoritesView() {
 
       {/* 主内容区域 */}
       <main className="px-4 py-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <FavoritesSortControl value={activeSortValue} onChange={handleSortChange} />
-          {!selectionMode && displayFavorites.some(item => targets.has(item.id)) && (
-            <Button variant="outline" size="sm" disabled={refreshing} onClick={() => refresh(true)}>
-              <RefreshCw aria-hidden="true" className={refreshing ? 'size-4 animate-spin' : 'size-4'} />
-              {refreshing ? '检查中…' : '刷新在看'}
-            </Button>
-          )}
-        </div>
-        {!hasContent ? (
-          <div className="flex flex-col items-center justify-center py-32">
-            <NoResultIcon size={128} className="text-muted-foreground/30" />
-            <p className="text-muted-foreground mt-4 text-sm">
-              {activeTab === 'all'
-                ? '暂无收藏内容'
-                : activeTab === FavoriteWatchStatus.NOT_WATCHED
-                  ? '暂无未观看的内容'
-                  : activeTab === FavoriteWatchStatus.WATCHING
-                    ? '暂无正在看的内容'
-                    : '暂无已看完的内容'}
-            </p>
+        {hasContent && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <FavoritesSortControl value={activeSortValue} onChange={handleSortChange} />
+            {!selectionMode && displayFavorites.some(item => targets.has(item.id)) && (
+              <Button variant="outline" size="sm" disabled={refreshing} onClick={() => refresh(true)}>
+                <RefreshCw aria-hidden="true" className={refreshing ? 'size-4 animate-spin' : 'size-4'} />
+                {refreshing ? '检查中…' : '刷新在看'}
+              </Button>
+            )}
           </div>
+        )}
+        {!hasContent ? (
+          <ContentState
+            icon={Heart}
+            title={activeTab === 'all'
+              ? '暂无收藏内容'
+              : activeTab === FavoriteWatchStatus.NOT_WATCHED
+                ? '暂无未观看的内容'
+                : activeTab === FavoriteWatchStatus.WATCHING
+                  ? '暂无正在看的内容'
+                  : '暂无已看完的内容'}
+            description={activeTab === 'all' ? '在影片详情或播放页点一下收藏，就能在这里找到它。' : undefined}
+          >
+            {activeTab === 'all' ? (
+              <Button asChild variant="outline"><Link to="/search">去找影片</Link></Button>
+            ) : (
+              <Button variant="outline" onClick={() => handleTabChange('all')}>查看全部收藏</Button>
+            )}
+          </ContentState>
         ) : (
           <FavoritesGrid
             favorites={displayFavorites}

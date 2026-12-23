@@ -42,7 +42,7 @@ export function DetailProductionTab({
       {productionCompanies.length > 0 && (
         <div className="space-y-2">
           <h3 className="text-base font-medium">制作公司</h3>
-          <ul className="divide-border/35 border-border/35 divide-y border-y">
+          <ul className="divide-border-soft border-border-soft divide-y border-y">
             {productionCompanies.map(company => (
               <li key={company.id} className="flex items-center justify-between gap-4 py-2 text-sm">
                 <span className="font-medium">{company.name}</span>
@@ -69,7 +69,7 @@ export function DetailProductionTab({
       {networks.length > 0 && (
         <div className="space-y-2">
           <h3 className="text-base font-medium">发行平台</h3>
-          <ul className="divide-border/35 border-border/35 divide-y border-y">
+          <ul className="divide-border-soft border-border-soft divide-y border-y">
             {networks.map(network => (
               <li key={network.id} className="flex items-center justify-between gap-4 py-2 text-sm">
                 <span className="font-medium">{network.name}</span>

@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { findNextRecommendationSource, selectRecommendationSource } from './useTmdb'
+import { findNextRecommendationSource, formatTmdbError, selectRecommendationSource } from './useTmdb'
+
+describe('formatTmdbError', () => {
+  it('Error 直接取 message', () => {
+    expect(formatTmdbError(new Error('network down'))).toBe('network down')
+  })
+
+  it('TMDB 34（not found）映射为 404 并保留 status_message', () => {
+    expect(
+      formatTmdbError({ status_code: 34, status_message: 'The resource you requested could not be found.' }),
+    ).toBe('404 The resource you requested could not be found.')
+  })
+
+  it('无法识别的值回退固定文案', () => {
+    expect(formatTmdbError({})).toBe('Fetch detail failed')
+    expect(formatTmdbError(null)).toBe('Fetch detail failed')
+  })
+})
 
 describe('selectRecommendationSource', () => {
   it('候选为空时返回 null', () => {

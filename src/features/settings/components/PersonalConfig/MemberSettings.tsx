@@ -263,7 +263,10 @@ export function MemberSettings() {
             disabled={loading || saving}
             onClick={() => setRefresh(n => n + 1)}
           >
-            <RefreshCw className={loading ? 'size-4 animate-spin' : 'size-4'} aria-hidden="true" />
+            <RefreshCw
+              className={loading ? 'size-4 animate-spin motion-reduce:animate-none' : 'size-4'}
+              aria-hidden="true"
+            />
           </Button>
           <Button
             variant="outline"

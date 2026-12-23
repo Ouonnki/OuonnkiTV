@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addVideoSource, cmsVod, disableProxy, mockCmsApi, prepareDirectSearch, SOURCE_BASE } from './helpers'
+import { addVideoSource, cmsVod, disableProxy, mockCmsApi, prepareDirectSearch, seedLocalStorage, SOURCE_BASE } from './helpers'
 
 test('直连搜索：结果渲染、请求参数与 URL 同步', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
@@ -63,6 +63,35 @@ test('直连搜索：空结果展示空态', async ({ page }) => {
   await input.press('Enter')
 
   await expect(page.getByText('换个关键词试试吧', { exact: true })).toBeVisible()
+})
+
+test('首页合并失败源并仅重试失败项，成功空列表不报错', async ({ page }) => {
+  await seedLocalStorage(page, 'ouonnki-tv-api-store', {
+    version: 6,
+    state: { videoAPIs: ['a', 'b', 'c'].map(id => ({
+      id, name: `片库 ${id}`, isEnabled: true, retry: 0, url: `https://${id}.example/api.php/provide/vod`,
+    })) },
+  })
+  await disableProxy(page)
+  const requests: string[] = []
+  let failed = true
+  await page.route('**/api.php/provide/vod*', route => {
+    const id = new URL(route.request().url()).hostname[0]
+    requests.push(id)
+    const headers = { 'access-control-allow-origin': '*' }
+    return failed && id !== 'c'
+      ? route.fulfill({ status: 503, headers, body: 'offline' })
+      : route.fulfill({ headers, json: { list: [], page: 1, pagecount: 1, total: 0 } })
+  })
+  await page.goto('/')
+  await expect(page.getByText('2 个视频源加载失败')).toBeVisible()
+  const successfulRequests = requests.filter(id => id === 'c').length
+  expect(successfulRequests).toBeGreaterThan(0)
+  failed = false
+  await page.getByRole('button', { name: '重试失败的视频源' }).click()
+  await expect(page.getByText('暂无推荐影片')).toBeVisible()
+  expect(requests.filter(id => id === 'c')).toHaveLength(successfulRequests)
+  await expect(page.getByRole('button', { name: '重试失败的视频源' })).toHaveCount(0)
 })
 
 test('首页源推荐列表：无数据显示空态、有数据渲染卡片', async ({ page }) => {

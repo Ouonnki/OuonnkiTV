@@ -81,6 +81,9 @@ const initialState: PlaylistMatchesState = {
 
 const TMDB_MATCH_CACHE_MAX_ENTRIES = 200
 
+const MISSING_TITLE_ERROR = '当前条目缺少标题，无法搜索播放资源'
+export const NO_SOURCE_ERROR = '当前没有启用的 CMS 视频源，请先到设置中启用视频源'
+
 const normalizeCacheText = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ')
 
 const buildSourceSignature = (sources: VideoSource[]) =>
@@ -204,45 +207,44 @@ export function usePlaylistMatches({
         seasonSignature,
       ].join('::')
 
+      // 同一检索键已处理过时提前返回，避免上游引用抖动导致 effect 反复触发
+      if (!force && searchKeyRef.current === currentKey && state.searched) {
+        return
+      }
+
       if (!keyword) {
-        setState(prev => ({
-          ...prev,
-          loading: false,
-          searched: true,
-          error: '当前条目缺少标题，无法搜索播放资源',
-        }))
+        searchKeyRef.current = currentKey
+        setState(prev =>
+          prev.searched && !prev.loading && prev.error === MISSING_TITLE_ERROR
+            ? prev
+            : {
+                ...prev,
+                loading: false,
+                searched: true,
+                error: MISSING_TITLE_ERROR,
+              },
+        )
         return
       }
 
       if (enabledSources.length === 0) {
-        setState(prev => ({
-          ...prev,
-          loading: false,
-          searched: true,
-          searchedKeyword: keyword,
-          error: '当前没有启用的 CMS 视频源，请先到设置中启用视频源',
-          progress: {
-            phase: 'idle',
-            completed: 0,
-            total: 0,
-            currentSourceName: '',
-            currentSourceId: '',
-            lastEvent: 'idle',
-            lastEventAt: null,
-            lastResultSourceName: '',
-            lastResultSourceId: '',
-            lastResultCount: 0,
-          },
-          startedAt: null,
-          completedAt: null,
-          candidates: [],
-          movieSourceMatches: [],
-          seasonSourceMatches: [],
-        }))
-        return
-      }
-
-      if (!force && searchKeyRef.current === currentKey && state.searched) {
+        searchKeyRef.current = currentKey
+        abortRef.current?.abort()
+        clearSubscriptions()
+        clearRecomputeTimer()
+        setState(prev =>
+          prev.searched &&
+          !prev.loading &&
+          prev.error === NO_SOURCE_ERROR &&
+          prev.searchedKeyword === keyword
+            ? prev
+            : {
+                ...initialState,
+                searched: true,
+                searchedKeyword: keyword,
+                error: NO_SOURCE_ERROR,
+              },
+        )
         return
       }
 
@@ -426,6 +428,9 @@ export function usePlaylistMatches({
 
         await cmsClient.aggregatedSearch(keyword, enabledSources, 1, controller.signal)
 
+        // 请求已被更新的检索或空源分支取消时，丢弃这份过期结果
+        if (controller.signal.aborted) return
+
         const items = Array.from(uniqueMapRef.current.values())
         const { candidates, movieSourceMatches, seasonSourceMatches } = buildPlaylistMatches({
           mediaType: tmdbType,
@@ -483,7 +488,10 @@ export function usePlaylistMatches({
           seasonSourceMatches: [],
         }))
       } finally {
-        clearSubscriptions()
+        // 仅清理本会话的订阅，避免旧请求收尾时清掉新请求的监听
+        if (sessionRef.current?.token === sessionToken) {
+          clearSubscriptions()
+        }
       }
     },
     [

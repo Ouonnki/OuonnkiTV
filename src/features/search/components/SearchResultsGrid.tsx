@@ -3,7 +3,9 @@ import { useMemo, useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
 import { useInfiniteScroll } from '@/shared/hooks/useInfiniteScroll'
 import { MediaPosterCard } from '@/shared/components/common/MediaPosterCard'
-import { NoResultIcon } from '@/shared/components/icons'
+import { CloudOff, SearchX } from 'lucide-react'
+import { ContentState } from '@/shared/components/common/ContentState'
+import { VideoSourceEmpty } from '@/shared/components/common/VideoSourceEmpty'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { cn } from '@/shared/lib/utils'
 import { AspectRatio } from '@/shared/components/ui/aspect-ratio'
@@ -31,6 +33,7 @@ interface SearchResultsGridProps {
   isSearchingNewQuery?: boolean
   /** 是否还有更多内容 */
   hasMore?: boolean
+  retryPage?: () => void
   /** 哨兵元素引用（用于滚动加载） */
   sentinelRef?: React.RefObject<HTMLDivElement | null>
   className?: string
@@ -55,19 +58,6 @@ function ResultSkeleton() {
   )
 }
 
-/**
- * EmptyState - 空状态组件
- */
-function EmptyState({ mode, message }: { mode: SearchMode; message?: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-16">
-      <NoResultIcon size={128} className="text-muted-foreground/30" />
-      <p className="text-muted-foreground mt-4 text-sm">
-        {message ?? (mode === 'tmdb' ? '未找到相关内容，试试其他关键词' : '换个关键词试试吧')}
-      </p>
-    </div>
-  )
-}
 
 /**
  * SearchResultsGrid - 搜索结果网格组件
@@ -80,6 +70,7 @@ export function SearchResultsGrid({
   totalResults,
   isSearchingNewQuery,
   hasMore = false,
+  retryPage,
   sentinelRef,
   className,
 }: SearchResultsGridProps) {
@@ -127,13 +118,20 @@ export function SearchResultsGrid({
               ))}
             </div>
           ) : (
-            <EmptyState mode="tmdb" />
+            <ContentState
+              compact
+              icon={SearchX}
+              title={totalResults === 0 ? '未找到相关内容，试试其他关键词' : '暂无符合筛选条件的影片'}
+              description={totalResults === 0 ? undefined : '试试调整或清空上方的筛选条件。'}
+            />
           )}
         </div>
 
         {/* 加载更多状态 - 哨兵元素始终渲染，但只在有结果时显示内容 */}
         <div ref={sentinelRef} className="py-8 flex justify-center min-h-[60px]">
-          {hasResults ? (
+          {retryPage ? (
+            <Button variant="outline" onClick={retryPage}>重试加载下一页</Button>
+          ) : hasResults ? (
             loading ? (
               <div className="text-muted-foreground text-sm flex items-center gap-2">
                 <div className="animate-spin h-4 w-4 border-2 border-primary border-t-transparent rounded-full" />
@@ -202,23 +200,29 @@ function DirectGrid({ search, loading, className }: Pick<SearchResultsGridProps,
             : Array.from({ length: SKELETON_COUNT }).map((_, index) => <ResultSkeleton key={index} />)}
         </div>
       ) : hasResults && filtered ? (
-        <div className="text-muted-foreground flex flex-col items-center gap-3 py-12 text-sm">
-          已加载的结果中没有符合条件的作品
+        <ContentState compact icon={SearchX} title="已加载的结果中没有符合条件的作品">
           <Button variant="outline" size="sm" onClick={() => setFilters({ ...filters, source: '', year: '' })}>
             清空筛选
           </Button>
-        </div>
+        </ContentState>
+      ) : !progress.length ? (
+        <VideoSourceEmpty compact />
+      ) : hasFailures ? (
+        <ContentState
+          compact
+          error
+          icon={CloudOff}
+          title={progress.every(entry => canRetry(entry.status)) ? '视频源请求失败' : '暂未找到匹配影片'}
+          description="有视频源未能返回结果，可在源状态中单独重试。"
+        >
+          <Button variant="outline" onClick={() => {
+            for (const entry of progress) {
+              if (canRetry(entry.status)) search?.retrySource(entry.source.id)
+            }
+          }}>重试异常源</Button>
+        </ContentState>
       ) : (
-        <EmptyState
-          mode="direct"
-          message={
-            !progress.length
-              ? '暂无启用的视频源，请先在设置中添加或启用视频源'
-              : hasFailures
-                ? '暂无结果，可在源状态中重试异常源'
-                : undefined
-          }
-        />
+        <ContentState compact icon={SearchX} title="未找到相关影片" description="换个关键词试试吧" />
       )}
 
       {hasResults && (

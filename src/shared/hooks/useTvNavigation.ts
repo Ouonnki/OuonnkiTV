@@ -121,6 +121,8 @@ export function useTvNavigation() {
       if (!action || !viewport) return
       const focused = document.activeElement
       if (!(focused instanceof HTMLElement) || remoteKeyReserved(focused)) return
+      // 分区内的左右键由 tablist 自己切换，遥控器仍可用上下键离开。
+      if (focused.matches('[role="tab"]') && (action === 'ArrowLeft' || action === 'ArrowRight')) return
       // 点击过播放器后保留 Artplayer 的快进和音量键，直到焦点离开播放区。
       if (nativePlayer && (focused === document.body || focused.closest('[data-tv-player]'))) return
       if (!active.current && (action === 'back' || action === 'confirm')) return

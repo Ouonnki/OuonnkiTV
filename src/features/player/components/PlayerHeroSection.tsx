@@ -46,7 +46,7 @@ export function PlayerHeroSection({
 
       <div className="absolute inset-0 bg-gradient-to-r from-black/92 via-black/74 via-45% to-black/35" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/45 to-transparent" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_20%,rgba(239,68,68,0.22),transparent_42%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_20%,var(--accent-play-glow),transparent_42%)]" />
 
       <Button
         variant="ghost"
@@ -70,7 +70,7 @@ export function PlayerHeroSection({
                   {mediaTypeText}
                 </Badge>
               )}
-              <Badge className="h-5 shrink-0 rounded-full bg-red-600/88 px-2 text-[10px] text-white hover:bg-red-600 sm:h-6 sm:px-2.5 sm:text-[11px] md:h-7 md:px-3 md:text-xs">
+              <Badge className="h-5 shrink-0 rounded-full bg-white/16 px-2 text-[10px] text-white hover:bg-white/24 sm:h-6 sm:px-2.5 sm:text-[11px] md:h-7 md:px-3 md:text-xs">
                 <Sparkles className="size-3.5" />
                 {sourceName}
               </Badge>
@@ -85,14 +85,16 @@ export function PlayerHeroSection({
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:gap-2 sm:text-xs md:text-sm">
-              <Badge className="h-5 rounded-full bg-white/16 px-2 text-white hover:bg-white/22 sm:h-auto sm:px-3">
-                当前 {currentEpisodeText}
-              </Badge>
-              <Badge className="h-5 rounded-full bg-white/16 px-2 text-white hover:bg-white/22 sm:h-auto sm:px-3">
-                总计 {totalEpisodeText}
-              </Badge>
-            </div>
+            {tmdbMediaType !== 'movie' && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:gap-2 sm:text-xs md:text-sm">
+                <Badge className="h-5 rounded-full bg-white/16 px-2 text-white hover:bg-white/22 sm:h-auto sm:px-3">
+                  当前 {currentEpisodeText}
+                </Badge>
+                <Badge className="h-5 rounded-full bg-white/16 px-2 text-white hover:bg-white/22 sm:h-auto sm:px-3">
+                  总计 {totalEpisodeText}
+                </Badge>
+              </div>
+            )}
           </div>
 
           {posterPath ? (

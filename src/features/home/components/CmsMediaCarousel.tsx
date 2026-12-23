@@ -130,7 +130,8 @@ export function CmsMediaCarousel({ sourceId, categoryId, title, items, loading =
             <Button
               variant="outline"
               size="icon"
-              className="absolute top-1/2 -left-5 size-10 -translate-y-1/2 rounded-full transition-opacity duration-300 md:size-12 lg:opacity-0 lg:group-hover/carousel:opacity-100 dark:bg-zinc-800"
+              aria-label={`向左滚动 · ${title}`}
+              className="absolute top-1/2 -left-5 size-10 -translate-y-1/2 rounded-full transition-opacity duration-300 motion-reduce:transition-none md:size-12 lg:opacity-0 lg:group-hover/carousel:opacity-100 focus-visible:opacity-100 dark:bg-secondary"
               onClick={() => carouselApi?.scrollPrev()}
             >
               <ChevronLeft className="size-4 translate-x-1.5 md:size-6 md:translate-x-0.5" />
@@ -140,7 +141,8 @@ export function CmsMediaCarousel({ sourceId, categoryId, title, items, loading =
             <Button
               variant="outline"
               size="icon"
-              className="absolute top-1/2 -right-5 size-10 -translate-y-1/2 rounded-full transition-opacity duration-300 md:size-12 lg:opacity-0 lg:group-hover/carousel:opacity-100 dark:bg-zinc-800"
+              aria-label={`向右滚动 · ${title}`}
+              className="absolute top-1/2 -right-5 size-10 -translate-y-1/2 rounded-full transition-opacity duration-300 motion-reduce:transition-none md:size-12 lg:opacity-0 lg:group-hover/carousel:opacity-100 focus-visible:opacity-100 dark:bg-secondary"
               onClick={() => carouselApi?.scrollNext()}
             >
               <ChevronRight className="size-4 -translate-x-1.5 md:size-6 md:-translate-x-0.5" />

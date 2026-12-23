@@ -121,7 +121,10 @@ function AddSubscriptionModal({
                 id="sub-url"
                 {...register('url')}
                 placeholder="https://example.com/sources.json"
-                className={cn(errors.url && 'border-destructive focus-visible:ring-destructive/30')}
+                className={cn(
+                  errors.url &&
+                    'border-destructive focus-visible:ring-destructive',
+                )}
               />
               {errors.url && <p className="text-destructive text-sm">{errors.url.message}</p>}
             </div>
@@ -152,7 +155,7 @@ function AddSubscriptionModal({
               </Select>
             </div>
 
-            <div className="text-muted-foreground bg-muted/30 rounded-md border border-dashed px-3 py-2 text-xs">
+            <div className="text-muted-foreground rounded-md border border-dashed bg-[var(--settings-muted-soft)] px-3 py-2 text-xs">
               订阅源由远程 URL 维护，不可手动编辑或删除单个源。取消订阅即移除全部。
             </div>
           </div>
@@ -164,7 +167,9 @@ function AddSubscriptionModal({
               </Button>
             </DialogClose>
             <Button type="submit" disabled={isLoading}>
-              {isLoading && <Loader2 className="mr-2 size-4 animate-spin" />}
+              {isLoading && (
+                <Loader2 className="mr-2 size-4 animate-spin motion-reduce:animate-none" />
+              )}
               订阅
             </Button>
           </DialogFooter>
@@ -195,37 +200,37 @@ function SubscriptionCard({ subscription }: { subscription: VideoSourceSubscript
     <>
       <details className="group/subscription">
         {/* 第一行：名称 + 状态 + 操作 */}
-        <summary className="focus-visible:ring-ring flex min-h-16 cursor-pointer list-none items-center gap-3 py-2 outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
+        <summary className="focus-visible:ring-ring flex min-h-16 cursor-pointer list-none items-center gap-2 sm:gap-3 py-2 outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
           <Rss aria-hidden="true" className="text-muted-foreground size-[18px] shrink-0" />
-          <div className="min-w-0 flex-1 space-y-0.5">
-            <p className="truncate text-sm font-semibold" title={subscription.name}>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-y-0.5">
+            <p className="basis-full truncate text-sm font-semibold" title={subscription.name}>
               {subscription.name}
             </p>
-            <p className="text-muted-foreground truncate text-xs">
+            <p className="text-muted-foreground truncate text-xs sm:row-start-2">
               {subscription.refreshInterval === 0
                 ? refreshLabel
                 : `每 ${refreshLabel ?? `${subscription.refreshInterval} 分钟`}刷新`}
             </p>
-          </div>
-          <div className="hidden shrink-0 items-center gap-2 sm:flex">
-            <Badge
-              variant="outline"
-              className={cn(
-                'shrink-0 rounded-md text-xs',
-                subscription.lastRefreshSuccess
-                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+            <div className="flex flex-wrap items-center gap-1.5 sm:col-start-2 sm:row-span-2 sm:row-start-1">
+              <Badge
+                variant="outline"
+                className={cn(
+                  'shrink-0 rounded-md text-xs',
+                  subscription.lastRefreshSuccess
+                    ? 'border-[var(--settings-success-border)] bg-[var(--settings-success-soft)] text-[var(--settings-success)]'
+                    : subscription.lastRefreshedAt
+                      ? 'text-destructive border-[var(--settings-destructive-border)] bg-[var(--settings-destructive-soft)]'
+                      : 'border-border-soft',
+                )}
+              >
+                {subscription.lastRefreshSuccess
+                  ? `${subscription.sourceCount} 个源`
                   : subscription.lastRefreshedAt
-                    ? 'bg-red-500/15 text-red-600 dark:text-red-400'
-                    : 'border-muted-foreground/30',
-              )}
-            >
-              {subscription.lastRefreshSuccess
-                ? `${subscription.sourceCount} 个源`
-                : subscription.lastRefreshedAt
-                  ? '刷新失败'
-                  : '未刷新'}
-            </Badge>
-            <SubscriptionHealthBadge subscriptionId={subscription.id} />
+                    ? '刷新失败'
+                    : '未刷新'}
+              </Badge>
+              <SubscriptionHealthBadge subscriptionId={subscription.id} />
+            </div>
           </div>
           <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs">
             管理
@@ -241,7 +246,12 @@ function SubscriptionCard({ subscription }: { subscription: VideoSourceSubscript
               onClick={handleRefresh}
               disabled={isRefreshing}
             >
-              <RefreshCw className={cn('size-3.5', isRefreshing && 'animate-spin')} />
+              <RefreshCw
+                className={cn(
+                  'size-3.5',
+                  isRefreshing && 'animate-spin motion-reduce:animate-none',
+                )}
+              />
               刷新
             </Button>
             <Button
@@ -306,7 +316,7 @@ function SubscriptionCard({ subscription }: { subscription: VideoSourceSubscript
 
           {/* 刷新失败时显示错误信息 */}
           {subscription.lastRefreshError && (
-            <div className="flex items-start gap-1.5 rounded bg-red-500/5 px-2 py-1 text-xs text-red-500">
+            <div className="text-destructive flex items-start gap-1.5 rounded bg-[var(--settings-destructive-softer)] px-2 py-1 text-xs">
               <AlertCircle className="mt-0.5 size-3 shrink-0" />
               <span className="break-all">{subscription.lastRefreshError}</span>
             </div>
@@ -367,7 +377,12 @@ export default function SubscriptionManager() {
                 onClick={handleRefreshAll}
                 disabled={isRefreshingAll}
               >
-                <RefreshCw className={cn('mr-1 size-3.5', isRefreshingAll && 'animate-spin')} />
+                <RefreshCw
+                  className={cn(
+                    'mr-1 size-3.5',
+                    isRefreshingAll && 'animate-spin motion-reduce:animate-none',
+                  )}
+                />
                 刷新
               </Button>
             )}
@@ -380,7 +395,7 @@ export default function SubscriptionManager() {
                 disabled={isTesting}
               >
                 {isTesting ? (
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
                 ) : (
                   <Activity className="size-3.5" />
                 )}

@@ -1,4 +1,5 @@
-import { Play } from 'lucide-react'
+import { useState } from 'react'
+import { ImageOff, Play } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { NavLink } from 'react-router'
 import { AspectRatio } from '@/shared/components/ui/aspect-ratio'
@@ -57,6 +58,20 @@ export function ViewingHistoryCard({
   mobileListLayout = false,
   onToggleSelect,
 }: ViewingHistoryCardProps) {
+  const [failedImage, setFailedImage] = useState<string | null>(null)
+  const thumbnail = item.imageUrl && failedImage !== item.imageUrl ? (
+    <img
+      className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-110 motion-reduce:transition-none"
+      src={item.imageUrl}
+      alt={item.title}
+      loading="lazy"
+      onError={() => setFailedImage(item.imageUrl)}
+    />
+  ) : (
+    <div className="bg-muted text-muted-foreground flex h-full w-full items-center justify-center" aria-hidden>
+      <ImageOff className="size-6" />
+    </div>
+  )
   const progressValue = getProgressValue(item)
   const progressPercentLabel = `${Math.round(progressValue)}%`
   const progressDetailLabel = `${formatProgressTime(item.playbackPosition)} / ${formatProgressTime(item.duration)}`
@@ -88,30 +103,27 @@ export function ViewingHistoryCard({
               checked={selected}
               onCheckedChange={handleSelect}
               onClick={event => event.stopPropagation()}
-              className="bg-background/80 border-white/70 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground shadow-sm"
+              aria-label={`${selected ? '取消选择' : '选择'} ${item.title}`}
+              className="bg-background dark:bg-background border-muted-foreground data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground size-6 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </motion.div>
         </AnimatePresence>
       )}
 
       <AspectRatio ratio={1.778}>
-        <img
-          className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-110"
-          src={item.imageUrl}
-          alt={item.title}
-        />
+        {thumbnail}
         <div className="pointer-events-none absolute top-2 left-2 flex max-w-[82%] items-center gap-1 transition-opacity duration-300 group-hover:opacity-0">
           <span className="rounded bg-black/65 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-white">
             {getRecordTypeLabel(item)}
           </span>
         </div>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-2 pt-6 transition-opacity duration-300 group-hover:opacity-0">
-          <span className="line-clamp-1 text-sm font-medium text-white">{item.title}</span>
+          <span className="block truncate text-sm font-medium text-white">{item.title}</span>
         </div>
       </AspectRatio>
 
       <Progress
-        className="h-1 transition-opacity duration-300 group-hover:opacity-0 [&>*]:bg-red-600 dark:[&>*]:bg-red-800"
+        className="bg-muted h-1 transition-opacity duration-300 group-hover:opacity-0 motion-reduce:transition-none [&>*]:bg-progress-bar"
         value={progressValue}
       />
 
@@ -144,9 +156,7 @@ export function ViewingHistoryCard({
   const mobileListCardContent = (
     <div
       className={cn(
-        selectionMode
-          ? 'relative cursor-pointer overflow-hidden rounded-lg border border-border/50 bg-card'
-          : 'relative cursor-pointer overflow-hidden rounded-lg border border-border/50 bg-card',
+        'relative cursor-pointer overflow-hidden rounded-lg border border-border-soft bg-card',
         selected && 'ring-primary ring-offset-background ring-2 ring-offset-2',
       )}
     >
@@ -163,7 +173,8 @@ export function ViewingHistoryCard({
               checked={selected}
               onCheckedChange={handleSelect}
               onClick={event => event.stopPropagation()}
-              className="bg-background/80 border-white/70 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground shadow-sm"
+              aria-label={`${selected ? '取消选择' : '选择'} ${item.title}`}
+              className="bg-background border-muted-foreground data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground size-6 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </motion.div>
         </AnimatePresence>
@@ -172,27 +183,30 @@ export function ViewingHistoryCard({
       <div className="flex items-start gap-2.5 p-2">
         <div className="relative w-[50%] shrink-0 overflow-hidden rounded-md">
           <AspectRatio ratio={16 / 9}>
-            <img className="h-full w-full object-cover" src={item.imageUrl} alt={item.title} />
+            {thumbnail}
             <div className="pointer-events-none absolute right-1 bottom-1 rounded bg-black/65 px-1.5 py-0.5 text-[10px] text-white">
               {progressDetailLabel}
             </div>
             <Progress
-              className="absolute inset-x-0 bottom-0 z-10 h-1 rounded-none [&>*]:bg-red-600 dark:[&>*]:bg-red-800"
+              className="bg-muted absolute inset-x-0 bottom-0 z-10 h-1 rounded-none [&>*]:bg-progress-bar"
               value={progressValue}
             />
           </AspectRatio>
         </div>
 
         <div className="flex min-h-full min-w-0 flex-1 flex-col justify-between py-0.5">
-          <div className="line-clamp-1 overflow-hidden text-sm font-semibold leading-5">
+          <div
+            title={item.title}
+            className={cn('truncate text-sm font-semibold leading-5', selectionMode && 'mr-8')}
+          >
             {item.title}
           </div>
 
-          <div className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
+          <div className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground-strong">
             <span className="max-w-[52%] truncate rounded bg-muted px-1.5 py-0.5">
               {getSourceLabel(item)}
             </span>
-            <span className="rounded bg-muted px-1.5 py-0.5">{getEpisodeLabel(item)}</span>
+            <span className="truncate rounded bg-muted px-1.5 py-0.5">{getEpisodeLabel(item)}</span>
           </div>
 
           <div className="mt-1 text-[11px] text-muted-foreground">{timestampLabel}</div>

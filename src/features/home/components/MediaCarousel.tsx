@@ -115,7 +115,7 @@ export function MediaCarousel({ title, items, loading = false, linkTo, hideTitle
         {linkTo ? (
           <NavLink className="group/title inline-flex items-center gap-1" to={linkTo}>
             <h2 className="text-primary text-xl font-semibold">{title}</h2>
-            <ChevronRight className="text-primary/50 group-hover/title:text-primary size-5 transition-transform duration-200 group-hover/title:translate-x-1" />
+            <ChevronRight className="text-muted-foreground group-hover/title:text-primary size-5 transition-transform duration-200 group-hover/title:translate-x-1 motion-reduce:transition-none" />
           </NavLink>
         ) : (
           <h2 className="text-primary text-xl font-semibold">{title}</h2>
@@ -142,7 +142,8 @@ export function MediaCarousel({ title, items, loading = false, linkTo, hideTitle
             <Button
               variant="outline"
               size="icon"
-              className="absolute top-1/2 -left-5 size-10 -translate-y-1/2 rounded-full transition-opacity duration-300 md:size-12 lg:opacity-0 lg:group-hover/carousel:opacity-100 dark:bg-zinc-800"
+              aria-label={`向左滚动 · ${title}`}
+              className="absolute top-1/2 -left-5 size-10 -translate-y-1/2 rounded-full transition-opacity duration-300 motion-reduce:transition-none md:size-12 lg:opacity-0 lg:group-hover/carousel:opacity-100 focus-visible:opacity-100 dark:bg-secondary"
               onClick={() => carouselApi?.scrollPrev()}
             >
               <ChevronLeft className="size-4 translate-x-1.5 md:size-6 md:translate-x-0.5" />
@@ -152,7 +153,8 @@ export function MediaCarousel({ title, items, loading = false, linkTo, hideTitle
             <Button
               variant="outline"
               size="icon"
-              className="absolute top-1/2 -right-5 size-10 -translate-y-1/2 rounded-full transition-opacity duration-300 md:size-12 lg:opacity-0 lg:group-hover/carousel:opacity-100 dark:bg-zinc-800"
+              aria-label={`向右滚动 · ${title}`}
+              className="absolute top-1/2 -right-5 size-10 -translate-y-1/2 rounded-full transition-opacity duration-300 motion-reduce:transition-none md:size-12 lg:opacity-0 lg:group-hover/carousel:opacity-100 focus-visible:opacity-100 dark:bg-secondary"
               onClick={() => carouselApi?.scrollNext()}
             >
               <ChevronRight className="size-4 -translate-x-1.5 md:size-6 md:-translate-x-0.5" />

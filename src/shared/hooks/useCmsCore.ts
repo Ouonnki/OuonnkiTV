@@ -314,6 +314,7 @@ export function useCmsVideoList(
 ) {
   const client = useCmsClient(config)
   const [revision, setRevision] = useState(0)
+  const retry = useCallback(() => setRevision(value => value + 1), [])
   const loadPage = useMemo(() => {
     if (!source?.isEnabled) return null
     const load = (index: number, signal: AbortSignal) =>
@@ -371,6 +372,6 @@ export function useCmsVideoList(
     categories: categories ?? [],
     loading: Boolean(source?.isEnabled && !result),
     error: result?.success === false ? result.error || '获取列表失败' : null,
-    retry: () => setRevision(value => value + 1),
+    retry,
   }
 }

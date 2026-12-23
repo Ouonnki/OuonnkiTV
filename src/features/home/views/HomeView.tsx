@@ -1,3 +1,6 @@
+import { Clapperboard, CloudOff } from 'lucide-react'
+import { Link } from 'react-router'
+import { ContentState } from '@/shared/components/common/ContentState'
 import {
   useTmdbNowPlaying,
   useTmdbMovieLists,
@@ -17,7 +20,8 @@ import { CmsHomeContent } from '../components/CmsHomeContent'
 import { HomeSections } from '../components/HomeSections'
 import { useSettingStore } from '@/shared/store/settingStore'
 import { useTmdbStore } from '@/shared/store/tmdbStore'
-import { useMemo } from 'react'
+import { Button } from '@/shared/components/ui/button'
+import { useEffect, useMemo, useState } from 'react'
 
 /**
  * TmdbHomeContent - TMDB 模式首页内容
@@ -73,6 +77,48 @@ function TmdbHomeContent() {
     historyVisible || (tmdbRecommendationCandidates.length ? tmdbRecommendationCandidates : trending)
       .some(item => item.id === state.recommendationSourceId && item.mediaType === state.recommendationSourceMediaType),
   )
+  // 挂载后才能区分「尚未发起请求」与「请求已结束且无数据」
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  const listsEmpty =
+    !trending.length &&
+    !nowPlaying.length &&
+    !popularMovies.length &&
+    !topRatedMovies.length &&
+    !upcoming.length &&
+    !airingToday.length &&
+    !popularTv.length &&
+    !topRatedTv.length
+  const listsLoading =
+    loading.trending ||
+    loading.nowPlaying ||
+    loading.popularMovies ||
+    loading.topRatedMovies ||
+    loading.upcomingMovies ||
+    loading.airingTodayTv ||
+    loading.popularTv ||
+    loading.topRatedTv
+  const listsFailed = useTmdbStore(({ failed }) =>
+    failed.trending || failed.nowPlaying || failed.popularMovies || failed.topRatedMovies ||
+    failed.upcomingMovies || failed.airingTodayTv || failed.popularTv || failed.topRatedTv,
+  )
+  const showListState = mounted && listsEmpty && !listsLoading &&
+    (listsFailed || !showRecommendations || (!recommendationsLoading && !recommendations.length))
+
+  // 重试全部榜单；allSettled 避免令牌缺失时的同步拒绝变成未处理异常
+  const retryTmdb = () => {
+    const store = useTmdbStore.getState()
+    void Promise.allSettled([
+      store.fetchTrending(),
+      store.fetchNowPlaying(),
+      store.fetchPopularMovies(),
+      store.fetchTopRatedMovies(),
+      store.fetchUpcomingMovies(),
+      store.fetchAiringTodayTv(),
+      store.fetchPopularTv(),
+      store.fetchTopRatedTv(),
+    ])
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -81,6 +127,23 @@ function TmdbHomeContent() {
       {/* 继续观看 */}
       <ContinueWatching />
       <HomeSections />
+      {showListState && (
+        <ContentState
+          icon={listsFailed ? CloudOff : Clapperboard}
+          error={listsFailed}
+          title={listsFailed ? '内容加载失败' : '暂无推荐影片'}
+          description={listsFailed ? '无法加载 TMDB 榜单，请检查网络或智能模式设置。' : '当前榜单没有影片，试试搜索其他作品。'}
+        >
+          {listsFailed ? (
+            <>
+              <Button variant="outline" onClick={retryTmdb}>重试</Button>
+              <Button asChild variant="ghost"><Link to="/settings/system">检查设置</Link></Button>
+            </>
+          ) : (
+            <Button asChild variant="outline"><Link to="/search">搜索影片</Link></Button>
+          )}
+        </ContentState>
+      )}
       {/* 猜你喜欢 */}
       {showRecommendations && (
         <MediaCarousel title="猜你喜欢" items={recommendations} loading={recommendationsLoading} />

@@ -56,7 +56,7 @@ export function HistoryDialogs({
       >
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
-            <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
+            <AlertDialogMedia className="text-destructive">
               <Trash2 />
             </AlertDialogMedia>
             <AlertDialogTitle>确认删除</AlertDialogTitle>
@@ -83,7 +83,7 @@ export function HistoryDialogs({
       <AlertDialog open={batchDeleteOpen} onOpenChange={onBatchDeleteOpenChange}>
         <AlertDialogContent size="sm" onCloseAutoFocus={restoreFocus}>
           <AlertDialogHeader>
-            <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
+            <AlertDialogMedia className="text-destructive">
               <Trash2 />
             </AlertDialogMedia>
             <AlertDialogTitle>确认批量删除</AlertDialogTitle>
@@ -103,7 +103,7 @@ export function HistoryDialogs({
       <AlertDialog open={clearAllOpen} onOpenChange={onClearAllOpenChange}>
         <AlertDialogContent size="sm" onCloseAutoFocus={restoreFocus}>
           <AlertDialogHeader>
-            <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
+            <AlertDialogMedia className="text-destructive">
               <Trash2 />
             </AlertDialogMedia>
             <AlertDialogTitle>确认清空历史</AlertDialogTitle>

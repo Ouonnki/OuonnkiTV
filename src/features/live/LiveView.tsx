@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Tv, Star } from 'lucide-react'
+import { ContentState } from '@/shared/components/common/ContentState'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import {
@@ -87,24 +88,23 @@ function LiveChannels() {
   }
 
   return (
-    <div className="space-y-4 px-1 py-2 sm:px-4">
+    <div className="space-y-4 py-2">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 text-xl font-semibold">
           <Tv aria-hidden className="size-5" />
           直播
         </h1>
-        <div className="flex flex-wrap gap-2">
-          <LiveImport {...importer} kind="channels" />
-          <LiveImport {...importer} kind="guide" />
-        </div>
+        {channels.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            <LiveImport {...importer} kind="channels" />
+            <LiveImport {...importer} kind="guide" />
+          </div>
+        )}
       </header>
       {!channels.length ? (
-        <div className="space-y-2 py-20 text-center">
-          <h2 className="font-semibold">还没有频道</h2>
-          <p className="text-muted-foreground text-sm">
-            导入自己的 M3U 频道列表，即可分组浏览和切台。
-          </p>
-        </div>
+        <ContentState icon={Tv} title="还没有频道" description="导入 M3U 频道列表后，就可以分组浏览和切台。">
+          <LiveImport {...importer} kind="channels" />
+        </ContentState>
       ) : (
         <div className="grid items-start gap-2 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0 space-y-2">
@@ -123,13 +123,19 @@ function LiveChannels() {
                     <Button
                       size="sm"
                       variant="outline"
+                      className="max-sm:min-h-11"
                       aria-pressed={Boolean(favorite)}
                       onClick={() => toggleFavorite(channel.id)}
                     >
                       <Star aria-hidden className={favorite ? 'fill-current' : ''} />
                       {favorite ? '取消收藏' : '收藏频道'}
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => setActive('')}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="max-sm:min-h-11"
+                      onClick={() => setActive('')}
+                    >
                       停止
                     </Button>
                   </div>
@@ -162,7 +168,7 @@ function LiveChannels() {
             </div>
             <div className="flex gap-2">
               <Input
-                className="min-w-0 flex-1"
+                className="max-sm:min-h-11 min-w-0 flex-1"
                 aria-label="搜索频道"
                 placeholder="搜索频道"
                 value={keyword}
@@ -172,7 +178,10 @@ function LiveChannels() {
                 value={group ? 'g:' + group : 'all'}
                 onValueChange={value => setGroup(value === 'all' ? '' : value.slice(2))}
               >
-                <SelectTrigger aria-label="频道分组" className="max-w-[48%] [&>span]:truncate">
+                <SelectTrigger
+                  aria-label="频道分组"
+                  className="max-w-[48%] max-sm:min-h-11 [&>span]:truncate"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -197,7 +206,7 @@ function LiveChannels() {
               {available.map(item => (
                 <li key={item.id}>
                   <Button
-                    className="h-auto min-h-10 w-full justify-start"
+                    className="group h-auto min-h-10 w-full justify-start max-sm:min-h-11"
                     variant={active === item.id ? 'secondary' : 'ghost'}
                     aria-current={active === item.id ? 'true' : undefined}
                     onClick={() => setActive(item.id)}
@@ -208,7 +217,14 @@ function LiveChannels() {
                     {favorites.includes(item.id) && (
                       <Star aria-hidden className="size-3.5 fill-current" />
                     )}
-                    <span className="text-muted-foreground max-w-[40%] truncate text-xs">
+                    {/* 选中/悬停行底色为 0.97 层级，muted 文字对比不足 4.5:1，改用实心 token */}
+                    <span
+                      className={`max-w-[40%] truncate text-xs ${
+                        active === item.id
+                          ? 'text-secondary-foreground'
+                          : 'text-muted-foreground group-hover:text-secondary-foreground'
+                      }`}
+                    >
                       {item.group}
                     </span>
                   </Button>
@@ -216,7 +232,18 @@ function LiveChannels() {
               ))}
             </ul>
             {!available.length && (
-              <p className="text-muted-foreground py-4 text-center text-sm">没有符合条件的频道</p>
+              <div className="space-y-2 py-5 text-center">
+                <p role="status" className="text-muted-foreground text-sm">
+                  {query || group ? '没有符合条件的频道' : tab === '收藏' ? '还没有收藏频道' : '暂无最近观看的频道'}
+                </p>
+                <Button size="sm" variant="outline" onClick={() => {
+                  if (!query && !group) setTab('全部')
+                  setGroup('')
+                  setKeyword('')
+                }}>
+                  {query || group ? '清空筛选' : '查看全部频道'}
+                </Button>
+              </div>
             )}
           </Surface>
         </div>
@@ -228,15 +255,24 @@ function LiveChannels() {
 export default function LiveView() {
   useDocumentTitle('直播')
   const enabled = useLiveSettings(state => state.enabled)
-  if (!canManageLive()) return <p className="p-6 text-sm">当前账号未开放直播。</p>
+  if (!canManageLive())
+    return (
+      <ContentState icon={Tv} heading="h1" title="直播未开放" description="当前账号未开放直播。">
+        <Button asChild variant="outline"><Link to="/">返回首页</Link></Button>
+      </ContentState>
+    )
   if (!enabled)
     return (
-      <div className="space-y-3 p-6">
-        <p>直播尚未启用</p>
+      <ContentState
+        icon={Tv}
+        heading="h1"
+        title="直播尚未启用"
+        description="在系统设置中启用直播后，即可导入自己的 M3U 频道和 XMLTV 节目单。"
+      >
         <Button asChild variant="outline">
           <Link to="/settings/system">前往系统设置</Link>
         </Button>
-      </div>
+      </ContentState>
     )
   return <LiveChannels />
 }

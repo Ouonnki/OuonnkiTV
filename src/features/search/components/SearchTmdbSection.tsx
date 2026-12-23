@@ -1,5 +1,9 @@
 import { useEffect, useState, useCallback } from 'react'
 import { motion } from 'framer-motion'
+import { CloudOff } from 'lucide-react'
+import { Link } from 'react-router'
+import { ContentState } from '@/shared/components/common/ContentState'
+import { Button } from '@/shared/components/ui/button'
 import { useTmdbSearch, useTmdbGenres, useTmdbDiscover } from '@/shared/hooks/useTmdb'
 import { useTmdbStore } from '@/shared/store/tmdbStore'
 import { CategoryFilterSection } from './CategoryFilterSection'
@@ -13,11 +17,7 @@ interface SearchTmdbSectionProps {
 }
 
 export function SearchTmdbSection({ query }: SearchTmdbSectionProps) {
-  // 新增：分页状态
-  const [currentPage, setCurrentPage] = useState(1)
-
-  // 筛选数据加载状态
-  const [isFiltersLoading, setIsFiltersLoading] = useState(true)
+  const failed = useTmdbStore(state => query ? state.failed.search : state.failed.discover)
 
   const {
     search: tmdbSearch,
@@ -29,7 +29,7 @@ export function SearchTmdbSection({ query }: SearchTmdbSectionProps) {
     clearFilter,
   } = useTmdbSearch()
 
-  const { movieGenres, tvGenres } = useTmdbGenres()
+  const { movieGenres, tvGenres, loading: isFiltersLoading } = useTmdbGenres()
 
   const {
     results: discoverResults,
@@ -40,23 +40,14 @@ export function SearchTmdbSection({ query }: SearchTmdbSectionProps) {
 
   const countries = useTmdbStore(s => s.availableFilterOptions.countries)
   const years = useTmdbStore(s => s.availableFilterOptions.years)
-  const fetchGenresAndCountries = useTmdbStore(s => s.fetchGenresAndCountries)
 
   // 搜索模式下加载新查询时，需要清空旧结果避免显示旧数据
   const [isSearchingNewQuery, setIsSearchingNewQuery] = useState(false)
   // Discover 模式下筛选条件变化时显示骨架屏
   const [isDiscoverFiltering, setIsDiscoverFiltering] = useState(false)
 
-  // 初始化时获取分类和国家列表
-  useEffect(() => {
-    fetchGenresAndCountries().then(() => {
-      setIsFiltersLoading(false)
-    })
-  }, [fetchGenresAndCountries])
-
   // 筛选条件变化时重置分页并重新获取数据（Discover 模式）
   useEffect(() => {
-    setCurrentPage(1)
     // 如果没有搜索词，重新获取 Discover 数据
     if (!query) {
       setIsDiscoverFiltering(true)
@@ -70,7 +61,6 @@ export function SearchTmdbSection({ query }: SearchTmdbSectionProps) {
   useEffect(() => {
     if (query) {
       setIsSearchingNewQuery(true)
-      setCurrentPage(1)
       tmdbSearch(query, 1).then(() => {
         setIsSearchingNewQuery(false)
       })
@@ -81,24 +71,15 @@ export function SearchTmdbSection({ query }: SearchTmdbSectionProps) {
   const pagination = query ? tmdbPagination : discoverPagination
   const hasMore = pagination.page < pagination.totalPages
 
-  // 加载下一页
-  const handleLoadMore = useCallback(async () => {
-    const nextPage = currentPage + 1
-
-    // 先加载数据，完成后再更新 currentPage，避免不必要的重新渲染
-    if (query) {
-      await tmdbSearch(query, nextPage)
-    } else {
-      await fetchDiscover(nextPage)
-    }
-
-    // 数据加载完成后再更新 currentPage
-    setCurrentPage(nextPage)
-  }, [currentPage, query, tmdbSearch, fetchDiscover])
+  // 页码只取成功响应。失败时重试同一页，不跳页或丢弃已加载的海报。
+  const loadPage = useCallback((page: number) =>
+    query ? tmdbSearch(query, page) : fetchDiscover(page), [query, tmdbSearch, fetchDiscover])
+  const handleLoadMore = useCallback(() => loadPage(pagination.page + 1), [loadPage, pagination.page])
 
   // 滚动加载
   const { sentinelRef } = useInfiniteScroll({
     hasMore,
+    disabled: failed,
     isLoading: tmdbLoading || discoverLoading,
     onLoadMore: handleLoadMore,
   })
@@ -136,24 +117,20 @@ export function SearchTmdbSection({ query }: SearchTmdbSectionProps) {
 
       {/* 搜索结果区域 */}
       <section>
-        {query ? (
-          <SearchResultsGrid
-            mode="tmdb"
-            tmdbResults={tmdbFilteredResults}
-            loading={tmdbLoading}
-            totalResults={tmdbPagination.totalResults}
-            isSearchingNewQuery={isSearchingNewQuery}
-            hasMore={hasMore}
-            sentinelRef={sentinelRef}
-          />
+        {failed && !pagination.totalPages ? (
+          <ContentState compact error icon={CloudOff} title="影片加载失败" description="请检查网络或 TMDB 设置后重试。">
+            <Button variant="outline" onClick={() => loadPage(1)}>重试</Button>
+            <Button variant="ghost" asChild><Link to="/settings/system">检查设置</Link></Button>
+          </ContentState>
         ) : (
-          // 无搜索词时显示 discover 结果
           <SearchResultsGrid
             mode="tmdb"
-            tmdbResults={discoverResults}
-            loading={discoverLoading}
-            isSearchingNewQuery={isDiscoverFiltering}
+            tmdbResults={query ? tmdbFilteredResults : discoverResults}
+            loading={query ? tmdbLoading : discoverLoading}
+            totalResults={query ? tmdbPagination.totalResults : undefined}
+            isSearchingNewQuery={query ? isSearchingNewQuery : isDiscoverFiltering}
             hasMore={hasMore}
+            retryPage={failed ? handleLoadMore : undefined}
             sentinelRef={sentinelRef}
           />
         )}

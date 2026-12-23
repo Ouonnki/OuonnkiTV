@@ -130,6 +130,7 @@ function ImportForm({ channels, kind, replace, setGuide, close }: Props & { clos
             key={type}
             variant={format === type ? 'default' : 'outline'}
             size="sm"
+            className="max-sm:min-h-11"
             disabled={pending}
             aria-pressed={format === type}
             onClick={() => {
@@ -160,6 +161,7 @@ function ImportForm({ channels, kind, replace, setGuide, close }: Props & { clos
           key={format}
           type="file"
           aria-label={`${name} 文件`}
+          className="max-sm:min-h-11"
           disabled={pending}
           accept={playlist ? '.m3u,.m3u8,.txt' : '.xml,.xmltv'}
           onChange={event => {
@@ -172,6 +174,7 @@ function ImportForm({ channels, kind, replace, setGuide, close }: Props & { clos
           key={format}
           type="url"
           aria-label={`${name} 网址`}
+          className="max-sm:min-h-11"
           value={content}
           disabled={pending}
           placeholder="https://"
@@ -192,11 +195,12 @@ function ImportForm({ channels, kind, replace, setGuide, close }: Props & { clos
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={close}>
+        <Button variant="outline" className="max-sm:min-h-11" onClick={close}>
           取消
         </Button>
         {preview ? (
           <Button
+            className="max-sm:min-h-11"
             onClick={() => {
               if (canManageLive() && preview.apply()) close()
             }}
@@ -204,7 +208,11 @@ function ImportForm({ channels, kind, replace, setGuide, close }: Props & { clos
             确认导入
           </Button>
         ) : (
-          <Button disabled={pending || !(file || content.trim())} onClick={read}>
+          <Button
+            className="max-sm:min-h-11"
+            disabled={pending || !(file || content.trim())}
+            onClick={read}
+          >
             {pending ? '读取中' : '预览导入'}
           </Button>
         )}
@@ -223,6 +231,7 @@ export function LiveImport(props: Props) {
         <Button
           variant={playlist ? 'default' : 'outline'}
           size="sm"
+          className="max-sm:min-h-11"
           disabled={!playlist && !props.channels.length}
         >
           {title}

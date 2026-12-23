@@ -68,7 +68,27 @@ describe('tmdbStore search 竞态保护', () => {
       searchPagination: { page: 1, totalPages: 0, totalResults: 0 },
       loading: { ...loading, search: false },
       error: null,
+      failed: {},
     })
+  })
+
+  it('翻页失败保留前页；新搜索失败清除旧影片，成功空列表不再报错', async () => {
+    const { search } = useTmdbStore.getState()
+    multiMock
+      .mockResolvedValueOnce(createSearchResponse(1, '原结果'))
+      .mockRejectedValueOnce(new Error('timeout'))
+      .mockRejectedValueOnce({ status_code: 7 })
+      .mockResolvedValueOnce({ page: 1, total_pages: 0, total_results: 0, results: [] })
+    await search('旧词')
+    await search('旧词', 2)
+    expect(useTmdbStore.getState().filteredResults[0]?.title).toBe('原结果')
+    expect(useTmdbStore.getState().searchPagination.page).toBe(1)
+    await search('新词')
+    expect(useTmdbStore.getState().filteredResults).toEqual([])
+    expect(useTmdbStore.getState().failed.search).toBe(true)
+    await search('新词')
+    expect(useTmdbStore.getState().failed.search).toBeFalsy()
+    expect(useTmdbStore.getState().searchResults).toEqual([])
   })
 
   it('只提交最后一次请求的结果', async () => {

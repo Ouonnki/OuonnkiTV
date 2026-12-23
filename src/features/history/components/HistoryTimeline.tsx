@@ -1,5 +1,9 @@
 import { History, Trash2 } from 'lucide-react'
+import { Link } from 'react-router'
+import { Button } from '@/shared/components/ui/button'
+import { ContentState } from '@/shared/components/common/ContentState'
 import { ViewingHistoryCard } from '@/shared/components/common'
+import { useSettingStore } from '@/shared/store/settingStore'
 import { Badge } from '@/shared/components/ui/badge'
 import {
   ContextMenu,
@@ -36,6 +40,7 @@ export function HistoryTimeline({
   onEnableSelectionMode,
   onRequestDeleteItem,
 }: HistoryTimelineProps) {
+  const enabled = useSettingStore(state => state.playback.isViewingHistoryEnabled)
   return (
     <main className="relative px-3 py-6 sm:px-4">
       {hasHistory && (
@@ -43,10 +48,15 @@ export function HistoryTimeline({
       )}
 
       {!hasHistory ? (
-        <div className="flex flex-col items-center justify-center py-28">
-          <History className="text-muted-foreground/30 size-24" />
-          <p className="text-muted-foreground mt-4 text-sm">暂无观看历史</p>
-        </div>
+        <ContentState
+          icon={History}
+          title="暂无观看历史"
+          description={enabled ? '开始播放后，这里会显示看过的影片和播放进度。' : '观看记录已关闭，可在播放设置中开启。'}
+        >
+          <Button asChild variant="outline">
+            <Link to={enabled ? '/search' : '/settings/playback'}>{enabled ? '去找影片' : '前往播放设置'}</Link>
+          </Button>
+        </ContentState>
       ) : (
         <div className="relative space-y-8 pb-6">
           {HISTORY_SECTION_ORDER.map(sectionKey => {

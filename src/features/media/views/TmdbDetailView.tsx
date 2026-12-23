@@ -22,11 +22,13 @@ import {
   DetailOverviewTab,
   DetailPlaylistTab,
   DetailStatePanel,
+  TmdbDetailFailure,
   DetailProductionTab,
   DetailSeasonsTab,
   DetailTabNav,
   type DetailInfoField,
   type DetailTab,
+  type DetailSeason,
   type TmdbRichDetail,
   extractRecommendations,
   formatCurrencyUSD,
@@ -44,9 +46,20 @@ import {
 
 const isSupportedMediaType = (value: string): value is TmdbMediaType => value === 'movie' || value === 'tv'
 const TMDB_SEARCH_PATH = '/search?mode=tmdb'
+// 电影没有季列表；用模块级常量保证引用稳定，避免下游 effect 反复触发
+const EMPTY_SEASONS: DetailSeason[] = []
 
 export default function TmdbDetailView() {
   const navigate = useNavigate()
+  // 有应用内历史时返回上一页，直接打开详情链接时回退到 TMDB 搜索页
+  const canGoBack = (window.history.state?.idx ?? 0) > 0
+  const handleBack = () => {
+    if (canGoBack) {
+      navigate(-1)
+    } else {
+      navigate(TMDB_SEARCH_PATH)
+    }
+  }
   const tmdbEnabled = useTmdbEnabled()
   const { type = '', tmdbId = '' } = useParams<{ type: string; tmdbId: string }>()
 
@@ -71,7 +84,7 @@ export default function TmdbDetailView() {
     state.playback.isViewingHistoryEnabled && state.playback.isViewingHistoryVisible,
   )
 
-  const { detail, loading, error } = useTmdbDetail<TmdbMovieDetail | TmdbTvDetail>(
+  const { detail, loading, error, refetch } = useTmdbDetail<TmdbMovieDetail | TmdbTvDetail>(
     isValidRoute ? parsedTmdbId : undefined,
     (mediaType || 'movie') as TmdbMediaType,
   )
@@ -131,7 +144,7 @@ export default function TmdbDetailView() {
   }, [activeTab, mediaType])
 
   const safeRichDetail = detail as TmdbRichDetail | undefined
-  const safeSeasons = safeRichDetail?.seasons || []
+  const safeSeasons = safeRichDetail?.seasons || EMPTY_SEASONS
   const playlistMatches = usePlaylistMatches({
     active: activeTab === 'playlist' && Boolean(detail) && isValidRoute,
     tmdbType,
@@ -163,20 +176,23 @@ export default function TmdbDetailView() {
 
   if (!isValidRoute) {
     return (
-      <div className="px-4 md:px-6">
+      <div className="px-2 md:px-3">
         <DetailStatePanel
           mode="error"
-          tag="路由校验失败"
           title="这个详情页地址不可用"
           description="当前链接缺少有效媒体类型或 ID，无法加载影视详情。"
           primaryAction={{
             label: '返回搜索页',
             onClick: () => navigate(TMDB_SEARCH_PATH),
           }}
-          secondaryAction={{
-            label: '回到上一页',
-            onClick: () => navigate(-1),
-          }}
+          secondaryAction={
+            canGoBack
+              ? {
+                  label: '回到上一页',
+                  onClick: handleBack,
+                }
+              : undefined
+          }
         />
       </div>
     )
@@ -187,24 +203,7 @@ export default function TmdbDetailView() {
   }
 
   if (error || !detail) {
-    return (
-      <div className="px-4 md:px-6">
-        <DetailStatePanel
-          mode="error"
-          tag="详情加载失败"
-          title="找不到影视详情"
-          description={error || '该条目可能已下线，或当前服务暂不可用。'}
-          primaryAction={{
-            label: '返回搜索页',
-            onClick: () => navigate(TMDB_SEARCH_PATH),
-          }}
-          secondaryAction={{
-            label: '回到上一页',
-            onClick: () => navigate(-1),
-          }}
-        />
-      </div>
-    )
+    return <TmdbDetailFailure error={error || ''} retry={refetch} />
   }
 
   const richDetail = detail as TmdbRichDetail
@@ -334,7 +333,7 @@ export default function TmdbDetailView() {
         adultLevel={adultLevel}
         heroLogo={heroLogo}
         favorited={favorited}
-        onBack={() => navigate(TMDB_SEARCH_PATH)}
+        onBack={handleBack}
         onPlayNow={() => navigate(buildTmdbPlayPath(tmdbType, detail.id))}
         onContinueWatching={
           continueWatchingPath ? () => navigate(continueWatchingPath) : undefined
@@ -356,7 +355,11 @@ export default function TmdbDetailView() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={activeTab}
-            className="space-y-8"
+            id={`detail-tabpanel-${activeTab}`}
+            role="tabpanel"
+            aria-labelledby={`detail-tab-${activeTab}`}
+            tabIndex={0}
+            className="space-y-8 outline-none focus-visible:ring-2 focus-visible:ring-ring"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}

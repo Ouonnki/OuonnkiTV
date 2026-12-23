@@ -34,6 +34,11 @@ export function derivePlayerViewState(params: DerivePlayerViewStateParams): Play
     }
   }
 
+  // 详情失败后不会启动匹配，不能继续等待 playlist.searched。
+  if (params.isTmdbRoute && params.tmdbError && !params.tmdbLoading && !params.hasDetail) {
+    return { shouldShowLoading: false, primaryError: params.tmdbError }
+  }
+
   if (hasPendingLoad && !params.hasDetail) {
     return {
       shouldShowLoading: true,
@@ -41,11 +46,5 @@ export function derivePlayerViewState(params: DerivePlayerViewStateParams): Play
     }
   }
 
-  const primaryError = params.tmdbError || params.error || null
-  const shouldShowLoading = !params.hasDetail && !primaryError && hasPendingLoad
-
-  return {
-    shouldShowLoading,
-    primaryError,
-  }
+  return { shouldShowLoading: false, primaryError: params.error }
 }

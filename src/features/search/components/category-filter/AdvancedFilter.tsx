@@ -27,7 +27,7 @@ export function AdvancedFilter({
 }: AdvancedFilterProps) {
   return (
     <div className="flex gap-3">
-      <span className="text-muted-foreground w-12 shrink-0 pt-1.5 text-sm font-medium">
+      <span className="text-muted-foreground w-8 shrink-0 pt-1.5 md:w-12 text-sm font-medium">
         更多
       </span>
       <div className="flex flex-1 flex-wrap items-center gap-2">
@@ -40,7 +40,7 @@ export function AdvancedFilter({
               onFilterChange({ minVoteAverage: Number(value) || undefined })
             }
           >
-            <SelectTrigger className="h-8 w-[90px]">
+            <SelectTrigger aria-label="评分" className="h-8 w-20 md:w-[90px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -65,7 +65,7 @@ export function AdvancedFilter({
               })
             }
           >
-            <SelectTrigger className="h-8 w-[90px]">
+            <SelectTrigger aria-label="排序" className="h-8 w-20 md:w-[90px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -79,6 +79,7 @@ export function AdvancedFilter({
           <Button
             variant="ghost"
             size="icon"
+            aria-label={filterOptions.sortOrder === 'asc' ? '切换为降序' : '切换为升序'}
             className="size-8"
             onClick={() =>
               onFilterChange({

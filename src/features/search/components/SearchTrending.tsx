@@ -71,7 +71,7 @@ export function SearchTrending({ trending, onSearch, className, disabled, isLoad
             type="button"
             disabled={disabled}
             onClick={() => onSearch(item.title)}
-            className="bg-muted hover:bg-muted/80 hover:text-primary rounded-full px-3 py-1.5 text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="bg-muted hover:bg-accent hover:text-primary rounded-full px-3 py-1.5 text-sm transition-colors outline-none motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {item.title}
           </button>

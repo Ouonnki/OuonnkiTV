@@ -53,6 +53,20 @@ describe('derivePlayerViewState', () => {
     expect(state.shouldShowLoading).toBe(false)
   })
 
+  it('TMDB 详情失败时不再等待不会启动的播放源匹配', () => {
+    expect(derivePlayerViewState({
+      hasDetail: false,
+      loading: true,
+      error: null,
+      routeError: null,
+      isTmdbRoute: true,
+      tmdbLoading: false,
+      tmdbPlaylistLoading: false,
+      tmdbError: '401',
+      tmdbPlaylistSearched: false,
+    })).toEqual({ shouldShowLoading: false, primaryError: '401' })
+  })
+
   it('TMDB 首次匹配阶段应显示 loading', () => {
     const state = derivePlayerViewState({
       hasDetail: false,

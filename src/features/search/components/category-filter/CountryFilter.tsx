@@ -48,13 +48,8 @@ export function CountryFilter({
     )
   })
 
-  // 常用国家（移动端只显示6个）
-  const popularCountries = sortedCountries.filter(c =>
-    POPULAR_COUNTRIES_MOBILE.includes(c.iso_3166_1),
-  )
-  const otherCountries = sortedCountries.filter(
-    c => !POPULAR_COUNTRIES_MOBILE.includes(c.iso_3166_1),
-  )
+  const popularCountries = sortedCountries.slice(0, 2)
+  const otherCountries = sortedCountries.slice(popularCountries.length)
 
   // 计算当前选中的其他国家数量（用于显示红点提示）
   const selectedOtherCountriesCount = filterOptions.originCountry
@@ -169,7 +164,7 @@ interface WrapFilterRowProps {
 export function WrapFilterRow({ label, children }: WrapFilterRowProps) {
   return (
     <div className="flex gap-3">
-      <span className="text-muted-foreground w-12 shrink-0 pt-1.5 text-sm font-medium">
+      <span className="text-muted-foreground w-8 shrink-0 pt-1.5 md:w-12 text-sm font-medium">
         {label}
       </span>
       <div className="flex flex-1 flex-wrap gap-2">{children}</div>
@@ -190,14 +185,14 @@ function MoreButton({ count, isSelected }: MoreButtonProps) {
     <button
       type="button"
       className={cn(
-        'flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-sm font-medium transition-all',
+        'flex shrink-0 items-center gap-1 rounded-full border px-2 py-1.5 text-sm font-medium outline-none transition-all motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring',
         isSelected
           ? 'border-primary bg-primary text-primary-foreground'
-          : 'border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-primary',
+          : 'border-border bg-background text-muted-foreground hover:border-primary hover:text-primary',
       )}
     >
       <span>更多</span>
-      <span className="text-xs opacity-70">({count})</span>
+      <span className="max-sm:sr-only text-xs">({count})</span>
       <ChevronRight className="size-3" />
     </button>
   )

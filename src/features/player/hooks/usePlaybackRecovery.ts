@@ -90,7 +90,10 @@ export function usePlaybackRecovery(params: RecoveryParams) {
 
   useEffect(() => {
     // 手动选集、选源或离开本片后，未完成的探测不能再切走用户当前的视频。
-    if (active.current?.phase === 'checking' && (!current || !sameTarget(current, active.current.target))) {
+    if (active.current && (
+      (active.current.phase === 'checking' && !current) ||
+      (current && !sameTarget(current, active.current.target) && active.current.phase !== 'switched' && active.current.phase !== 'restored')
+    )) {
       update(null)
     }
     actions.current = {
@@ -155,6 +158,10 @@ export function usePlaybackRecovery(params: RecoveryParams) {
     const playing = () => {
       clear()
       reported = false
+      // 播放器自行恢复时立即撤掉失败遮罩，不必等十秒稳定计时。
+      if (active.current?.phase === 'failed' || active.current?.phase === 'unavailable') {
+        actions.current.stable()
+      }
       const time = video.currentTime
       stableTimer = window.setTimeout(() => {
         if (video.currentTime > time && !video.paused) actions.current.stable()

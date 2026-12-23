@@ -1,75 +1,68 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router'
+import { Clapperboard, CloudOff, RefreshCw } from 'lucide-react'
+import type { VideoSource } from '@ouonnki/cms-core'
 import { useApiStore } from '@/shared/store/apiStore'
 import { useCmsVideoList } from '@/shared/hooks/useCmsCore'
-import type { VideoSource } from '@ouonnki/cms-core'
+import { Button } from '@/shared/components/ui/button'
+import { ContentState } from '@/shared/components/common/ContentState'
+import { VideoSourceEmpty } from '@/shared/components/common/VideoSourceEmpty'
 import { ContinueWatching } from './ContinueWatching'
 import { HomeSections } from './HomeSections'
 import { CmsMediaCarousel } from './CmsMediaCarousel'
-import { NavLink } from 'react-router'
-import { Settings, Plus } from 'lucide-react'
-import { Button } from '@/shared/components/ui/button'
 
-/**
- * 单个视频源推荐列表
- * 独立组件以隔离每个源的 hook 调用
- */
-function SourceCarousel({ source }: { source: VideoSource }) {
-  const { items, loading } = useCmsVideoList(source)
+type ReportMissing = (id: string, retry: (() => void) | null) => () => void
 
-  return (
-    <CmsMediaCarousel
-      title={source.name}
-      sourceId={source.id}
-      items={items}
-      loading={loading}
-    />
-  )
+function SourceCarousel({ source, report }: { source: VideoSource; report: ReportMissing }) {
+  const { items, loading, error, retry } = useCmsVideoList(source)
+  useEffect(() => {
+    if (loading || items.length) return
+    return report(source.id, error ? retry : null)
+  }, [source.id, items.length, loading, error, retry, report])
+
+  return <CmsMediaCarousel title={source.name} sourceId={source.id} items={items} loading={loading} />
 }
 
-/**
- * 无视频源时的空状态
- */
-function EmptySourceState() {
-  return (
-    <div className="flex flex-col items-center justify-center gap-4 py-20">
-      <div className="bg-muted flex size-16 items-center justify-center rounded-full">
-        <Settings className="text-muted-foreground size-8" />
-      </div>
-      <div className="text-center">
-        <h3 className="text-lg font-semibold">暂无视频源</h3>
-        <p className="text-muted-foreground mt-1 text-sm">
-          添加视频源后即可浏览推荐内容
-        </p>
-      </div>
-      <Button asChild variant="outline">
-        <NavLink to="/settings/source">
-          <Plus className="size-4" />
-          添加视频源
-        </NavLink>
-      </Button>
-    </div>
-  )
-}
-
-/**
- * CmsHomeContent - CMS 模式首页内容
- * 当 TMDB 未启用时作为首页内容展示
- */
 export function CmsHomeContent() {
-  const videoAPIs = useApiStore(state => state.videoAPIs).filter(source => source.isEnabled)
+  const sources = useApiStore(state => state.videoAPIs).filter(source => source.isEnabled)
+  // 各源仍独立加载；只汇总无内容的栏目，重试不刷新已成功的轮播。
+  const [missing, setMissing] = useState(new Map<string, (() => void) | null>())
+  const report = useCallback<ReportMissing>((id, retry) => {
+    setMissing(previous => new Map(previous).set(id, retry))
+    return () => setMissing(previous => {
+      const next = new Map(previous)
+      next.delete(id)
+      return next
+    })
+  }, [])
+  const failed = sources.filter(source => missing.get(source.id))
+  const allMissing = sources.every(source => missing.has(source.id))
 
   return (
     <div className="flex flex-col gap-6">
-      {/* 继续观看 */}
       <ContinueWatching />
       <HomeSections />
-      {/* 各视频源推荐列表 */}
-      {videoAPIs.length > 0 ? (
-        videoAPIs.map(source => (
-          <SourceCarousel key={source.id} source={source} />
-        ))
-      ) : (
-        <EmptySourceState />
-      )}
+      {sources.map(source => <SourceCarousel key={source.id} source={source} report={report} />)}
+      {!sources.length ? (
+        <VideoSourceEmpty />
+      ) : failed.length ? (
+        <ContentState
+          compact={!allMissing}
+          error
+          icon={CloudOff}
+          title={`${failed.length} 个视频源加载失败`}
+          description={failed.slice(0, 3).map(source => source.name).join('、') + (failed.length > 3 ? ' 等' : '')}
+        >
+          <Button variant="outline" onClick={() => failed.forEach(source => missing.get(source.id)?.())}>
+            <RefreshCw aria-hidden /> 重试失败的视频源
+          </Button>
+          <Button asChild variant="ghost"><Link to="/settings/source">管理视频源</Link></Button>
+        </ContentState>
+      ) : allMissing ? (
+        <ContentState icon={Clapperboard} title="暂无推荐影片" description="已启用的视频源没有返回推荐内容。">
+          <Button asChild variant="outline"><Link to="/search">搜索影片</Link></Button>
+        </ContentState>
+      ) : null}
     </div>
   )
 }

@@ -12,7 +12,7 @@ const STATUS_DOT_COLORS: Record<HealthStatus, string> = {
   testing: '',
   online: 'bg-[var(--settings-success)]',
   offline: 'bg-destructive',
-  timeout: 'bg-destructive',
+  timeout: 'bg-[var(--settings-warning)]',
   error: 'bg-destructive',
 }
 
@@ -21,7 +21,7 @@ const STATUS_TEXT_COLORS: Record<HealthStatus, string> = {
   testing: 'text-muted-foreground',
   online: 'text-foreground',
   offline: 'text-destructive',
-  timeout: 'text-destructive',
+  timeout: 'text-[var(--settings-warning)]',
   error: 'text-destructive',
 }
 

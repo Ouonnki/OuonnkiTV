@@ -13,9 +13,9 @@ export const HISTORY_SECTION_LABEL_MAP: Record<HistorySectionKey, string> = {
 }
 
 export const HISTORY_SECTION_BADGE_CLASS_MAP: Record<HistorySectionKey, string> = {
-  today: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
-  yesterday: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
-  older: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+  today: 'bg-badge-today-bg text-badge-today-fg',
+  yesterday: 'bg-badge-yesterday-bg text-badge-yesterday-fg',
+  older: 'bg-badge-earlier-bg text-badge-earlier-fg',
 }
 
 export const getHistoryItemKey = (item: ViewingHistoryItem) => getSharedHistoryItemKey(item)

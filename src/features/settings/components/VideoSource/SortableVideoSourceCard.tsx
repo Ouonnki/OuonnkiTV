@@ -25,7 +25,7 @@ export default function SortableVideoSourceCard({ source, onEdit }: SortableVide
       ref={setNodeRef}
       style={style}
       className={cn(
-        'group border-border hover:bg-card/45 relative flex items-center gap-1 border-b pr-2 last:border-b-0',
+        'group border-border relative flex items-center gap-1 border-b pr-2 last:border-b-0 hover:bg-[var(--settings-card-hover)] motion-reduce:transition-none!',
         isDragging && 'bg-card z-10 rounded-lg opacity-80 shadow-lg',
       )}
     >
@@ -33,8 +33,8 @@ export default function SortableVideoSourceCard({ source, onEdit }: SortableVide
         type="button"
         className={cn(
           'focus-visible:ring-ring flex h-11 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded outline-none focus-visible:ring-2',
-          'text-muted-foreground/40 hover:text-muted-foreground',
-          'opacity-100 transition-opacity focus-visible:opacity-100 sm:opacity-40 sm:group-hover:opacity-100',
+          'text-muted-foreground',
+          'opacity-100 transition-opacity focus-visible:opacity-100 motion-reduce:transition-none sm:opacity-40 sm:group-hover:opacity-100',
           isDragging && 'cursor-grabbing !opacity-100',
         )}
         {...attributes}

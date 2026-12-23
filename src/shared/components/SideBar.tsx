@@ -82,6 +82,12 @@ export default function SideBar({
       },
     ],
   }
+  // /continue-watching 是 /history 的别名路由，侧栏高亮归一到「观看记录」
+  const isItemActive = (url: string) => {
+    if (location.pathname === url) return true
+    return url === '/history' && location.pathname === '/continue-watching'
+  }
+
   // 获取版本信息
   // 版本号由 package.json 构建期注入
   return (
@@ -123,9 +129,9 @@ export default function SideBar({
                       to={item.url}
                       onClick={handleNavLinkClick}
                       className="group data-[mactive=true]:text-sidebar-primary-foreground relative h-10 overflow-visible"
-                      data-mactive={location.pathname === item.url}
+                      data-mactive={isItemActive(item.url)}
                     >
-                      {location.pathname === item.url && (
+                      {isItemActive(item.url) && (
                         <motion.div
                           layoutId="sidebar-selected-item"
                           className="bg-sidebar-primary absolute top-0 left-0 h-full w-full rounded-md"

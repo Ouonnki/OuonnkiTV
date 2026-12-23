@@ -1,7 +1,7 @@
-import { Link } from 'react-router'
-import { VideoCameraSlash, WarningCircle } from '@phosphor-icons/react'
+import { Link, useNavigate } from 'react-router'
+import { CircleAlert, VideoOff } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
-import { cn } from '@/shared/lib/utils'
+import { ContentState } from '@/shared/components/common/ContentState'
 
 interface DetailStateAction {
   label: string
@@ -14,79 +14,91 @@ interface DetailStatePanelProps {
   mode: 'error' | 'empty'
   title: string
   description: string
-  tag: string
-  primaryAction?: DetailStateAction
+  primaryAction: DetailStateAction
   secondaryAction?: DetailStateAction
   compact?: boolean
-  className?: string
 }
 
 export function DetailStatePanel({
-  mode,
-  title,
-  description,
-  tag,
-  primaryAction,
-  secondaryAction,
-  compact = false,
-  className,
+  mode, title, description, primaryAction, secondaryAction, compact,
 }: DetailStatePanelProps) {
-  const iconClassName = mode === 'error' ? 'text-red-500/80' : 'text-foreground/70'
-  const iconSize = compact ? 80 : 128
-
-  const renderAction = (action: DetailStateAction, key: string) => {
-    const variant = action.variant || (key === 'primary' ? 'secondary' : 'ghost')
-
-    if (action.to) {
-      return (
-        <Button key={key} asChild size="sm" variant={variant} className="h-8 rounded-full px-3.5">
-          <Link to={action.to}>{action.label}</Link>
-        </Button>
-      )
-    }
-
-    return (
-      <Button key={key} size="sm" variant={variant} className="h-8 rounded-full px-3.5" onClick={action.onClick}>
-        {action.label}
-      </Button>
-    )
-  }
-
+  const renderAction = (action: DetailStateAction, variant: 'outline' | 'ghost') => (
+    <Button variant={action.variant ?? variant} asChild={Boolean(action.to)} onClick={action.onClick}>
+      {action.to ? <Link to={action.to}>{action.label}</Link> : action.label}
+    </Button>
+  )
   return (
-    <section
-      className={cn(
-        'flex w-full flex-col items-center justify-center gap-4 text-center',
-        compact ? 'min-h-[280px] py-4' : 'min-h-[60vh] py-6',
-        className,
-      )}
+    <ContentState
+      icon={mode === 'error' ? CircleAlert : VideoOff}
+      error={mode === 'error'}
+      title={title}
+      description={description}
+      compact={compact}
     >
-      {mode === 'error' ? (
-        <WarningCircle size={iconSize} weight="duotone" aria-hidden="true" className={iconClassName} />
-      ) : (
-        <VideoCameraSlash size={iconSize} weight="duotone" aria-hidden="true" className={iconClassName} />
-      )}
+      {renderAction(primaryAction, 'outline')}
+      {secondaryAction && renderAction(secondaryAction, 'ghost')}
+    </ContentState>
+  )
+}
 
-      <div className="space-y-2">
-        <p className="text-muted-foreground/70 text-[11px] tracking-[0.12em] uppercase">{tag}</p>
-        <h2 className={cn('text-foreground/88 font-medium', compact ? 'text-sm' : 'text-[15px] md:text-base')}>
-          {title}
-        </h2>
-        <p
-          className={cn(
-            'text-muted-foreground mx-auto max-w-md leading-6',
-            compact ? 'text-xs md:text-sm' : 'text-xs md:text-sm',
-          )}
-        >
-          {description}
-        </p>
-      </div>
+const DETAIL_ERROR_FALLBACK = '该条目可能已下线，或当前服务暂不可用。'
 
-      {(primaryAction || secondaryAction) && (
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
-          {primaryAction ? renderAction(primaryAction, 'primary') : null}
-          {secondaryAction ? renderAction(secondaryAction, 'secondary') : null}
-        </div>
-      )}
-    </section>
+const isConfigError = (normalized: string) =>
+    normalized.includes('401') ||
+    normalized.includes('403') ||
+    normalized.includes('unauthorized') ||
+    normalized.includes('forbidden') ||
+    normalized.includes('invalid api key') ||
+    normalized.includes('authentication') ||
+    normalized.includes('token 未配置')
+
+const describeDetailError = (message: string) => {
+  const normalized = message.toLowerCase()
+  if (normalized.includes('404') || normalized.includes('not found')) {
+    return '未找到该影视详情，条目可能已下线。'
+  }
+  if (normalized.includes('timeout') || normalized.includes('timed out')) {
+    return '请求超时，请检查网络后重试。'
+  }
+  if (normalized.includes('abort')) {
+    return '请求已取消，请稍后重试。'
+  }
+  if (
+    normalized.includes('network') ||
+    normalized.includes('failed to fetch') ||
+    normalized.includes('connection refused') ||
+    normalized.includes('econnrefused') ||
+    normalized.includes('load failed')
+  ) {
+    return '网络连接异常，请检查网络后重试。'
+  }
+  if (isConfigError(normalized)) {
+    return 'TMDB API 配置无效或已过期，请在设置中检查 API Token。'
+  }
+  if (normalized.includes('429') || normalized.includes('rate limit')) {
+    return '请求过于频繁，请稍后重试。'
+  }
+  return DETAIL_ERROR_FALLBACK
+}
+
+export function TmdbDetailFailure({ error, retry }: { error: string; retry: () => void }) {
+  const normalized = error.toLowerCase()
+  const missing = normalized.includes('404') || normalized.includes('not found')
+  const navigate = useNavigate()
+  const canGoBack = (window.history.state?.idx ?? 0) > 0
+  const config = isConfigError(normalized)
+  const search = { label: '返回搜索页', to: '/search?mode=tmdb' }
+  return (
+    <DetailStatePanel
+      mode="error"
+      title={missing ? '找不到影视详情' : config ? '请检查 TMDB 设置' : '影视详情加载失败'}
+      description={describeDetailError(error)}
+      primaryAction={missing ? search : config
+        ? { label: '前往系统设置', to: '/settings/system' }
+        : { label: '重试', onClick: retry }}
+      secondaryAction={canGoBack
+        ? { label: '回到上一页', onClick: () => navigate(-1) }
+        : missing ? undefined : search}
+    />
   )
 }

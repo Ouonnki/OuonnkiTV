@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { seedLocalStorage } from './helpers'
+import { expectNoDocumentOverflow, seedLocalStorage } from './helpers'
 
 const HISTORY_KEY = 'ouonnki-tv-viewing-history'
 
@@ -102,6 +102,23 @@ test('历史页：右键删除单项并确认', async ({ page }) => {
   await expect(card(page, '保留影片')).toBeVisible()
 })
 
+test('编辑历史：无空格长片名在复选框前截断', async ({ page }) => {
+  const title = 'AlongTheCoastlineTheLastTrainAndTheSea'.repeat(3)
+  await seedHistory(page, [historyItem(title, Date.now(), 'long-title')])
+  await page.goto('/history')
+  await page.getByRole('button', { name: '编辑', exact: true }).click()
+  const check = page.getByRole('checkbox', { name: `选择 ${title}` })
+  const label = page.getByText(title, { exact: true }).filter({ visible: true })
+  await expect(check).toBeVisible()
+  await expect(label).toHaveCSS('text-overflow', 'ellipsis')
+  const box = await check.boundingBox()
+  const text = await label.boundingBox()
+  expect(text && box && (text.y >= box.y + box.height || text.x + text.width < box.x)).toBe(true)
+  await check.click()
+  await expect(page.getByRole('button', { name: '删除选中的 1 项' })).toBeEnabled()
+  await expectNoDocumentOverflow(page)
+})
+
 test('历史页：编辑模式批量删除', async ({ page }) => {
   const ts = sectionTimestamps()
   await seedHistory(page, [
@@ -164,6 +181,6 @@ test('首页继续观看：展示历史卡片，/continue-watching 与 /history 
   await expect(card(page, '继续观看片').first()).toBeVisible()
 
   await page.goto('/continue-watching')
-  await expect(page.getByRole('heading', { name: '观看历史', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '继续观看', exact: true })).toBeVisible()
   await expect(card(page, '继续观看片')).toBeVisible()
 })
