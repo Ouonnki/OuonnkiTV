@@ -81,7 +81,13 @@ export function directResults(items: VideoItem[], filters = defaultFilters) {
       existing.items.push(item)
       continue
     }
-    const work = { key, items: [item], year, movie: identity ? identity.movie : false }
+    const work = {
+      // 聚合卡片用作品标识作为 key，并发返回顺序变化不能改变同一作品的焦点与 React 身份。
+      key: identity && !existing ? identity.key : key,
+      items: [item],
+      year,
+      movie: identity ? identity.movie : false,
+    }
     if (identity && !existing) groups.set(identity.key, work)
     works.push(work)
   }

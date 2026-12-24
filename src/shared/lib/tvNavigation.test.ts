@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { directionalScore, remoteAction, remoteKeyReserved } from './tvNavigation'
+import { directionalScore, findBookmarkTarget, remoteAction, remoteKeyReserved } from './tvNavigation'
 
 const box = (x: number, y: number) => ({ left: x, right: x + 100, top: y, bottom: y + 130 })
 
@@ -19,6 +19,21 @@ it('标准确认、返回和遥控器未识别键码正常映射，其他键保�
   expect(remoteAction({ key: 'Unidentified', keyCode: 23 })).toBe('confirm')
   expect(remoteAction({ key: 'Unidentified', keyCode: 4 })).toBe('back')
   expect(remoteAction({ key: 'Tab', keyCode: 9 })).toBeNull()
+})
+
+it('恢复焦点时优先按作品标识匹配，来源默认入口变化仍回到同一张卡片', () => {
+  const viewport = document.createElement('div')
+  const card = document.createElement('a')
+  card.href = '/play/cms/b/1'
+  card.dataset.tvCard = ''
+  card.dataset.tvCardKey = 'work-1'
+  viewport.append(card)
+  const target = findBookmarkTarget(viewport, {
+    href: 'http://localhost/play/cms/a/1',
+    occurrence: 0,
+    cardKey: 'work-1',
+  })
+  expect(target).toBe(card)
 })
 
 it('输入、播放器原控件和打开的弹层保留自己的键盘操作', () => {

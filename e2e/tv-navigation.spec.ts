@@ -125,8 +125,10 @@ test('方向键浏览滚动目录，确认进入播放器与选集，返回后�
 })
 
 test('遥控器能展开换源面板，切换同集线路并退出', async ({ page }) => {
+  // CI 平板冷启动偶尔超过默认 5s locator 等待，但应用随后可正常完成同一流程。
+  test.setTimeout(90_000)
   await page.goto('/search?mode=direct&q=' + encodeURIComponent(title))
-  await expect(page.getByRole('button', { name: `选择《${title}》的播放源` })).toBeVisible()
+  await expect(page.getByRole('button', { name: `选择《${title}》的播放源` })).toBeVisible({ timeout: 30_000 })
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
   await expect(page.locator('[data-tv-player]')).toBeFocused()

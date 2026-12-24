@@ -27,6 +27,8 @@ interface MediaPosterCardProps {
   rating?: number
   /** 多选时给左上角复选框留位，年份移至标题行。 */
   selectionMode?: boolean
+  /** 跨路由恢复遥控焦点时使用的稳定作品标识。 */
+  cardKey?: string
 }
 
 /**
@@ -45,6 +47,7 @@ export function MediaPosterCard({
   topRightLabelColorScheme,
   rating,
   selectionMode = false,
+  cardKey,
 }: MediaPosterCardProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
 
@@ -60,6 +63,7 @@ export function MediaPosterCard({
       to={to}
       state={state}
       data-tv-card=""
+      data-tv-card-key={cardKey}
       className="block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className={selectionMode ? 'cursor-pointer' : 'group cursor-pointer'}>

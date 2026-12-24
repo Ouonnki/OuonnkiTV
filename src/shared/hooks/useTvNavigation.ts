@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import {
+  findBookmarkTarget,
   firstRemoteTarget,
   focusRemote,
   nextRemoteTarget,
@@ -13,6 +14,7 @@ interface Bookmark {
   href: string
   occurrence: number
   top: number
+  cardKey?: string
 }
 
 const findLinks = (viewport: HTMLElement, href: string) =>
@@ -36,7 +38,7 @@ function waitForTarget(viewport: HTMLElement, path: string, mark?: Bookmark) {
     if (mark) {
       // 逐页加载的列表需要先滚动，才会请求上次选片所在的页。
       viewport.scrollTop = mark.top
-      const link = findLinks(viewport, mark.href)[mark.occurrence]
+      const link = findBookmarkTarget(viewport, mark)
       if (!link || !link.getClientRects().length) return
       link.focus({ preventScroll: true })
       viewport.scrollTop = mark.top
@@ -152,6 +154,7 @@ export function useTvNavigation() {
           positions.set(key, {
             href: focused.href,
             occurrence: findLinks(viewport, focused.href).indexOf(focused),
+            cardKey: focused.dataset.tvCardKey,
             top: viewport.scrollTop,
           })
         }

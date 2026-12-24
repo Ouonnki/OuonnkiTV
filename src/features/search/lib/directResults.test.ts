@@ -35,6 +35,14 @@ describe('同片聚合', () => {
     expect(next.years).toEqual(['2026', '2000'])
   })
 
+  it('同一作品的卡片标识不随来源并发返回顺序变化', () => {
+    const aFirst = directResults([item('a'), item('b')])
+    const bFirst = directResults([item('b'), item('a')])
+    expect(aFirst.cards[0].key).toBe(bFirst.cards[0].key)
+    expect(aFirst.cards[0].item.source_code).toBe('a')
+    expect(bFirst.cards[0].item.source_code).toBe('b')
+  })
+
   it('同季可以聚合，季数冲突、未标季、年份和类型不明、非正片不合并', () => {
     const series = { type_name: '电视剧' }
     const main = item('a', { ...series, vod_name: '追光 第二季' })

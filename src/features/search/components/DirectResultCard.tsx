@@ -20,6 +20,7 @@ export function DirectResultCard({ card }: { card: DirectCard }) {
         topRightLabel={state ? undefined : item.source_name}
         topRightLabelColorScheme={getSourceColorScheme(item.source_code)}
         rating={Number(item.vod_douban_score)}
+        cardKey={card.key}
       />
       {state && (
         <Popover>

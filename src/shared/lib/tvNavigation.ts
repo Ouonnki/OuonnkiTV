@@ -72,6 +72,25 @@ export function remoteKeyReserved(target: Element) {
   )
 }
 
+export interface BookmarkTarget {
+  href: string
+  occurrence: number
+  cardKey?: string
+}
+
+/** 同片聚合的默认来源会随并发返回顺序变化，恢复焦点优先使用不随来源改变的作品标识。 */
+export function findBookmarkTarget(viewport: HTMLElement, mark: BookmarkTarget) {
+  if (mark.cardKey) {
+    const keyed = Array.from(
+      viewport.querySelectorAll<HTMLAnchorElement>('a[data-tv-card-key]'),
+    ).find(link => link.dataset.tvCardKey === mark.cardKey)
+    if (keyed) return keyed
+  }
+  return Array.from(viewport.querySelectorAll<HTMLAnchorElement>('a[href]')).filter(
+    link => link.href === mark.href,
+  )[mark.occurrence]
+}
+
 const candidates = 'a[href],button,[role="button"],[role="link"],[data-tv-player]'
 
 function isAvailable(element: HTMLElement) {
